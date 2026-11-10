@@ -1,0 +1,76 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/prisma';
+import { capiConfigured, pixelConfigured } from '@/lib/meta';
+import { emailConfigured } from '@/lib/email';
+import {
+  canAccessSystem,
+  canManagePricing,
+  canManageSettings,
+  canManageUsers,
+  getViewer,
+  hasAnyProgrammeScope,
+  summariseGrants,
+} from '@/lib/permissions';
+
+export const dynamic = 'force-dynamic';
+
+export default async function AdminOverviewPage() {
+  const session = await auth();
+  if (!session?.user) redirect('/signin');
+  const viewer = (await getViewer(session.user))!;
+  const areas: { href: string; label: string; show: boolean }[] = [
+    { href: '/admin/users', label: 'Users — learners, access and progress', show: canManageUsers(viewer) },
+    { href: '/admin/content', label: 'Content — programmes, modules, lessons and documents', show: hasAnyProgrammeScope(viewer) },
+    { href: '/admin/pricing', label: 'Pricing & discounts — per-programme prices, codes, orders', show: canManagePricing(viewer) },
+    { href: '/admin/system', label: 'System — build, integrations and activity', show: canAccessSystem(viewer) },
+  ];
+  return (
+    <>
+      <p className="form-note">
+        Signed in as {viewer.superAdmin ? 'super admin (full control)' : `staff — ${summariseGrants(viewer.grants).join(', ') || 'no grants'}`}.
+      </p>
+      <h2>Your areas</h2>
+      <ul className="plain-list">
+        {areas.filter((a) => a.show).map((a) => (
+          <li key={a.href}><Link href={a.href}>{a.label}</Link></li>
+        ))}
+      </ul>
+
+      {viewer.superAdmin && <SuperAdminStats />}
+      {canManageSettings(viewer) && (
+        <>
+          <h2>Integrations</h2>
+          <dl className="totals">
+            <div><dt>Browser pixel</dt><dd>{pixelConfigured() ? 'Configured (NEXT_PUBLIC_META_PIXEL_ID is set)' : 'Not configured'}</dd></div>
+            <div><dt>Conversions API</dt><dd>{capiConfigured() ? 'Configured (pixel ID + access token set)' : 'Not configured'}</dd></div>
+            <div><dt>Transactional email</dt><dd>{emailConfigured() ? 'Configured (Resend API key + From address set)' : 'Not configured — email flows complete but sends are skipped'}</dd></div>
+          </dl>
+          <p>Configuration comes from environment variables only — see README-DEPLOY. Secret values are never shown here.</p>
+        </>
+      )}
+    </>
+  );
+}
+
+async function SuperAdminStats() {
+  const [users, admins, completions, orders, courses, lessons] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { role: 'ADMIN' } }),
+    prisma.sessionProgress.count(),
+    prisma.order.count({ where: { status: 'COMPLETED' } }),
+    prisma.course.count(),
+    prisma.lesson.count(),
+  ]);
+  const enrolled = await prisma.user.count({ where: { access: true } });
+  return (
+    <div className="stat-row">
+      <div className="stat"><strong>{users}</strong><span>registered users ({admins} admin)</span></div>
+      <div className="stat"><strong>{enrolled}</strong><span>with access override</span></div>
+      <div className="stat"><strong>{completions}</strong><span>session completions</span></div>
+      <div className="stat"><strong>{orders}</strong><span>completed orders</span></div>
+      <div className="stat"><strong>{courses} courses · {lessons}</strong><span>lessons in the catalogue</span></div>
+    </div>
+  );
+}

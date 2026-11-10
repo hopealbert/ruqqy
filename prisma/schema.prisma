@@ -1,0 +1,286 @@
+// Learning platform — data model.
+// Auth.js (Prisma adapter) tables + catalogue (Programme/Course/Lesson/
+// CourseDocument) + learner progress. The sellable unit is a PROGRAMME
+// (e.g. "Go Backend Development"): one price, one checkout, one enrolment
+// opens every module (Course) inside it. The catalogue is data-driven:
+// nothing in the app hardcodes programme or module codes or totals.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  username      String?   @unique
+  passwordHash  String?
+  role          Role      @default(USER)
+  // access = enrolment: set by a completed order or granted by an admin.
+  access        Boolean   @default(false)
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts    Account[]
+  sessions    Session[]
+  progress    SessionProgress[]
+  scores      CourseScore[]
+  milestones  MilestoneProgress[]
+  orders      Order[]
+  activity    ActivityEvent[]
+  staffGrants StaffPermission[]
+}
+
+// Granular staff (co-admin) permissions, granted only by a super admin
+// (role ADMIN). A USER with at least one row is "staff" and can enter /admin,
+// seeing only the areas their grants unlock. MANAGE_COURSES rows are scoped
+// at PROGRAMME level: programmeId set = every module of that programme;
+// programmeId null = all programmes (and the only scope allowed to create
+// new programmes or modules). Other permissions use programmeId null.
+model StaffPermission {
+  id          String     @id @default(cuid())
+  userId      String
+  permission  String
+  programmeId String?
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programme   Programme? @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission, programmeId])
+  @@index([userId])
+}
+
+// Append-only learner activity log. Written by src/lib/events.ts (never throws
+// into the caller). Kept generic (type string + JSON metadata) so future
+// integrations — e.g. a student-relations agent reading progress history —
+// can consume it without schema changes per event kind.
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  type      String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([type])
+}
+
+// --- Auth.js adapter tables -------------------------------------------------
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// --- Catalogue (admin-editable) ----------------------------------------------
+
+// A programme is a sellable course product (e.g. "Go Backend Development"):
+// one price, one checkout, one enrolment opens every module inside it.
+model Programme {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String   @default("") @db.Text
+  // Price in major units (currency is the single global setting).
+  price       Decimal  @default(0) @db.Decimal(10, 2)
+  published   Boolean  @default(true)
+  ordering    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  courses     Course[]
+  orders      Order[]
+  discounts   DiscountCode[]
+  staffGrants StaffPermission[]
+}
+
+// A module within a programme (historically "course": GO101–GO206 are the
+// modules of the Go Backend Development programme). Modules carry learning
+// structure and progress, never pricing or gating of their own.
+model Course {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  slug          String   @unique
+  title         String
+  description   String   @db.Text
+  topics        String   @default("") @db.Text
+  semester      Int      @default(1)
+  block         Int      @default(1)
+  slot          String   @default("A")
+  ordering      Int      @default(0)
+  programmeId   String
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  lessons   Lesson[]
+  documents CourseDocument[]
+  scores    CourseScore[]
+}
+
+model Lesson {
+  id        String  @id @default(cuid())
+  courseId  String
+  number    Int
+  title     String
+  body      String  @db.Text
+  videos    Json    @default("[]")
+  published Boolean @default(true)
+  course    Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  progress SessionProgress[]
+
+  @@unique([courseId, number])
+}
+
+model CourseDocument {
+  id        String  @id @default(cuid())
+  courseId  String
+  // overview | quizzes | project | exam | appendices
+  kind      String
+  title     String
+  body      String  @db.Text
+  ordering  Int     @default(0)
+  published Boolean @default(true)
+  course    Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, kind])
+}
+
+// --- Learner progress ----------------------------------------------------------
+
+model SessionProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  completedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model CourseScore {
+  id            String   @id @default(cuid())
+  userId        String
+  courseId      String
+  exercises     Float    @default(0)
+  quizzes       Float    @default(0)
+  project       Float    @default(0)
+  exam          Float    @default(0)
+  weightedTotal Float    @default(0)
+  passed        Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+// --- Commerce (price 0 traction phase; Stripe drops into processCharge later) --
+
+model Setting {
+  key   String @id
+  value String
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+model DiscountCode {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  type           DiscountType
+  // PERCENT: 0-100. FIXED: amount in the programme currency (major units).
+  value          Float
+  // Scope: null = valid on every programme; set = valid only on that programme.
+  programmeId    String?
+  active         Boolean      @default(true)
+  expiresAt      DateTime?
+  maxRedemptions Int?
+  redeemedCount  Int          @default(0)
+  createdAt      DateTime     @default(now())
+  orders         Order[]
+  programme      Programme?   @relation(fields: [programmeId], references: [id], onDelete: SetNull)
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  COMPLETED
+}
+
+model Order {
+  id             String       @id @default(cuid())
+  userId         String
+  // Orders are per programme: a completed order enrols the user in the
+  // programme, opening every module inside it.
+  programmeId    String
+  subtotal       Float
+  discountCodeId String?
+  discountAmount Float        @default(0)
+  total          Float
+  currency       String
+  status         OrderStatus  @default(PENDING_PAYMENT)
+  createdAt      DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programme      Programme    @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  discountCode   DiscountCode? @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, programmeId])
+}
+
+model MilestoneProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  milestoneKey String
+  done      Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, milestoneKey])
+}

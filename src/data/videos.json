@@ -1,0 +1,2375 @@
+{
+ "GO101": {
+  "1": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapters 08:59 (setup) & 12:54 (first program)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 0:16:57 (dev environment)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "2": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 12:54 (structure of a Go file)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 0:35:48 (variables — naming in practice)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "3": [
+   {
+    "title": "Go Modules, Versions and Workspaces, End to End",
+    "creator": "Ghaznix",
+    "duration": "≈10 min",
+    "watch": "whole video (packages, go.mod, versioning, internal, workspaces)",
+    "url": "https://www.youtube.com/watch?v=24iRLLn5ico"
+   },
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 2:22:36 (organise code with packages)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "4": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 22:02 (variables & constants)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 0:57:05 (primitives)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "5": [
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 1:26:29 (constants, including iota enumerations)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   },
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 22:02",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "6": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 30:43 (formatted output — printf)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 0:57:05 (primitives: strings/runes portion)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "7": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapters 1:11:12 (loops), 1:24:24 (conditionals), 1:54:02 (switch)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapters 2:48:00 & 3:21:17",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "8": [
+   {
+    "title": "Go Tutorial #9 | Go functions can return two values | Free Full Course",
+    "creator": "SyntaxPilot",
+    "duration": "≈11 min",
+    "watch": "chapters 03:37 (multiple returns) & 06:15 (pass by value)",
+    "url": "https://www.youtube.com/watch?v=Xck3U16fmrA"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 4:21:30 (functions)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "9": [
+   {
+    "title": "Go Tutorial #9 | Go functions can return two values | Free Full Course",
+    "creator": "SyntaxPilot",
+    "duration": "≈11 min",
+    "watch": "chapters 05:14 (variadic) & 07:22 (functions as values)",
+    "url": "https://www.youtube.com/watch?v=Xck3U16fmrA"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 3:41:34 (defer)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "10": [
+   {
+    "title": "Go Tutorial #13 | A list that grows: Go slices | Free Full Course",
+    "creator": "SyntaxPilot",
+    "duration": "≈12 min",
+    "watch": "chapters 03:58 (len/cap), 05:55 (slicing), 07:54 (range copy)",
+    "url": "https://www.youtube.com/watch?v=vO7BDqLtk1k"
+   },
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 57:16 (arrays & slices)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "11": [
+   {
+    "title": "Go Tutorial #13 | A list that grows: Go slices | Free Full Course",
+    "creator": "SyntaxPilot",
+    "duration": "≈12 min",
+    "watch": "chapters 02:57 (nil vs empty), 10:41 (common mistakes)",
+    "url": "https://www.youtube.com/watch?v=vO7BDqLtk1k"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 1:47:53 (arrays and slices)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "12": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 2:37:16 (maps)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 2:17:20 (maps and structs)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "13": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 2:53:20 (structs)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 2:17:20",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "14": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 2:53:20 (structs — methods portion in the booking app)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   },
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 2:17:20",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "15": [
+   {
+    "title": "Go Pointers: Only What you Need to Know",
+    "creator": "Golang for Devs",
+    "duration": "≈5 min",
+    "watch": "whole video (creating/dereferencing pointers, new, zero value)",
+    "url": "https://www.youtube.com/watch?v=zXzUgJtLT1M"
+   },
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 47:19 (what is a pointer)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "16": [
+   {
+    "title": "Garbage Collection, Explained: C, C++, Python, Java and Go",
+    "creator": "Kernel Kafe",
+    "duration": "11 min",
+    "watch": "from 7:19 (Go's tri-colour collector)",
+    "url": "https://www.youtube.com/watch?v=LcwTBfNvlNA"
+   },
+   {
+    "title": "Go Pointers: Only What you Need to Know",
+    "creator": "Golang for Devs",
+    "duration": "≈5 min",
+    "watch": "chapter 3:34 (heap escaping gotcha)",
+    "url": "https://www.youtube.com/watch?v=zXzUgJtLT1M"
+   }
+  ],
+  "17": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 2:37:16 (maps — collections in a real app)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "18": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "whole CLI build arc (files in the booking app context)",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "19": [
+   {
+    "title": "Go Modules, Versions and Workspaces, End to End",
+    "creator": "Ghaznix",
+    "duration": "≈10 min",
+    "watch": "chapters 0:50 (packages) & 5:33 (internal)",
+    "url": "https://www.youtube.com/watch?v=24iRLLn5ico"
+   },
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "chapter 2:22:36",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "20": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "the course-long CLI application build",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "21": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "CLI application build — feature addition arc",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "22": [
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "chapter 3:41:34 (defer, panic, recover — reading panics)",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ],
+  "23": [
+   {
+    "title": "Golang Tutorial for Beginners | Full Go Course",
+    "creator": "TechWorld with Nana",
+    "duration": "≈3 h 29 min",
+    "watch": "full build, start to finish, as a quality reference",
+    "url": "https://www.youtube.com/watch?v=yyUHQIec83I"
+   }
+  ],
+  "24": [
+   {
+    "title": "Learn Go Programming - Golang Tutorial for Beginners",
+    "creator": "Michael Van Sickle (freeCodeCamp.org)",
+    "duration": "≈6.5 h",
+    "watch": "course recap via its chapter list",
+    "url": "https://www.youtube.com/watch?v=YS4e4q9oBaU"
+   }
+  ]
+ },
+ "GO102": {
+  "1": [
+   {
+    "title": "Every Linux Command You Actually Need",
+    "creator": "Cloud Explainers",
+    "duration": "≈11 min",
+    "watch": "https://www.youtube.com/watch?v=BcaoTwHAoPQ",
+    "url": "https://www.youtube.com/watch?v=BcaoTwHAoPQ"
+   }
+  ],
+  "2": [
+   {
+    "title": "Episode 05 | Linux for Beginners: Linux File Permissions Explained (rwx, chmod & stat)",
+    "creator": "I2PS Engineering",
+    "duration": "≈7 min",
+    "watch": "https://www.youtube.com/watch?v=xzbJcvRZFvg",
+    "url": "https://www.youtube.com/watch?v=xzbJcvRZFvg"
+   }
+  ],
+  "3": [
+   {
+    "title": "Linux Command Line: Pipes, Redirection, Quoting, grep, sed And awk",
+    "creator": "GraphL",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=eFHBDtkYocA",
+    "url": "https://www.youtube.com/watch?v=eFHBDtkYocA"
+   }
+  ],
+  "4": [
+   {
+    "title": "Linux Processes For Complete Beginners (In 9 Minutes)",
+    "creator": "StackMonsters",
+    "duration": "≈9 min",
+    "watch": "https://www.youtube.com/watch?v=yDuMaZAn44k",
+    "url": "https://www.youtube.com/watch?v=yDuMaZAn44k"
+   }
+  ],
+  "5": [
+   {
+    "title": "secure shell (ssh) tutorial - installing and using ssh. setting up ssh keys on the server",
+    "creator": "BlueMonkey4n6",
+    "duration": "≈28 min",
+    "watch": "https://www.youtube.com/watch?v=BUKGu3JOeKM",
+    "url": "https://www.youtube.com/watch?v=BUKGu3JOeKM"
+   }
+  ],
+  "6": [
+   {
+    "title": "The Complete Bash Scripting Course - Full Length Guide to learning the Bash Shell",
+    "creator": "Dave Eddy",
+    "duration": "Long-form course; watch selected sections",
+    "watch": "https://www.youtube.com/watch?v=Sx9zG7wa4FA",
+    "url": "https://www.youtube.com/watch?v=Sx9zG7wa4FA"
+   }
+  ],
+  "7": [
+   {
+    "title": "How Git Actually Works (Visually Explained)",
+    "creator": "Under The Stack",
+    "duration": "≈9 min",
+    "watch": "https://www.youtube.com/watch?v=qE8P6YCxjOo",
+    "url": "https://www.youtube.com/watch?v=qE8P6YCxjOo"
+   }
+  ],
+  "8": [
+   {
+    "title": "How Git Actually Works (Visually Explained)",
+    "creator": "Under The Stack",
+    "duration": "≈9 min (watch 05:24–07:12)",
+    "watch": "https://www.youtube.com/watch?v=qE8P6YCxjOo",
+    "url": "https://www.youtube.com/watch?v=qE8P6YCxjOo"
+   }
+  ],
+  "9": [
+   {
+    "title": "How to Undo Mistakes With Git Using the Command Line",
+    "creator": "Tobias Günther (Tower)",
+    "duration": "≈30 min",
+    "watch": "https://www.youtube.com/watch?v=lX9hsdsAeTk",
+    "url": "https://www.youtube.com/watch?v=lX9hsdsAeTk"
+   }
+  ],
+  "10": [
+   {
+    "title": "Git Tutorial for Beginners: Mastering Git Essentials (the 80/20 of Git)",
+    "creator": "Donn Felker",
+    "duration": "≈1 h 58 total; watch 1:21:12–1:32:38",
+    "watch": "https://www.youtube.com/watch?v=JOIL6gof2BA&t=3383s",
+    "url": "https://www.youtube.com/watch?v=JOIL6gof2BA&t=3383s"
+   }
+  ],
+  "11": [
+   {
+    "title": "Git Tutorial for Beginners: Mastering Git Essentials (the 80/20 of Git)",
+    "creator": "Donn Felker",
+    "duration": "Watch 1:25:59–1:35:18",
+    "watch": "https://www.youtube.com/watch?v=JOIL6gof2BA&t=3383s",
+    "url": "https://www.youtube.com/watch?v=JOIL6gof2BA&t=3383s"
+   }
+  ],
+  "12": [
+   {
+    "title": "Git Tutorial for Beginners: Mastering Git Essentials (the 80/20 of Git)",
+    "creator": "Donn Felker",
+    "duration": "Watch 1:16:26–1:21:12",
+    "watch": "https://www.youtube.com/watch?v=JOIL6gof2BA&t=3383s",
+    "url": "https://www.youtube.com/watch?v=JOIL6gof2BA&t=3383s"
+   }
+  ],
+  "13": [
+   {
+    "title": "Networking Will Finally Make Sense After This",
+    "creator": "Cloud Explainers",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=cJp3jGulgiM",
+    "url": "https://www.youtube.com/watch?v=cJp3jGulgiM"
+   }
+  ],
+  "14": [
+   {
+    "title": "Linux Networking Explained: IP, Routes, Sockets, DNS, SSH And Firewalls",
+    "creator": "GraphL",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=PaC9roPmqF4",
+    "url": "https://www.youtube.com/watch?v=PaC9roPmqF4"
+   }
+  ],
+  "15": [
+   {
+    "title": "How TCP really works // Three-way handshake // TCP/IP Deep Dive",
+    "creator": "David Bombal",
+    "duration": "≈25 min",
+    "watch": "https://www.youtube.com/watch?v=rmFX1V49K8U",
+    "url": "https://www.youtube.com/watch?v=rmFX1V49K8U"
+   },
+   {
+    "title": "TCP vs UDP: Speed vs Reliability Trade-off",
+    "creator": "Dara Oladapo",
+    "duration": "≈6 min",
+    "watch": "https://www.youtube.com/watch?v=iLcNuaHevsY",
+    "url": "https://www.youtube.com/watch?v=iLcNuaHevsY"
+   }
+  ],
+  "16": [
+   {
+    "title": "How DNS Really Works: Resolvers, TTL, CNAME Traps and Failover",
+    "creator": "SystemDesignHub",
+    "duration": "≈13 min",
+    "watch": "https://www.youtube.com/watch?v=EfI0y_VGP-4",
+    "url": "https://www.youtube.com/watch?v=EfI0y_VGP-4"
+   }
+  ],
+  "17": [
+   {
+    "title": "Transport Layer Security, TLS 1.2 and 1.3 (Explained by Example)",
+    "creator": "Hussein Nasser",
+    "duration": "Duration not stated in page text",
+    "watch": "https://www.youtube.com/watch?v=AlE5X1NlHgg",
+    "url": "https://www.youtube.com/watch?v=AlE5X1NlHgg"
+   },
+   {
+    "title": "DNS, TLS and HTTP/3 Explained: What Happens When You Type a URL",
+    "creator": "CodeFlow Daily",
+    "duration": "≈10 min",
+    "watch": "https://www.youtube.com/watch?v=GjWOqYPPB2c",
+    "url": "https://www.youtube.com/watch?v=GjWOqYPPB2c"
+   }
+  ],
+  "18": [
+   {
+    "title": "A Basic Kubernetes Debugging Kit: curl, jq, openssl, and Other Best Friends",
+    "creator": "Joe Thompson (KubeCon + CloudNativeCon talk)",
+    "duration": "Duration not stated in page text",
+    "watch": "https://www.youtube.com/watch?v=QtXHkzLtqZE",
+    "url": "https://www.youtube.com/watch?v=QtXHkzLtqZE"
+   }
+  ],
+  "19": [
+   {
+    "title": "HTTP Requests and Responses Explained in 5 Minutes",
+    "creator": "WebZoneCode",
+    "duration": "≈5 min",
+    "watch": "https://www.youtube.com/watch?v=vPpWgK2LqDI",
+    "url": "https://www.youtube.com/watch?v=vPpWgK2LqDI"
+   },
+   {
+    "title": "HTTP/HTTPS Deep Dive",
+    "creator": "Dargslan",
+    "duration": "Duration not stated in page text",
+    "watch": "https://www.youtube.com/watch?v=CIacr-Kwddk",
+    "url": "https://www.youtube.com/watch?v=CIacr-Kwddk"
+   }
+  ],
+  "20": [
+   {
+    "title": "Why CORS Errors Happen, How Cookies Work, and Why HTTPS Matters | API Fundamentals",
+    "creator": "Topictrick",
+    "duration": "≈19 min",
+    "watch": "https://www.youtube.com/watch?v=IzINw8BTCFI",
+    "url": "https://www.youtube.com/watch?v=IzINw8BTCFI"
+   }
+  ],
+  "21": [
+   {
+    "title": "HTTP/HTTPS Deep Dive",
+    "creator": "Dargslan",
+    "duration": "Duration not stated in page text",
+    "watch": "https://www.youtube.com/watch?v=CIacr-Kwddk",
+    "url": "https://www.youtube.com/watch?v=CIacr-Kwddk"
+   }
+  ],
+  "22": [
+   {
+    "title": "DNS, TLS and HTTP/3 Explained: What Happens When You Type a URL",
+    "creator": "CodeFlow Daily",
+    "duration": "≈10 min",
+    "watch": "https://www.youtube.com/watch?v=GjWOqYPPB2c",
+    "url": "https://www.youtube.com/watch?v=GjWOqYPPB2c"
+   },
+   {
+    "title": "HTTP/3 - HTTP over QUIC is the next generation",
+    "creator": "Daniel Stenberg",
+    "duration": "Conference talk; watch selected sections",
+    "watch": "https://www.youtube.com/watch?v=idViw4anA6E",
+    "url": "https://www.youtube.com/watch?v=idViw4anA6E"
+   }
+  ],
+  "23": [
+   {
+    "title": "The Ultimate JQ Tutorial: Everything You Need to Know to Parse JSON Like a Pro",
+    "creator": "Earthly",
+    "duration": "≈25 min",
+    "watch": "https://www.youtube.com/watch?v=m9dhrq9iRHA",
+    "url": "https://www.youtube.com/watch?v=m9dhrq9iRHA"
+   }
+  ],
+  "24": [
+   {
+    "title": "Networking Will Finally Make Sense After This",
+    "creator": "Cloud Explainers",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=cJp3jGulgiM",
+    "url": "https://www.youtube.com/watch?v=cJp3jGulgiM"
+   }
+  ]
+ },
+ "GO103": {
+  "1": [
+   {
+    "title": "Gopherfest 2015 | Go Proverbs with Rob Pike",
+    "creator": "Rob Pike (The Go Programming Language channel)",
+    "duration": "≈22 min",
+    "watch": "https://www.youtube.com/watch?v=PAAkCSZUG1c",
+    "url": "https://www.youtube.com/watch?v=PAAkCSZUG1c"
+   }
+  ],
+  "2": [
+   {
+    "title": "GopherCon 2016: Understanding nil — Francesc Campoy",
+    "creator": "Francesc Campoy (GopherCon)",
+    "duration": "≈30 min",
+    "watch": "https://www.youtube.com/watch?v=ynoY2xz-F8s",
+    "url": "https://www.youtube.com/watch?v=ynoY2xz-F8s"
+   }
+  ],
+  "6": [
+   {
+    "title": "Gopherfest 2015 | Go Proverbs with Rob Pike",
+    "creator": "Rob Pike (The Go Programming Language channel)",
+    "duration": "≈22 min",
+    "watch": "https://www.youtube.com/watch?v=PAAkCSZUG1c",
+    "url": "https://www.youtube.com/watch?v=PAAkCSZUG1c"
+   }
+  ],
+  "7": [
+   {
+    "title": "Learn Go #2: values, structs, methods, errors as values",
+    "creator": "Learn Go — \"Zero to Hero\" series",
+    "duration": "≈9 min",
+    "watch": "https://www.youtube.com/watch?v=e2EgWQjF1mQ",
+    "url": "https://www.youtube.com/watch?v=e2EgWQjF1mQ"
+   }
+  ],
+  "8": [
+   {
+    "title": "Learn Go #2: values, structs, methods, errors as values",
+    "creator": "Learn Go — \"Zero to Hero\" series",
+    "duration": "≈9 min",
+    "watch": "https://www.youtube.com/watch?v=e2EgWQjF1mQ",
+    "url": "https://www.youtube.com/watch?v=e2EgWQjF1mQ"
+   }
+  ],
+  "13": [
+   {
+    "title": "GopherCon 2021: Generics! — Robert Griesemer & Ian Lance Taylor",
+    "creator": "Robert Griesemer & Ian Lance Taylor (GopherCon)",
+    "duration": "≈40 min",
+    "watch": "https://www.youtube.com/watch?v=Pa_e9EeCdy8",
+    "url": "https://www.youtube.com/watch?v=Pa_e9EeCdy8"
+   }
+  ],
+  "16": [
+   {
+    "title": "GopherCon 2021: Generics! — Robert Griesemer & Ian Lance Taylor",
+    "creator": "Robert Griesemer & Ian Lance Taylor (GopherCon)",
+    "duration": "≈40 min",
+    "watch": "https://www.youtube.com/watch?v=Pa_e9EeCdy8",
+    "url": "https://www.youtube.com/watch?v=Pa_e9EeCdy8"
+   }
+  ],
+  "17": [
+   {
+    "title": "Gopherfest 2015 | Go Proverbs with Rob Pike",
+    "creator": "Rob Pike (The Go Programming Language channel)",
+    "duration": "≈22 min",
+    "watch": "https://www.youtube.com/watch?v=PAAkCSZUG1c",
+    "url": "https://www.youtube.com/watch?v=PAAkCSZUG1c"
+   }
+  ],
+  "19": [
+   {
+    "title": "Lexical Scanning in Go — Rob Pike",
+    "creator": "Rob Pike (Google Tech Talk, 2011)",
+    "duration": "≈51 min",
+    "watch": "https://www.youtube.com/watch?v=HxaD_trXwRE",
+    "url": "https://www.youtube.com/watch?v=HxaD_trXwRE"
+   }
+  ],
+  "21": [
+   {
+    "title": "Lexical Scanning in Go — Rob Pike",
+    "creator": "Rob Pike (Google Tech Talk, 2011)",
+    "duration": "≈51 min",
+    "watch": "https://www.youtube.com/watch?v=HxaD_trXwRE",
+    "url": "https://www.youtube.com/watch?v=HxaD_trXwRE"
+   }
+  ]
+ },
+ "GO104": {
+  "1": [
+   {
+    "title": "Intro to Unit Testing in Golang",
+    "creator": "Utkarsh Mani Tripathi (Go Singapore / GoSG)",
+    "duration": "≈43 min",
+    "watch": "https://www.youtube.com/watch?v=SzFsEmt9lhA",
+    "url": "https://www.youtube.com/watch?v=SzFsEmt9lhA"
+   },
+   {
+    "title": "How I Test Production Go Code (And Why Most Tutorials Are Wrong)",
+    "creator": "Production Go testing walkthrough (channel page)",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=L2nFD6ve4Qc",
+    "url": "https://www.youtube.com/watch?v=L2nFD6ve4Qc"
+   }
+  ],
+  "2": [
+   {
+    "title": "Intro to Unit Testing in Golang",
+    "creator": "Utkarsh Mani Tripathi (Go Singapore / GoSG)",
+    "duration": "≈43 min",
+    "watch": "https://www.youtube.com/watch?v=SzFsEmt9lhA",
+    "url": "https://www.youtube.com/watch?v=SzFsEmt9lhA"
+   },
+   {
+    "title": "How I Test Production Go Code (And Why Most Tutorials Are Wrong)",
+    "creator": "Production Go testing walkthrough (channel page)",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=L2nFD6ve4Qc",
+    "url": "https://www.youtube.com/watch?v=L2nFD6ve4Qc"
+   },
+   {
+    "title": "Learn Go #2: values, structs, methods, errors as values",
+    "creator": "Zero to Hero series",
+    "duration": "≈10 min",
+    "watch": "https://www.youtube.com/watch?v=e2EgWQjF1mQ",
+    "url": "https://www.youtube.com/watch?v=e2EgWQjF1mQ"
+   }
+  ],
+  "3": [
+   {
+    "title": "Intro to Unit Testing in Golang",
+    "creator": "Utkarsh Mani Tripathi (Go Singapore / GoSG)",
+    "duration": "≈43 min",
+    "watch": "https://www.youtube.com/watch?v=SzFsEmt9lhA",
+    "url": "https://www.youtube.com/watch?v=SzFsEmt9lhA"
+   }
+  ],
+  "7": [
+   {
+    "title": "Intro to Unit Testing in Golang",
+    "creator": "Utkarsh Mani Tripathi (Go Singapore / GoSG)",
+    "duration": "≈43 min",
+    "watch": "https://www.youtube.com/watch?v=SzFsEmt9lhA",
+    "url": "https://www.youtube.com/watch?v=SzFsEmt9lhA"
+   }
+  ],
+  "10": [
+   {
+    "title": "How I Test Production Go Code (And Why Most Tutorials Are Wrong)",
+    "creator": "Production Go testing walkthrough (channel page)",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=L2nFD6ve4Qc",
+    "url": "https://www.youtube.com/watch?v=L2nFD6ve4Qc"
+   },
+   {
+    "title": "Mocking in Golang with Testify: A Practical Refactoring Guide",
+    "creator": "The Engineering Coach (Mark Bradley)",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=k9G-b-_D7HA",
+    "url": "https://www.youtube.com/watch?v=k9G-b-_D7HA"
+   }
+  ],
+  "11": [
+   {
+    "title": "How I Test Production Go Code (And Why Most Tutorials Are Wrong)",
+    "creator": "Production Go testing walkthrough (channel page)",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=L2nFD6ve4Qc",
+    "url": "https://www.youtube.com/watch?v=L2nFD6ve4Qc"
+   },
+   {
+    "title": "Mocking in Golang with Testify: A Practical Refactoring Guide",
+    "creator": "The Engineering Coach (Mark Bradley)",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=k9G-b-_D7HA",
+    "url": "https://www.youtube.com/watch?v=k9G-b-_D7HA"
+   }
+  ],
+  "12": [
+   {
+    "title": "Learn Go #2: values, structs, methods, errors as values",
+    "creator": "Zero to Hero series",
+    "duration": "≈10 min",
+    "watch": "https://www.youtube.com/watch?v=e2EgWQjF1mQ",
+    "url": "https://www.youtube.com/watch?v=e2EgWQjF1mQ"
+   }
+  ],
+  "13": [
+   {
+    "title": "How to do Benchmarking in Go to Improve Performance. Intro to testing.B.",
+    "creator": "k-code",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=rxuDaVrg7ro",
+    "url": "https://www.youtube.com/watch?v=rxuDaVrg7ro"
+   },
+   {
+    "title": "Benchmarks & Profiling: Measure Performance with pprof | Go Tutorial #30",
+    "creator": "GoCelesteAI",
+    "duration": "≈20 min",
+    "watch": "https://www.youtube.com/watch?v=TbdtTm6FCQU",
+    "url": "https://www.youtube.com/watch?v=TbdtTm6FCQU"
+   }
+  ],
+  "14": [
+   {
+    "title": "Benchmarks & Profiling: Measure Performance with pprof | Go Tutorial #30",
+    "creator": "GoCelesteAI",
+    "duration": "≈20 min",
+    "watch": "https://www.youtube.com/watch?v=TbdtTm6FCQU",
+    "url": "https://www.youtube.com/watch?v=TbdtTm6FCQU"
+   },
+   {
+    "title": "Why Your Go Benchmarks Are Lying – Kemal Akkoyun",
+    "creator": "GopherCon UK (Kemal Akkoyun, Datadog)",
+    "duration": "conference talk, not stated on page",
+    "watch": "https://www.youtube.com/watch?v=SMNflDmiYbI",
+    "url": "https://www.youtube.com/watch?v=SMNflDmiYbI"
+   }
+  ],
+  "15": [
+   {
+    "title": "How to write a fuzz test | Demo",
+    "creator": "Go (official channel), with Saba",
+    "duration": "≈7 min",
+    "watch": "https://www.youtube.com/watch?v=y8Rpb3nrJn8",
+    "url": "https://www.youtube.com/watch?v=y8Rpb3nrJn8"
+   },
+   {
+    "title": "Fuzzing in Go: go test -fuzz Found the Bug My Tests Missed",
+    "creator": "Golandia",
+    "duration": "≈9 min",
+    "watch": "https://www.youtube.com/watch?v=fxXcRD0Sfcg",
+    "url": "https://www.youtube.com/watch?v=fxXcRD0Sfcg"
+   }
+  ],
+  "16": [
+   {
+    "title": "How to write a fuzz test | Demo",
+    "creator": "Go (official channel), with Saba",
+    "duration": "≈7 min",
+    "watch": "https://www.youtube.com/watch?v=y8Rpb3nrJn8",
+    "url": "https://www.youtube.com/watch?v=y8Rpb3nrJn8"
+   },
+   {
+    "title": "Fuzzing in Go: go test -fuzz Found the Bug My Tests Missed",
+    "creator": "Golandia",
+    "duration": "≈9 min",
+    "watch": "https://www.youtube.com/watch?v=fxXcRD0Sfcg",
+    "url": "https://www.youtube.com/watch?v=fxXcRD0Sfcg"
+   }
+  ],
+  "17": [
+   {
+    "title": "How I Test Production Go Code (And Why Most Tutorials Are Wrong)",
+    "creator": "Production Go testing walkthrough (channel page)",
+    "duration": "not stated on page",
+    "watch": "https://www.youtube.com/watch?v=L2nFD6ve4Qc",
+    "url": "https://www.youtube.com/watch?v=L2nFD6ve4Qc"
+   },
+   {
+    "title": "Go Concurrency: Goroutines, Channels, and a Live Race Condition",
+    "creator": "Code Tech",
+    "duration": "≈16 min",
+    "watch": "https://www.youtube.com/watch?v=QM0F-LRnnGk",
+    "url": "https://www.youtube.com/watch?v=QM0F-LRnnGk"
+   }
+  ],
+  "18": [
+   {
+    "title": "Go Concurrency: Goroutines, Channels, and a Live Race Condition",
+    "creator": "Code Tech",
+    "duration": "≈16 min",
+    "watch": "https://www.youtube.com/watch?v=QM0F-LRnnGk",
+    "url": "https://www.youtube.com/watch?v=QM0F-LRnnGk"
+   }
+  ],
+  "22": [
+   {
+    "title": "Hands on debugging with Delve",
+    "creator": "Derek Parker (Delve's creator), FOSDEM 2019",
+    "duration": "conference talk, not stated on page",
+    "watch": "https://www.youtube.com/watch?v=fBH7hJL4zSU",
+    "url": "https://www.youtube.com/watch?v=fBH7hJL4zSU"
+   }
+  ]
+ },
+ "GO105": {
+  "1": [
+   {
+    "title": "Concurrency is not Parallelism",
+    "creator": "Rob Pike",
+    "duration": "31:22",
+    "watch": "https://www.youtube.com/watch?v=oV9rvDllKEg",
+    "url": "https://www.youtube.com/watch?v=oV9rvDllKEg"
+   },
+   {
+    "title": "Google I/O 2012 — Go Concurrency Patterns",
+    "creator": "Rob Pike",
+    "duration": "51:27",
+    "watch": "https://www.youtube.com/watch?v=f6kdp27TYZs",
+    "url": "https://www.youtube.com/watch?v=f6kdp27TYZs"
+   }
+  ],
+  "2": [
+   {
+    "title": "GopherCon 2018: The Scheduler Saga",
+    "creator": "Kavya Joshi (Gopher Academy)",
+    "duration": "30:48",
+    "watch": "https://www.youtube.com/watch?v=YHRO5WQGh0k",
+    "url": "https://www.youtube.com/watch?v=YHRO5WQGh0k"
+   }
+  ],
+  "3": [
+   {
+    "title": "Google I/O 2012 — Go Concurrency Patterns",
+    "creator": "Rob Pike",
+    "duration": "51:27",
+    "watch": "https://www.youtube.com/watch?v=f6kdp27TYZs",
+    "url": "https://www.youtube.com/watch?v=f6kdp27TYZs"
+   },
+   {
+    "title": "GopherCon 2017: Understanding Channels",
+    "creator": "Kavya Joshi (Gopher Academy)",
+    "duration": "21:45",
+    "watch": "https://www.youtube.com/watch?v=KBZlN0izeiY",
+    "url": "https://www.youtube.com/watch?v=KBZlN0izeiY"
+   }
+  ],
+  "4": [
+   {
+    "title": "GopherCon 2017: Understanding Channels",
+    "creator": "Kavya Joshi (Gopher Academy)",
+    "duration": "21:45",
+    "watch": "https://www.youtube.com/watch?v=KBZlN0izeiY",
+    "url": "https://www.youtube.com/watch?v=KBZlN0izeiY"
+   }
+  ],
+  "5": [
+   {
+    "title": "GopherCon 2017: Understanding Channels",
+    "creator": "Kavya Joshi (Gopher Academy)",
+    "duration": "21:45",
+    "watch": "https://www.youtube.com/watch?v=KBZlN0izeiY",
+    "url": "https://www.youtube.com/watch?v=KBZlN0izeiY"
+   }
+  ],
+  "7": [
+   {
+    "title": "Google I/O 2013 — Advanced Go Concurrency Patterns",
+    "creator": "Sameer Ajmani",
+    "duration": "32:50",
+    "watch": "https://www.youtube.com/watch?v=QDDwwePbDtw",
+    "url": "https://www.youtube.com/watch?v=QDDwwePbDtw"
+   }
+  ],
+  "10": [
+   {
+    "title": "GopherCon 2023: Building a Highly Concurrent Cache in Go — A Hitchhiker's Guide",
+    "creator": "Konrad Reiche (Gopher Academy)",
+    "duration": "40:23",
+    "watch": "https://www.youtube.com/watch?v=vT5zI6-sKe8",
+    "url": "https://www.youtube.com/watch?v=vT5zI6-sKe8"
+   }
+  ],
+  "11": [
+   {
+    "title": "Go Sync or Go Home: Advanced Concurrency Techniques for Better Go Programs",
+    "creator": "Yarden Laifenfeld (GopherCon Israel)",
+    "duration": "27:29",
+    "watch": "https://www.youtube.com/watch?v=4RLXvqJtFio",
+    "url": "https://www.youtube.com/watch?v=4RLXvqJtFio"
+   }
+  ],
+  "13": [
+   {
+    "title": "Golang UK Conference 2017 — How to Correctly Use Package Context",
+    "creator": "Jack Lindamood (GopherCon UK)",
+    "duration": "32:21",
+    "watch": "https://www.youtube.com/watch?v=-_B5uQ4UGi0",
+    "url": "https://www.youtube.com/watch?v=-_B5uQ4UGi0"
+   }
+  ],
+  "14": [
+   {
+    "title": "Golang UK Conference 2017 — How to Correctly Use Package Context",
+    "creator": "Jack Lindamood (GopherCon UK)",
+    "duration": "32:21",
+    "watch": "https://www.youtube.com/watch?v=-_B5uQ4UGi0",
+    "url": "https://www.youtube.com/watch?v=-_B5uQ4UGi0"
+   }
+  ],
+  "15": [
+   {
+    "title": "Google I/O 2012 — Go Concurrency Patterns",
+    "creator": "Rob Pike",
+    "duration": "51:27",
+    "watch": "https://www.youtube.com/watch?v=f6kdp27TYZs",
+    "url": "https://www.youtube.com/watch?v=f6kdp27TYZs"
+   }
+  ],
+  "17": [
+   {
+    "title": "GopherCon 2021: Unbound Concurrency in Go",
+    "creator": "Johnny Boursiquot & Aaron Schlesinger",
+    "duration": "57:52",
+    "watch": "https://www.youtube.com/watch?v=PAUjYyBfELk",
+    "url": "https://www.youtube.com/watch?v=PAUjYyBfELk"
+   }
+  ],
+  "18": [
+   {
+    "title": "Google I/O 2013 — Advanced Go Concurrency Patterns",
+    "creator": "Sameer Ajmani",
+    "duration": "32:50",
+    "watch": "https://www.youtube.com/watch?v=QDDwwePbDtw",
+    "url": "https://www.youtube.com/watch?v=QDDwwePbDtw"
+   },
+   {
+    "title": "Go Sync or Go Home: Advanced Concurrency Techniques for Better Go Programs",
+    "creator": "Yarden Laifenfeld (GopherCon Israel)",
+    "duration": "27:29",
+    "watch": "https://www.youtube.com/watch?v=4RLXvqJtFio",
+    "url": "https://www.youtube.com/watch?v=4RLXvqJtFio"
+   }
+  ],
+  "20": [
+   {
+    "title": "GopherCon 2021: Unbound Concurrency in Go",
+    "creator": "Johnny Boursiquot & Aaron Schlesinger",
+    "duration": "57:52",
+    "watch": "https://www.youtube.com/watch?v=PAUjYyBfELk",
+    "url": "https://www.youtube.com/watch?v=PAUjYyBfELk"
+   }
+  ],
+  "22": [
+   {
+    "title": "GopherCon 2023: Building a Highly Concurrent Cache in Go — A Hitchhiker's Guide",
+    "creator": "Konrad Reiche (Gopher Academy)",
+    "duration": "40:23",
+    "watch": "https://www.youtube.com/watch?v=vT5zI6-sKe8",
+    "url": "https://www.youtube.com/watch?v=vT5zI6-sKe8"
+   },
+   {
+    "title": "GopherCon 2025: Go's Trace Tooling and Concurrency",
+    "creator": "Bill Kennedy (Gopher Academy)",
+    "duration": "49:42",
+    "watch": "https://www.youtube.com/watch?v=Gqo0oCfZSjg",
+    "url": "https://www.youtube.com/watch?v=Gqo0oCfZSjg"
+   }
+  ]
+ },
+ "GO106": {
+  "2": [
+   {
+    "title": "Handlers and Routes in Go",
+    "creator": "Gary Clarke",
+    "duration": "Not exposed on the watch page (short \"Go Byte\" lesson)",
+    "watch": "https://www.youtube.com/watch?v=uqQbNkK2c5c",
+    "url": "https://www.youtube.com/watch?v=uqQbNkK2c5c"
+   }
+  ],
+  "5": [
+   {
+    "title": "Testing HTTP Handlers in Go",
+    "creator": "Lanre Adelowo",
+    "duration": "Not exposed on the watch page (livestream recording)",
+    "watch": "https://www.youtube.com/watch?v=ZkReUK36B8Y",
+    "url": "https://www.youtube.com/watch?v=ZkReUK36B8Y"
+   }
+  ],
+  "7": [
+   {
+    "title": "The standard library now has all you need for advanced routing in Go",
+    "creator": "Dreams of Code",
+    "duration": "≈13 min (from the video's own chapter list)",
+    "watch": "https://www.youtube.com/watch?v=H7tbjKFSg58",
+    "url": "https://www.youtube.com/watch?v=H7tbjKFSg58"
+   }
+  ],
+  "8": [
+   {
+    "title": "The standard library now has all you need for advanced routing in Go",
+    "creator": "Dreams of Code",
+    "duration": "≈13 min",
+    "watch": "https://www.youtube.com/watch?v=H7tbjKFSg58",
+    "url": "https://www.youtube.com/watch?v=H7tbjKFSg58"
+   }
+  ],
+  "14": [
+   {
+    "title": "The standard library now has all you need for advanced routing in Go",
+    "creator": "Dreams of Code",
+    "duration": "≈13 min",
+    "watch": "https://www.youtube.com/watch?v=H7tbjKFSg58",
+    "url": "https://www.youtube.com/watch?v=H7tbjKFSg58"
+   }
+  ],
+  "20": [
+   {
+    "title": "Go API Tutorial - Make An API With Go",
+    "creator": "Tech With Tim",
+    "duration": "≈38 min (from the video's own chapter list)",
+    "watch": "https://www.youtube.com/watch?v=bj77B59nkTQ",
+    "url": "https://www.youtube.com/watch?v=bj77B59nkTQ"
+   }
+  ],
+  "21": [
+   {
+    "title": "Go API Tutorial - Make An API With Go",
+    "creator": "Tech With Tim",
+    "duration": "≈38 min",
+    "watch": "https://www.youtube.com/watch?v=bj77B59nkTQ",
+    "url": "https://www.youtube.com/watch?v=bj77B59nkTQ"
+   }
+  ]
+ },
+ "GO201": {
+  "1": [
+   {
+    "title": "Why Database Design Matters: Redundancy and Update, Insert, Delete Anomalies (SQL)",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 7:30",
+    "watch": "https://www.youtube.com/watch?v=8m4n065ETsk",
+    "url": "https://www.youtube.com/watch?v=8m4n065ETsk"
+   }
+  ],
+  "2": [
+   {
+    "title": "DAY 18 | Normalisation | 30 Day SQL Challenge",
+    "creator": "Stephen David Williams (sdw-online)",
+    "duration": "approx 2:40",
+    "watch": "https://www.youtube.com/watch?v=dhdWwX8DAEg",
+    "url": "https://www.youtube.com/watch?v=dhdWwX8DAEg"
+   },
+   {
+    "title": "Why Database Design Matters: Redundancy and Update, Insert, Delete Anomalies (SQL)",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 7:30",
+    "watch": "https://www.youtube.com/watch?v=8m4n065ETsk",
+    "url": "https://www.youtube.com/watch?v=8m4n065ETsk"
+   }
+  ],
+  "3": [
+   {
+    "title": "Why Database Design Matters: Redundancy and Update, Insert, Delete Anomalies (SQL)",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 7:30",
+    "watch": "https://www.youtube.com/watch?v=8m4n065ETsk",
+    "url": "https://www.youtube.com/watch?v=8m4n065ETsk"
+   }
+  ],
+  "4": [
+   {
+    "title": "DAY 18 | Normalisation | 30 Day SQL Challenge",
+    "creator": "Stephen David Williams (sdw-online)",
+    "duration": "approx 2:40",
+    "watch": "https://www.youtube.com/watch?v=dhdWwX8DAEg",
+    "url": "https://www.youtube.com/watch?v=dhdWwX8DAEg"
+   }
+  ],
+  "5": [
+   {
+    "title": "DAY 18 | Normalisation | 30 Day SQL Challenge",
+    "creator": "Stephen David Williams (sdw-online)",
+    "duration": "approx 2:40",
+    "watch": "https://www.youtube.com/watch?v=dhdWwX8DAEg",
+    "url": "https://www.youtube.com/watch?v=dhdWwX8DAEg"
+   }
+  ],
+  "6": [
+   {
+    "title": "DAY 18 | Normalisation | 30 Day SQL Challenge",
+    "creator": "Stephen David Williams (sdw-online)",
+    "duration": "approx 2:40",
+    "watch": "https://www.youtube.com/watch?v=dhdWwX8DAEg",
+    "url": "https://www.youtube.com/watch?v=dhdWwX8DAEg"
+   }
+  ],
+  "7": [
+   {
+    "title": "Why Database Design Matters: Redundancy and Update, Insert, Delete Anomalies (SQL)",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 7:30",
+    "watch": "https://www.youtube.com/watch?v=8m4n065ETsk",
+    "url": "https://www.youtube.com/watch?v=8m4n065ETsk"
+   }
+  ],
+  "8": [
+   {
+    "title": "How PostgreSQL Lets Readers and Writers Work Together",
+    "creator": "Under the Stack",
+    "duration": "approx 10:30",
+    "watch": "https://www.youtube.com/watch?v=PDtNN_52zG4",
+    "url": "https://www.youtube.com/watch?v=PDtNN_52zG4"
+   }
+  ],
+  "9": [
+   {
+    "title": "Optimistic vs Pessimistic Locking in PostgreSQL: Version Columns, FOR UPDATE and Write Skew",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 7:20",
+    "watch": "https://www.youtube.com/watch?v=cX--duECYQ4",
+    "url": "https://www.youtube.com/watch?v=cX--duECYQ4"
+   },
+   {
+    "title": "How PostgreSQL Lets Readers and Writers Work Together",
+    "creator": "Under the Stack",
+    "duration": "approx 10:30",
+    "watch": "https://www.youtube.com/watch?v=PDtNN_52zG4",
+    "url": "https://www.youtube.com/watch?v=PDtNN_52zG4"
+   }
+  ],
+  "10": [
+   {
+    "title": "Build a Go API with PostgreSQL | HTTP, JSON & Neon for Beginners",
+    "creator": "CodeWithLari",
+    "duration": "approx 1:17",
+    "watch": "https://www.youtube.com/watch?v=8AYKcw6CWvo",
+    "url": "https://www.youtube.com/watch?v=8AYKcw6CWvo"
+   }
+  ],
+  "12": [
+   {
+    "title": "Build a Go API with PostgreSQL | HTTP, JSON & Neon for Beginners",
+    "creator": "CodeWithLari",
+    "duration": "approx 1:17",
+    "watch": "https://www.youtube.com/watch?v=8AYKcw6CWvo",
+    "url": "https://www.youtube.com/watch?v=8AYKcw6CWvo"
+   }
+  ],
+  "13": [
+   {
+    "title": "Complete REST API in Go – Build an Event App (Gin, JWT, SQL, Swagger)",
+    "creator": "Level Up Go (patni1992)",
+    "duration": "approx 2:04",
+    "watch": "https://www.youtube.com/watch?v=ERZadn9artM",
+    "url": "https://www.youtube.com/watch?v=ERZadn9artM"
+   }
+  ],
+  "14": [
+   {
+    "title": "Composite Indexes and Column Order: Leftmost Prefix, Equality Before Range, ORDER BY (PostgreSQL)",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 8:10",
+    "watch": "https://www.youtube.com/watch?v=OWdxY5CH6uo",
+    "url": "https://www.youtube.com/watch?v=OWdxY5CH6uo"
+   }
+  ],
+  "15": [
+   {
+    "title": "How to Read EXPLAIN ANALYZE in PostgreSQL: Estimated vs Actual Rows, Loops and Timing",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 8:30",
+    "watch": "https://www.youtube.com/watch?v=Rv5rO8_Stpo",
+    "url": "https://www.youtube.com/watch?v=Rv5rO8_Stpo"
+   },
+   {
+    "title": "Reading a Query Plan with EXPLAIN - PostgreSQL for Developers",
+    "creator": "PostgreSQL for Developers",
+    "duration": "approx 1:50",
+    "watch": "https://www.youtube.com/watch?v=aCrSpI08GJg",
+    "url": "https://www.youtube.com/watch?v=aCrSpI08GJg"
+   }
+  ],
+  "16": [
+   {
+    "title": "Build a Go API with PostgreSQL | HTTP, JSON & Neon for Beginners",
+    "creator": "CodeWithLari",
+    "duration": "approx 1:17",
+    "watch": "https://www.youtube.com/watch?v=8AYKcw6CWvo",
+    "url": "https://www.youtube.com/watch?v=8AYKcw6CWvo"
+   }
+  ],
+  "17": [
+   {
+    "title": "Optimistic vs Pessimistic Locking in PostgreSQL: Version Columns, FOR UPDATE and Write Skew",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 7:20",
+    "watch": "https://www.youtube.com/watch?v=cX--duECYQ4",
+    "url": "https://www.youtube.com/watch?v=cX--duECYQ4"
+   }
+  ],
+  "18": [
+   {
+    "title": "Why sqlc Is Better Than an ORM for Go | Full Setup & Demo",
+    "creator": "Soypete",
+    "duration": "not printed on page",
+    "watch": "https://www.youtube.com/watch?v=fwtxdP6mzMM",
+    "url": "https://www.youtube.com/watch?v=fwtxdP6mzMM"
+   }
+  ],
+  "19": [
+   {
+    "title": "Build a Go API with PostgreSQL | HTTP, JSON & Neon for Beginners",
+    "creator": "CodeWithLari",
+    "duration": "approx 1:17",
+    "watch": "https://www.youtube.com/watch?v=8AYKcw6CWvo",
+    "url": "https://www.youtube.com/watch?v=8AYKcw6CWvo"
+   },
+   {
+    "title": "Complete REST API in Go – Build an Event App (Gin, JWT, SQL, Swagger)",
+    "creator": "Level Up Go (patni1992)",
+    "duration": "approx 2:04",
+    "watch": "https://www.youtube.com/watch?v=ERZadn9artM",
+    "url": "https://www.youtube.com/watch?v=ERZadn9artM"
+   }
+  ],
+  "20": [
+   {
+    "title": "System Design Part 3: Caching Layer",
+    "creator": "Preparing for the AI Era series (channel name not printed in page text)",
+    "duration": "approx 11:00",
+    "watch": "https://www.youtube.com/watch?v=yf1VvSXUANI",
+    "url": "https://www.youtube.com/watch?v=yf1VvSXUANI"
+   }
+  ],
+  "21": [
+   {
+    "title": "System Design Part 3: Caching Layer",
+    "creator": "Preparing for the AI Era series (channel name not printed in page text)",
+    "duration": "approx 11:00",
+    "watch": "https://www.youtube.com/watch?v=yf1VvSXUANI",
+    "url": "https://www.youtube.com/watch?v=yf1VvSXUANI"
+   }
+  ],
+  "22": [
+   {
+    "title": "System Design Part 3: Caching Layer",
+    "creator": "Preparing for the AI Era series (channel name not printed in page text)",
+    "duration": "approx 11:00",
+    "watch": "https://www.youtube.com/watch?v=yf1VvSXUANI",
+    "url": "https://www.youtube.com/watch?v=yf1VvSXUANI"
+   }
+  ],
+  "23": [
+   {
+    "title": "Optimistic vs Pessimistic Locking in PostgreSQL: Version Columns, FOR UPDATE and Write Skew",
+    "creator": "GrowAsEngineers",
+    "duration": "approx 7:20",
+    "watch": "https://www.youtube.com/watch?v=cX--duECYQ4",
+    "url": "https://www.youtube.com/watch?v=cX--duECYQ4"
+   },
+   {
+    "title": "Complete REST API in Go – Build an Event App (Gin, JWT, SQL, Swagger)",
+    "creator": "Level Up Go (patni1992)",
+    "duration": "approx 2:04",
+    "watch": "https://www.youtube.com/watch?v=ERZadn9artM",
+    "url": "https://www.youtube.com/watch?v=ERZadn9artM"
+   }
+  ]
+ },
+ "GO202": {
+  "1": [
+   {
+    "title": "REST API Design: Everything You Need to Build APIs Clients Can Trust",
+    "creator": "sokurenko.dev",
+    "duration": "≈3 min",
+    "watch": "https://www.youtube.com/watch?v=BzpcPezUFQw",
+    "url": "https://www.youtube.com/watch?v=BzpcPezUFQw"
+   }
+  ],
+  "2": [
+   {
+    "title": "API Design Full Course: REST, gRPC, Idempotency, Rate Limiting | System Design Phase 2",
+    "creator": "System Design Interview Prep",
+    "duration": "≈88 min total (per-lesson ranges cited per chapter)",
+    "watch": "https://www.youtube.com/watch?v=ADTUDL6UgB4",
+    "url": "https://www.youtube.com/watch?v=ADTUDL6UgB4"
+   }
+  ],
+  "3": [
+   {
+    "title": "API Design Full Course: REST, gRPC, Idempotency, Rate Limiting | System Design Phase 2",
+    "creator": "System Design Interview Prep",
+    "duration": "≈88 min total (per-lesson ranges cited per chapter)",
+    "watch": "https://www.youtube.com/watch?v=ADTUDL6UgB4",
+    "url": "https://www.youtube.com/watch?v=ADTUDL6UgB4"
+   }
+  ],
+  "4": [
+   {
+    "title": "Cursor Pagination is the FASTEST — But you can't use it if...",
+    "creator": "Milan Jovanović",
+    "duration": "≈14 min",
+    "watch": "https://www.youtube.com/watch?v=wepqVpRjp64",
+    "url": "https://www.youtube.com/watch?v=wepqVpRjp64"
+   }
+  ],
+  "5": [
+   {
+    "title": "OpenAPI Best Practices: operationId, Tags, Enums, Pagination",
+    "creator": "NativeShip",
+    "duration": "≈6 min",
+    "watch": "https://www.youtube.com/watch?v=vPVIMnVclqA",
+    "url": "https://www.youtube.com/watch?v=vPVIMnVclqA"
+   }
+  ],
+  "6": [
+   {
+    "title": "OpenAPI Best Practices: operationId, Tags, Enums, Pagination",
+    "creator": "NativeShip",
+    "duration": "≈6 min",
+    "watch": "https://www.youtube.com/watch?v=vPVIMnVclqA",
+    "url": "https://www.youtube.com/watch?v=vPVIMnVclqA"
+   }
+  ],
+  "7": [
+   {
+    "title": "API Design Full Course: REST, gRPC, Idempotency, Rate Limiting | System Design Phase 2",
+    "creator": "System Design Interview Prep",
+    "duration": "≈88 min total (per-lesson ranges cited per chapter)",
+    "watch": "https://www.youtube.com/watch?v=ADTUDL6UgB4",
+    "url": "https://www.youtube.com/watch?v=ADTUDL6UgB4"
+   }
+  ],
+  "8": [
+   {
+    "title": "Password Hashing: Good Websites Do Not Store Your Password",
+    "creator": "Harban AI Labs",
+    "duration": "≈9 min",
+    "watch": "https://www.youtube.com/watch?v=OPtMl0XdJBc",
+    "url": "https://www.youtube.com/watch?v=OPtMl0XdJBc"
+   }
+  ],
+  "10": [
+   {
+    "title": "JWT Algorithm Confusion — When the Token Picks Its Own Lock",
+    "creator": "Identity Expert",
+    "duration": "≈7 min",
+    "watch": "https://www.youtube.com/watch?v=hP-EMtHid70",
+    "url": "https://www.youtube.com/watch?v=hP-EMtHid70"
+   }
+  ],
+  "12": [
+   {
+    "title": "API Design Full Course: REST, gRPC, Idempotency, Rate Limiting | System Design Phase 2",
+    "creator": "System Design Interview Prep",
+    "duration": "≈88 min total (per-lesson ranges cited per chapter)",
+    "watch": "https://www.youtube.com/watch?v=ADTUDL6UgB4",
+    "url": "https://www.youtube.com/watch?v=ADTUDL6UgB4"
+   },
+   {
+    "title": "Sessions vs JWT vs OAuth 2.0 vs Passkeys Explained",
+    "creator": "Tech Simplified",
+    "duration": "≈19 min",
+    "watch": "https://www.youtube.com/watch?v=SDyP0YhlTow",
+    "url": "https://www.youtube.com/watch?v=SDyP0YhlTow"
+   }
+  ],
+  "13": [
+   {
+    "title": "API Design Full Course: REST, gRPC, Idempotency, Rate Limiting | System Design Phase 2",
+    "creator": "System Design Interview Prep",
+    "duration": "≈88 min total (per-lesson ranges cited per chapter)",
+    "watch": "https://www.youtube.com/watch?v=ADTUDL6UgB4",
+    "url": "https://www.youtube.com/watch?v=ADTUDL6UgB4"
+   }
+  ],
+  "15": [
+   {
+    "title": "Sessions vs JWT vs OAuth 2.0 vs Passkeys Explained",
+    "creator": "Tech Simplified",
+    "duration": "≈19 min",
+    "watch": "https://www.youtube.com/watch?v=SDyP0YhlTow",
+    "url": "https://www.youtube.com/watch?v=SDyP0YhlTow"
+   }
+  ],
+  "16": [
+   {
+    "title": "Sessions vs JWT vs OAuth 2.0 vs Passkeys Explained",
+    "creator": "Tech Simplified",
+    "duration": "≈19 min",
+    "watch": "https://www.youtube.com/watch?v=SDyP0YhlTow",
+    "url": "https://www.youtube.com/watch?v=SDyP0YhlTow"
+   },
+   {
+    "title": "OAuth 2.0 vs OIDC: Identity Tokens vs Access Tokens Explained",
+    "creator": "Cloud Explainers",
+    "duration": "≈8 min",
+    "watch": "https://www.youtube.com/watch?v=GOx1Y4M1CUs",
+    "url": "https://www.youtube.com/watch?v=GOx1Y4M1CUs"
+   }
+  ],
+  "19": [
+   {
+    "title": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+    "creator": "APIsec University (Corey Ball), via freeCodeCamp.org",
+    "duration": "≈1 h 22 min",
+    "watch": "https://www.youtube.com/watch?v=YYe0FdfdgDU",
+    "url": "https://www.youtube.com/watch?v=YYe0FdfdgDU"
+   }
+  ],
+  "20": [
+   {
+    "title": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+    "creator": "APIsec University (Corey Ball), via freeCodeCamp.org",
+    "duration": "≈1 h 22 min",
+    "watch": "https://www.youtube.com/watch?v=YYe0FdfdgDU",
+    "url": "https://www.youtube.com/watch?v=YYe0FdfdgDU"
+   }
+  ],
+  "21": [
+   {
+    "title": "API Design Full Course: REST, gRPC, Idempotency, Rate Limiting | System Design Phase 2",
+    "creator": "System Design Interview Prep",
+    "duration": "≈88 min total (per-lesson ranges cited per chapter)",
+    "watch": "https://www.youtube.com/watch?v=ADTUDL6UgB4",
+    "url": "https://www.youtube.com/watch?v=ADTUDL6UgB4"
+   }
+  ],
+  "22": [
+   {
+    "title": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+    "creator": "APIsec University (Corey Ball), via freeCodeCamp.org",
+    "duration": "≈1 h 22 min",
+    "watch": "https://www.youtube.com/watch?v=YYe0FdfdgDU",
+    "url": "https://www.youtube.com/watch?v=YYe0FdfdgDU"
+   }
+  ],
+  "24": [
+   {
+    "title": "Microsoft Threat Modeling Tool Tutorial: STRIDE Step by Step",
+    "creator": "Evoluguard Academy",
+    "duration": "≈10 min",
+    "watch": "https://www.youtube.com/watch?v=hBkmvuqnRqM",
+    "url": "https://www.youtube.com/watch?v=hBkmvuqnRqM"
+   }
+  ]
+ },
+ "GO203": {
+  "1": [
+   {
+    "title": "Clean Code — Uncle Bob / Lesson 5",
+    "creator": "Robert C. Martin / Coding Better World Together",
+    "duration": "≈2 h 5 min",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=sn0aFEMVTpA"
+   },
+   {
+    "title": "Uncoupling • Michael Nygard • GOTO 2018",
+    "creator": "Michael Nygard / GOTO Conferences",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=esm-1QXtA2Q"
+   }
+  ],
+  "2": [
+   {
+    "title": "GopherCon 2018: Kat Zien — How Do You Structure Your Go Apps",
+    "creator": "Kat Zien / Gopher Academy",
+    "duration": "46 min",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=oL6JBUk6tj0"
+   },
+   {
+    "title": "10 Tips to Keep Your Software Simple",
+    "creator": "ArjanCodes",
+    "duration": "≈21 min (chapters end 20:47)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=0U-RwnWaFIM"
+   }
+  ],
+  "3": [
+   {
+    "title": "GopherCon 2018: Kat Zien — How Do You Structure Your Go Apps",
+    "creator": "Kat Zien / Gopher Academy",
+    "duration": "46 min",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=oL6JBUk6tj0"
+   },
+   {
+    "title": "10 Tips to Keep Your Software Simple",
+    "creator": "ArjanCodes",
+    "duration": "≈21 min (chapters end 20:47)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=0U-RwnWaFIM"
+   }
+  ],
+  "4": [
+   {
+    "title": "Clean Code — Uncle Bob / Lesson 5",
+    "creator": "Robert C. Martin / Coding Better World Together",
+    "duration": "≈2 h 5 min",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=sn0aFEMVTpA"
+   },
+   {
+    "title": "Uncoupling • Michael Nygard • GOTO 2018",
+    "creator": "Michael Nygard / GOTO Conferences",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=esm-1QXtA2Q"
+   }
+  ],
+  "5": [
+   {
+    "title": "Clean Code — Uncle Bob / Lesson 5",
+    "creator": "Robert C. Martin / Coding Better World Together",
+    "duration": "≈2 h 5 min",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=sn0aFEMVTpA"
+   },
+   {
+    "title": "Your Domain Shouldn't Know What HTTP Is",
+    "creator": "ArjanCodes",
+    "duration": "≈25 min (chapters end 24:48)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=FXwBWS4qDAA"
+   }
+  ],
+  "6": [
+   {
+    "title": "The Hexagonal — Ports & Adapters Architecture | Alistair Cockburn | SAG 2025",
+    "creator": "Alistair Cockburn / iSAQB Software Architecture Gathering",
+    "duration": "45 min (per the talk description)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=ChUlRa0xsWo"
+   },
+   {
+    "title": "Hexagonal Architecture — Episode 2 — Ports & Adapters",
+    "creator": "Valentina Jemuovic / Optivem",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?app=desktop&v=bw7So5GMkyg"
+   }
+  ],
+  "7": [
+   {
+    "title": "Value Object Pattern Explained | Defined by Contents, Not Identity",
+    "creator": "System by Design",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=l8_bFieW9WM"
+   },
+   {
+    "title": "Domain-Driven Design (DDD) — The Complete Guide | Visually Explained",
+    "creator": "Nexus Dots",
+    "duration": "≈20 min (chapters end 19:02)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=0c2fj6z6Zso"
+   }
+  ],
+  "8": [
+   {
+    "title": "Domain-Driven Design (DDD) — The Complete Guide | Visually Explained",
+    "creator": "Nexus Dots",
+    "duration": "≈20 min (chapters end 19:02)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=0c2fj6z6Zso"
+   },
+   {
+    "title": "Aggregate Root Pattern Explained | Protect Business Rules in DDD",
+    "creator": "System by Design",
+    "duration": "≈8 min (chapters end 07:15)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=3nB76T-A5uY"
+   },
+   {
+    "title": "#78 Aggregate Root and Repository in DDD. ERP Refactoring in Practice",
+    "creator": "Refactoring in Practice (refatorador.com)",
+    "duration": "≈15 min (chapters end 13:44)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=Ni23zVDT4Rc"
+   }
+  ],
+  "9": [
+   {
+    "title": "The Hexagonal — Ports & Adapters Architecture | Alistair Cockburn | SAG 2025",
+    "creator": "Alistair Cockburn / iSAQB Software Architecture Gathering",
+    "duration": "45 min (per the talk description)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=ChUlRa0xsWo"
+   }
+  ],
+  "10": [
+   {
+    "title": "Hexagonal Architecture — Episode 2 — Ports & Adapters",
+    "creator": "Valentina Jemuovic / Optivem",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?app=desktop&v=bw7So5GMkyg"
+   },
+   {
+    "title": "Your Domain Shouldn't Know What HTTP Is",
+    "creator": "ArjanCodes",
+    "duration": "≈25 min (chapters end 24:48)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=FXwBWS4qDAA"
+   }
+  ],
+  "11": [
+   {
+    "title": "Dependency Injection and IoC in Spring, from First Principles (Spring Boot 4)",
+    "creator": "Spring Universe (@springuniverse)",
+    "duration": "≈8 min (chapters end 07:01)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=Z8zt0ZZ6IGY"
+   }
+  ],
+  "12": [
+   {
+    "title": "Designing for Testable Code with a Testable Architecture",
+    "creator": "Ted M. Young / Calgary Software Crafters Meetup",
+    "duration": "≈1 h 45 min (chapters end 01:39:50)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=dT3jORSx6C4"
+   },
+   {
+    "title": "Backend Testing: 10 Core Concepts (Unit, Integration, Mocks)",
+    "creator": "channel not named on page at verification",
+    "duration": "≈10 min (chapters end 9:54)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=VzGhNjL_17A"
+   }
+  ],
+  "13": [
+   {
+    "title": "27. The Twelve-Factor App",
+    "creator": "channel not named on page at verification",
+    "duration": "≈1 h 35 min (chapters end 1:29:28)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=2_fcv3-XfN4"
+   }
+  ],
+  "14": [
+   {
+    "title": "27. The Twelve-Factor App",
+    "creator": "channel not named on page at verification",
+    "duration": "≈1 h 35 min (chapters end 1:29:28)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=2_fcv3-XfN4"
+   }
+  ],
+  "15": [
+   {
+    "title": "Your Domain Shouldn't Know What HTTP Is",
+    "creator": "ArjanCodes",
+    "duration": "≈25 min (chapters end 24:48)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=FXwBWS4qDAA"
+   },
+   {
+    "title": "Learn Go #2: values, structs, methods, errors as values",
+    "creator": "Zero to Hero series",
+    "duration": "≈10 min (chapters end 9:06)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=e2EgWQjF1mQ"
+   }
+  ],
+  "16": [
+   {
+    "title": "27. The Twelve-Factor App",
+    "creator": "channel not named on page at verification",
+    "duration": "≈1 h 35 min (chapters end 1:29:28)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=2_fcv3-XfN4"
+   }
+  ],
+  "17": [
+   {
+    "title": "#78 Aggregate Root and Repository in DDD. ERP Refactoring in Practice",
+    "creator": "Refactoring in Practice (refatorador.com)",
+    "duration": "≈15 min (chapters end 13:44)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=Ni23zVDT4Rc"
+   }
+  ],
+  "18": [
+   {
+    "title": "Domain-Driven Design (DDD) — The Complete Guide | Visually Explained",
+    "creator": "Nexus Dots",
+    "duration": "≈20 min (chapters end 19:02)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=0c2fj6z6Zso"
+   },
+   {
+    "title": "Designing for Testable Code with a Testable Architecture",
+    "creator": "Ted M. Young / Calgary Software Crafters Meetup",
+    "duration": "≈1 h 45 min (chapters end 01:39:50)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=dT3jORSx6C4"
+   }
+  ],
+  "19": [
+   {
+    "title": "Designing for Testable Code with a Testable Architecture",
+    "creator": "Ted M. Young / Calgary Software Crafters Meetup",
+    "duration": "≈1 h 45 min (chapters end 01:39:50)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=dT3jORSx6C4"
+   },
+   {
+    "title": "Backend Testing: 10 Core Concepts (Unit, Integration, Mocks)",
+    "creator": "channel not named on page at verification",
+    "duration": "≈10 min (chapters end 9:54)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=VzGhNjL_17A"
+   }
+  ],
+  "20": [
+   {
+    "title": "Uncoupling • Michael Nygard • GOTO 2018",
+    "creator": "Michael Nygard / GOTO Conferences",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=esm-1QXtA2Q"
+   },
+   {
+    "title": "Generate ADRs with GitHub Copilot Instruction Files (.md)",
+    "creator": "channel not named on page at verification",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=LSIzZKna2oE"
+   }
+  ],
+  "21": [
+   {
+    "title": "Strangling the dragon: modernizing legacy systems with the Strangler Fig pattern",
+    "creator": "Daniel Raniz Raneland",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=THj_rwSTuMU"
+   }
+  ],
+  "22": [
+   {
+    "title": "Generate ADRs with GitHub Copilot Instruction Files (.md)",
+    "creator": "channel not named on page at verification",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=LSIzZKna2oE"
+   }
+  ],
+  "23": [
+   {
+    "title": "10 Tips to Keep Your Software Simple",
+    "creator": "ArjanCodes",
+    "duration": "≈21 min (chapters end 20:47)",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=0U-RwnWaFIM"
+   },
+   {
+    "title": "The Cost of Anticipation: Navigating the YAGNI Boundary",
+    "creator": "SEG (seg.dev)",
+    "duration": "not displayed on page at verification",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=J_Om7Ko9gps"
+   }
+  ],
+  "24": [
+   {
+    "title": "GopherCon 2018: Kat Zien — How Do You Structure Your Go Apps",
+    "creator": "Kat Zien / Gopher Academy",
+    "duration": "46 min",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=oL6JBUk6tj0"
+   },
+   {
+    "title": "Clean Code — Uncle Bob / Lesson 5",
+    "creator": "Robert C. Martin / Coding Better World Together",
+    "duration": "≈2 h 5 min",
+    "watch": "",
+    "url": "https://www.youtube.com/watch?v=sn0aFEMVTpA"
+   }
+  ]
+ },
+ "GO204": {
+  "1": [
+   {
+    "title": "System Design: What Makes Distributed Systems So Hard?",
+    "creator": "Engineering Visualized",
+    "duration": "6:10",
+    "watch": "https://www.youtube.com/watch?v=R5Cxb95cIjM",
+    "url": "https://www.youtube.com/watch?v=R5Cxb95cIjM"
+   },
+   {
+    "title": "08. Why Distributed Systems Fail Silently — DDIA Explained",
+    "creator": "Snugify",
+    "duration": "10:02",
+    "watch": "https://www.youtube.com/watch?v=EZlpoZeCL_I",
+    "url": "https://www.youtube.com/watch?v=EZlpoZeCL_I"
+   }
+  ],
+  "2": [
+   {
+    "title": "Designing Data-Intensive Applications, Chapter 4: Changing Data Without Breaking Old Code",
+    "creator": "Mahdiyar Zerehpoush",
+    "duration": "13:52",
+    "watch": "https://www.youtube.com/watch?v=gavQQVU2d1w",
+    "url": "https://www.youtube.com/watch?v=gavQQVU2d1w"
+   }
+  ],
+  "3": [
+   {
+    "title": "Golang gRPC | Build a Unary Service Method - Part 1",
+    "creator": "Moss",
+    "duration": "29:47",
+    "watch": "https://www.youtube.com/watch?v=YudT0nHvkkE",
+    "url": "https://www.youtube.com/watch?v=YudT0nHvkkE"
+   }
+  ],
+  "5": [
+   {
+    "title": "The Bug That Charges Your Card Twice (Timeouts & Retries)",
+    "creator": "The Hot Path",
+    "duration": "9:10",
+    "watch": "https://www.youtube.com/watch?v=hLoIWC2NSNI",
+    "url": "https://www.youtube.com/watch?v=hLoIWC2NSNI"
+   }
+  ],
+  "6": [
+   {
+    "title": "gRPC Deep Dive | Protobuf, HTTP/2 & Streaming",
+    "creator": "thingsDecoded",
+    "duration": "10:20",
+    "watch": "https://www.youtube.com/watch?v=0BXkPiCxE60",
+    "url": "https://www.youtube.com/watch?v=0BXkPiCxE60"
+   }
+  ],
+  "9": [
+   {
+    "title": "Inter-System Messaging with NATS & Jetstream (with Jeremy Saenz)",
+    "creator": "Developer Voices",
+    "duration": "1:11:04",
+    "watch": "https://www.youtube.com/watch?v=5NXvU17a-iU",
+    "url": "https://www.youtube.com/watch?v=5NXvU17a-iU"
+   }
+  ],
+  "10": [
+   {
+    "title": "Event-Driven Microservices with NATS JetStream & Go: Ultra-Low Latency Pub/Sub (Production Deep Dive)",
+    "creator": "Lets learn with Ajay",
+    "duration": "17:36",
+    "watch": "https://www.youtube.com/watch?v=ebb9VVOyRNI",
+    "url": "https://www.youtube.com/watch?v=ebb9VVOyRNI"
+   }
+  ],
+  "11": [
+   {
+    "title": "Event-Driven Microservices with NATS JetStream & Go (same video as Session 10)",
+    "creator": "Lets learn with Ajay",
+    "duration": "17:36",
+    "watch": "https://www.youtube.com/watch?v=ebb9VVOyRNI",
+    "url": "https://www.youtube.com/watch?v=ebb9VVOyRNI"
+   },
+   {
+    "title": "Message Acknowledgments, Retries and Ordering Explained",
+    "creator": "The Modern SDE",
+    "duration": "8:08",
+    "watch": "https://www.youtube.com/watch?v=xb0CGxo7rKM",
+    "url": "https://www.youtube.com/watch?v=xb0CGxo7rKM"
+   }
+  ],
+  "12": [
+   {
+    "title": "Exactly Once Delivery: Why It Does Not Exist and What You Get Instead",
+    "creator": "HafsDeepLearning",
+    "duration": "9:25",
+    "watch": "https://www.youtube.com/watch?v=W0k2JOUAbdU",
+    "url": "https://www.youtube.com/watch?v=W0k2JOUAbdU"
+   }
+  ],
+  "13": [
+   {
+    "title": "Idempotency on AWS — Explained",
+    "creator": "System Design Lab",
+    "duration": "50:28",
+    "watch": "https://www.youtube.com/watch?v=DqUyk6SXBT4",
+    "url": "https://www.youtube.com/watch?v=DqUyk6SXBT4"
+   }
+  ],
+  "14": [
+   {
+    "title": "Designing Idempotent API Endpoints for Payments at Stripe",
+    "creator": "Arpit Bhayani",
+    "duration": "14:26",
+    "watch": "https://www.youtube.com/watch?v=J2IcD9FZvZU",
+    "url": "https://www.youtube.com/watch?v=J2IcD9FZvZU"
+   }
+  ],
+  "15": [
+   {
+    "title": "Retry Mechanism for APIs in Distributed Systems | HLD: 45",
+    "creator": "Khauf se coder — System Design Interviews",
+    "duration": "16:00",
+    "watch": "https://www.youtube.com/watch?v=9NtghlfmLTw",
+    "url": "https://www.youtube.com/watch?v=9NtghlfmLTw"
+   },
+   {
+    "title": "Retry Storms Explained: How Exponential Backoff with Jitter Prevents System Meltdowns",
+    "creator": "SystemDR — Scalable System Design",
+    "duration": "1:54",
+    "watch": "https://www.youtube.com/watch?v=WjEmM1Jy79M",
+    "url": "https://www.youtube.com/watch?v=WjEmM1Jy79M"
+   }
+  ],
+  "16": [
+   {
+    "title": "Dead Letter Queues Explained — SQS, SNS & EventBridge (+ 7 Production Rules)",
+    "creator": "CloudMeatAndBones",
+    "duration": "12:18",
+    "watch": "https://www.youtube.com/watch?v=IjguZ-2SXW8",
+    "url": "https://www.youtube.com/watch?v=IjguZ-2SXW8"
+   }
+  ],
+  "17": [
+   {
+    "title": "How to Never Silently Lose an Event | The Transactional Outbox Pattern",
+    "creator": "Ops and Odds",
+    "duration": "12:58",
+    "watch": "https://www.youtube.com/watch?v=3hdQUcz1CA8",
+    "url": "https://www.youtube.com/watch?v=3hdQUcz1CA8"
+   },
+   {
+    "title": "Transactional Outbox Pattern Explained: Fixing the Dual Write Problem",
+    "creator": "Visualcoders",
+    "duration": "13:14",
+    "watch": "https://www.youtube.com/watch?v=V_r8K-H1EnY",
+    "url": "https://www.youtube.com/watch?v=V_r8K-H1EnY"
+   }
+  ],
+  "19": [
+   {
+    "title": "RabbitMQ Architecture Explained: Producers, Consumers, Exchanges & Queues",
+    "creator": "CodeOvation",
+    "duration": "8:25",
+    "watch": "https://www.youtube.com/watch?v=J3pVu6S4Yo8",
+    "url": "https://www.youtube.com/watch?v=J3pVu6S4Yo8"
+   }
+  ],
+  "20": [
+   {
+    "title": "Kafka Partitions Explained: Why More Consumers Do Not Always Make You Faster",
+    "creator": "Code with Sam",
+    "duration": "5:51",
+    "watch": "https://www.youtube.com/watch?v=BTEAzv90W4E",
+    "url": "https://www.youtube.com/watch?v=BTEAzv90W4E"
+   },
+   {
+    "title": "Kafka Offsets Explained: Why Exactly Once Stops At Your Database",
+    "creator": "Code with Sam",
+    "duration": "11:07",
+    "watch": "https://www.youtube.com/watch?v=RwctwkYUi7Q",
+    "url": "https://www.youtube.com/watch?v=RwctwkYUi7Q"
+   }
+  ],
+  "21": [
+   {
+    "title": "Microservices Myths: 5 Mistakes That Build a Distributed Monolith",
+    "creator": "Code Story",
+    "duration": "3:18",
+    "watch": "https://www.youtube.com/watch?v=plrlNyg345c",
+    "url": "https://www.youtube.com/watch?v=plrlNyg345c"
+   }
+  ]
+ },
+ "GO205": {
+  "1": [
+   {
+    "title": "Docker Explained: Containers Are Just Linux Processes (Namespaces & Cgroups)",
+    "creator": "Nikhil Kumar (TechiNik)",
+    "duration": "≈6 min",
+    "watch": "https://www.youtube.com/watch?v=2MksZ58EEYc",
+    "url": "https://www.youtube.com/watch?v=2MksZ58EEYc"
+   },
+   {
+    "title": "Docker Tutorial for Beginners: Images, Containers and Volumes Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈11 min",
+    "watch": "https://www.youtube.com/watch?v=bgjw_UWfTws",
+    "url": "https://www.youtube.com/watch?v=bgjw_UWfTws"
+   }
+  ],
+  "2": [
+   {
+    "title": "Docker Tutorial for Beginners: Images, Containers and Volumes Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈11 min",
+    "watch": "https://www.youtube.com/watch?v=bgjw_UWfTws",
+    "url": "https://www.youtube.com/watch?v=bgjw_UWfTws"
+   }
+  ],
+  "3": [
+   {
+    "title": "Multi-Stage Docker Builds: Smaller, More Secure Images (step by step)",
+    "creator": "jacar.es (Javier Cañete)",
+    "duration": "≈3 min",
+    "watch": "https://www.youtube.com/watch?v=qm_uDi638sU",
+    "url": "https://www.youtube.com/watch?v=qm_uDi638sU"
+   }
+  ],
+  "4": [
+   {
+    "title": "Docker Tutorial for Beginners: Images, Containers and Volumes Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈11 min",
+    "watch": "https://www.youtube.com/watch?v=bgjw_UWfTws",
+    "url": "https://www.youtube.com/watch?v=bgjw_UWfTws"
+   },
+   {
+    "title": "Multi-Stage Docker Builds: Smaller, More Secure Images (step by step)",
+    "creator": "jacar.es (Javier Cañete)",
+    "duration": "≈3 min",
+    "watch": "https://www.youtube.com/watch?v=qm_uDi638sU",
+    "url": "https://www.youtube.com/watch?v=qm_uDi638sU"
+   }
+  ],
+  "5": [
+   {
+    "title": "Trivy demo — container vulnerability scanner",
+    "creator": "OtherDevOpsGene",
+    "duration": "≈4 min",
+    "watch": "https://www.youtube.com/watch?v=5MPbWzxWLLk",
+    "url": "https://www.youtube.com/watch?v=5MPbWzxWLLk"
+   },
+   {
+    "title": "Complete Trivy Tutorial — End-to-End DevSecOps Security Scanning Guide",
+    "creator": "Shubham Gour",
+    "duration": "≈1 h 40 min",
+    "watch": "https://www.youtube.com/watch?v=gaUJfn54UPA",
+    "url": "https://www.youtube.com/watch?v=gaUJfn54UPA"
+   },
+   {
+    "title": "Docker Healthchecks and Restart Policies (step by step)",
+    "creator": "jacar.es (Javier Cañete)",
+    "duration": "≈3 min",
+    "watch": "https://www.youtube.com/watch?v=lqutLTaUUuE",
+    "url": "https://www.youtube.com/watch?v=lqutLTaUUuE"
+   }
+  ],
+  "6": [
+   {
+    "title": "Docker Tutorial for Beginners: Images, Containers and Volumes Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈11 min",
+    "watch": "https://www.youtube.com/watch?v=bgjw_UWfTws",
+    "url": "https://www.youtube.com/watch?v=bgjw_UWfTws"
+   },
+   {
+    "title": "Docker Tutorial for Beginners [FULL COURSE in 3 Hours]",
+    "creator": "TechWorld with Nana",
+    "duration": "≈2 h 50 min",
+    "watch": "https://www.youtube.com/watch?v=3c-iBn73dDE",
+    "url": "https://www.youtube.com/watch?v=3c-iBn73dDE"
+   }
+  ],
+  "7": [
+   {
+    "title": "Docker Compose Explained: Run Multi-Container Apps With One File",
+    "creator": "CodeFlow Daily",
+    "duration": "≈13 min",
+    "watch": "https://www.youtube.com/watch?v=pcTAWDbXMY0",
+    "url": "https://www.youtube.com/watch?v=pcTAWDbXMY0"
+   }
+  ],
+  "8": [
+   {
+    "title": "Docker Compose Explained: Run Multi-Container Apps With One File",
+    "creator": "CodeFlow Daily",
+    "duration": "≈13 min",
+    "watch": "https://www.youtube.com/watch?v=pcTAWDbXMY0",
+    "url": "https://www.youtube.com/watch?v=pcTAWDbXMY0"
+   }
+  ],
+  "9": [
+   {
+    "title": "27. The Twelve-Factor App",
+    "creator": "sriniously (backend engineering series)",
+    "duration": "≈1 h 40 min",
+    "watch": "https://www.youtube.com/watch?v=2_fcv3-XfN4",
+    "url": "https://www.youtube.com/watch?v=2_fcv3-XfN4"
+   }
+  ],
+  "10": [
+   {
+    "title": "Complete Trivy Tutorial — End-to-End DevSecOps Security Scanning Guide",
+    "creator": "Shubham Gour",
+    "duration": "≈1 h 40 min",
+    "watch": "https://www.youtube.com/watch?v=gaUJfn54UPA",
+    "url": "https://www.youtube.com/watch?v=gaUJfn54UPA"
+   },
+   {
+    "title": "CI/CD With GitHub Actions Tutorial: Build, Test and Deploy Automatically",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=K4FKwdNMDyI",
+    "url": "https://www.youtube.com/watch?v=K4FKwdNMDyI"
+   }
+  ],
+  "11": [
+   {
+    "title": "Docker Tutorial for Beginners [FULL COURSE in 3 Hours]",
+    "creator": "TechWorld with Nana",
+    "duration": "≈2 h 50 min",
+    "watch": "https://www.youtube.com/watch?v=3c-iBn73dDE",
+    "url": "https://www.youtube.com/watch?v=3c-iBn73dDE"
+   }
+  ],
+  "12": [
+   {
+    "title": "PostgreSQL Backups and Point-in-Time Recovery: pg_dump, pg_basebackup, WAL Archiving, Restore Tests",
+    "creator": "GrowAsEngineers",
+    "duration": "≈8 min",
+    "watch": "https://www.youtube.com/watch?v=tQkhbFl59wY",
+    "url": "https://www.youtube.com/watch?v=tQkhbFl59wY"
+   }
+  ],
+  "13": [
+   {
+    "title": "CI/CD With GitHub Actions Tutorial: Build, Test and Deploy Automatically",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=K4FKwdNMDyI",
+    "url": "https://www.youtube.com/watch?v=K4FKwdNMDyI"
+   }
+  ],
+  "14": [
+   {
+    "title": "CI/CD With GitHub Actions Tutorial: Build, Test and Deploy Automatically",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=K4FKwdNMDyI",
+    "url": "https://www.youtube.com/watch?v=K4FKwdNMDyI"
+   }
+  ],
+  "15": [
+   {
+    "title": "CI/CD With GitHub Actions Tutorial: Build, Test and Deploy Automatically",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=K4FKwdNMDyI",
+    "url": "https://www.youtube.com/watch?v=K4FKwdNMDyI"
+   }
+  ],
+  "16": [
+   {
+    "title": "Systemd Services & Cron Jobs in Linux — Automation & Scheduling Tutorial",
+    "creator": "Dheeraj Choudhary (Dheeraj Tech Insights)",
+    "duration": "≈25 min",
+    "watch": "https://www.youtube.com/watch?v=-XBm66IgjAY",
+    "url": "https://www.youtube.com/watch?v=-XBm66IgjAY"
+   }
+  ],
+  "17": [
+   {
+    "title": "Caddy: Everyone Says It's the EASIEST… I Tested It",
+    "creator": "Christian Lempa",
+    "duration": "≈24 min",
+    "watch": "https://www.youtube.com/watch?v=AjWonyr8nxI",
+    "url": "https://www.youtube.com/watch?v=AjWonyr8nxI"
+   }
+  ],
+  "18": [
+   {
+    "title": "CI/CD With GitHub Actions Tutorial: Build, Test and Deploy Automatically",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=K4FKwdNMDyI",
+    "url": "https://www.youtube.com/watch?v=K4FKwdNMDyI"
+   }
+  ],
+  "19": [
+   {
+    "title": "Kubernetes Tutorial for Beginners: Pods, Services and Deployments Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=bFFXmeGjrcQ",
+    "url": "https://www.youtube.com/watch?v=bFFXmeGjrcQ"
+   }
+  ],
+  "20": [
+   {
+    "title": "Kubernetes Tutorial for Beginners: Pods, Services and Deployments Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=bFFXmeGjrcQ",
+    "url": "https://www.youtube.com/watch?v=bFFXmeGjrcQ"
+   }
+  ],
+  "21": [
+   {
+    "title": "Kubernetes Tutorial for Beginners: Pods, Services and Deployments Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=bFFXmeGjrcQ",
+    "url": "https://www.youtube.com/watch?v=bFFXmeGjrcQ"
+   },
+   {
+    "title": "Docker and Kubernetes — Full Course for Beginners",
+    "creator": "Amigoscode & TechWorld with Nana (freeCodeCamp.org)",
+    "duration": "≈4 h (full course)",
+    "watch": "https://m.youtube.com/watch?v=Wf2eSG3owoA",
+    "url": "https://m.youtube.com/watch?v=Wf2eSG3owoA"
+   }
+  ],
+  "22": [
+   {
+    "title": "Kubernetes Tutorial for Beginners: Pods, Services and Deployments Explained",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=bFFXmeGjrcQ",
+    "url": "https://www.youtube.com/watch?v=bFFXmeGjrcQ"
+   }
+  ],
+  "23": [
+   {
+    "title": "CI/CD With GitHub Actions Tutorial: Build, Test and Deploy Automatically",
+    "creator": "CodeFlow Daily",
+    "duration": "≈12 min",
+    "watch": "https://www.youtube.com/watch?v=K4FKwdNMDyI",
+    "url": "https://www.youtube.com/watch?v=K4FKwdNMDyI"
+   }
+  ],
+  "24": [
+   {
+    "title": "Docker Tutorial for Beginners [FULL COURSE in 3 Hours]",
+    "creator": "TechWorld with Nana",
+    "duration": "≈2 h 50 min",
+    "watch": "https://www.youtube.com/watch?v=3c-iBn73dDE",
+    "url": "https://www.youtube.com/watch?v=3c-iBn73dDE"
+   }
+  ]
+ },
+ "GO206": {
+  "1": [
+   {
+    "title": "Charity Majors — Observability and the Glorious Future",
+    "creator": "Charity Majors (Philly ETE / Chariot Solutions)",
+    "duration": "57:50",
+    "watch": "https://www.youtube.com/watch?v=XLLk9M_CJMk",
+    "url": "https://www.youtube.com/watch?v=XLLk9M_CJMk"
+   }
+  ],
+  "9": [
+   {
+    "title": "Debugging Go Applications",
+    "creator": "Matt Boyle (Cloudflare)",
+    "duration": "As listed on the video page",
+    "watch": "https://www.youtube.com/watch?v=7YfFBTkGIOI",
+    "url": "https://www.youtube.com/watch?v=7YfFBTkGIOI"
+   }
+  ],
+  "11": [
+   {
+    "title": "Debugging Go Applications",
+    "creator": "Matt Boyle (Cloudflare)",
+    "duration": "As listed on the video page",
+    "watch": "https://www.youtube.com/watch?v=7YfFBTkGIOI",
+    "url": "https://www.youtube.com/watch?v=7YfFBTkGIOI"
+   },
+   {
+    "title": "Go Profiling and Observability from Scratch (segment of the GopherCon 2021 Day 1 stream, starts 1:09:17)",
+    "creator": "Felix Geisendörfer (GopherCon)",
+    "duration": "Segment approx. 49 min (1:09:17–1:58:22 in the stream, per the stream's published chapter list)",
+    "watch": "https://www.youtube.com/watch?v=35eIxI_n5ZM",
+    "url": "https://www.youtube.com/watch?v=35eIxI_n5ZM"
+   }
+  ],
+  "13": [
+   {
+    "title": "Why Your Go Benchmarks Are Lying",
+    "creator": "Kemal Akkoyun (GopherCon UK)",
+    "duration": "As listed on the video page",
+    "watch": "https://www.youtube.com/watch?v=SMNflDmiYbI",
+    "url": "https://www.youtube.com/watch?v=SMNflDmiYbI"
+   }
+  ],
+  "17": [
+   {
+    "title": "\"How NOT to Measure Latency\" by Gil Tene",
+    "creator": "Gil Tene (Strange Loop)",
+    "duration": "42:59",
+    "watch": "https://www.youtube.com/watch?v=lJ8ydIuPFeU",
+    "url": "https://www.youtube.com/watch?v=lJ8ydIuPFeU"
+   }
+  ],
+  "18": [
+   {
+    "title": "Why Your Go Benchmarks Are Lying",
+    "creator": "Kemal Akkoyun (GopherCon UK)",
+    "duration": "As listed on the video page",
+    "watch": "https://www.youtube.com/watch?v=SMNflDmiYbI",
+    "url": "https://www.youtube.com/watch?v=SMNflDmiYbI"
+   }
+  ]
+ }
+}
