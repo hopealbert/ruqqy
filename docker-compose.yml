@@ -1,0 +1,58 @@
+# Docker Compose deployment for the Ruqqi Academy platform: the app plus its
+# PostgreSQL database on one host. This is the file Coolify's "Docker Compose"
+# deployment mode consumes; it also works with a plain `docker compose up -d`
+# on any VPS.
+#
+# Before starting, create a `.env` file beside this file with at least:
+#   AUTH_SECRET=<openssl rand -base64 32>
+#   ADMIN_PASSWORD=<the admin password>
+#   POSTGRES_PASSWORD=<a strong database password>
+#   NEXTAUTH_URL=https://your-domain.example
+# plus any of the optional variables from .env.example (Google, Meta, Resend).
+# The app container applies database migrations automatically on boot.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ruqqi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ruqqi-dev-password}
+      POSTGRES_DB: ruqqi
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        # Read at build time; changing it needs a rebuild/redeploy.
+        NEXT_PUBLIC_META_PIXEL_ID: ${NEXT_PUBLIC_META_PIXEL_ID:-}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://ruqqi:${POSTGRES_PASSWORD:-ruqqi-dev-password}@db:5432/ruqqi
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in the .env file}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the .env file}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
+      META_TEST_EVENT_CODE: ${META_TEST_EVENT_CODE:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    ports:
+      - "3000:3000"
+
+volumes:
+  db-data:

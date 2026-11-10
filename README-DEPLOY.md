@@ -204,3 +204,45 @@ Note on the legal pages: `/privacy` and `/terms` are static pages, so the
 it before deploying (see the env table above), or the pages fall back to
 referring readers to "the support email address shown in your account
 emails" instead of printing an address.
+
+## Option B — Self-host with Coolify on a VPS (Docker)
+
+The repo ships a production `Dockerfile` (multi-stage, Next.js standalone
+output) and a `docker-compose.yml` (app + PostgreSQL). Vercel deployment
+(above) is unaffected — `output: 'standalone'` is ignored by Vercel.
+
+**Coolify, step by step:**
+
+1. Install Coolify on the VPS (see coolify.io) and point your domain at the
+   server.
+2. In Coolify, create a project and add a resource from this GitHub
+   repository — either **Dockerfile** mode (Coolify builds the `Dockerfile`;
+   add a separate PostgreSQL database in the same project and set
+   `DATABASE_URL` to it) or **Docker Compose** mode (Coolify uses the
+   repo's `docker-compose.yml`, which starts the database for you).
+3. Set the environment variables from the table in step 2 above in Coolify's
+   environment settings (in Compose mode they are read from the project's
+   env/`​.env`). `NEXT_PUBLIC_META_PIXEL_ID` must be set **before** the
+   build (Coolify: mark it as a build-time variable) — same rule as Vercel.
+4. Set the domain on the app service and let Coolify provision the free
+   Let's Encrypt certificate. The app listens on port **3000**.
+5. Deploy. On every boot the container entrypoint runs
+   `prisma migrate deploy` first, so schema migrations apply automatically
+   with each deploy.
+6. **Seed once** (creates the admin account and the Go Backend Development
+   programme with all 12 modules). Open a terminal in the running app
+   container from Coolify, or from the host:
+   `docker compose exec app node prisma/seed.mjs`
+   (Dockerfile mode: use Coolify's container terminal with the same
+   command.) The seed is insert-only — re-running it later never
+   overwrites admin edits or prices.
+
+**Backups are your responsibility on a VPS.** In Coolify, enable scheduled
+backups for the PostgreSQL database (it can push them to S3-compatible
+storage off the box) before you take real learners. A single VPS is also a
+single point of failure — keep the Hostinger snapshot option in mind for
+whole-server recovery.
+
+**Sizing note:** 2 vCPU / 8 GB RAM (e.g. Hostinger KVM 2) is comfortable
+for Coolify + this app + PostgreSQL together, including build headroom.
+4 GB works but builds will be slow while the database shares the box.
