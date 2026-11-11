@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SessionProvider } from 'next-auth/react';
-import { Fraunces, Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site';
 import { supportEmail } from '@/lib/email';
@@ -10,15 +10,19 @@ import MetaPixel from '@/components/MetaPixel';
 import CookieConsent from '@/components/CookieConsent';
 import CookieSettingsButton from '@/components/CookieSettingsButton';
 
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+// Self-hosted variable fonts (latin subset). next/font/google fetches at
+// build time and its loader failed on Vercel's builders; local files make
+// the build deterministic everywhere.
+const fraunces = localFont({
+  src: './fonts/fraunces.woff2',
+  weight: '500 700',
   variable: '--font-display',
   display: 'swap',
 });
 
-const inter = Inter({
-  subsets: ['latin'],
+const inter = localFont({
+  src: './fonts/inter.woff2',
+  weight: '400 700',
   variable: '--font-sans',
   display: 'swap',
 });
