@@ -109,6 +109,18 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
   const adminItems = signedIn ? me?.admin : null;
   const initial = (user?.name || user?.email || 'R').trim().charAt(0).toUpperCase();
 
+  // Current-page detection for the active highlighting: home anchors are
+  // "current" on the homepage itself, Blog covers its articles, the Admin
+  // overview matches exactly (its sub-pages light their own items), and
+  // everything else matches its path or anything nested under it.
+  const isCurrent = (href: string): boolean => {
+    if (!pathname) return false;
+    if (href.startsWith('/#')) return pathname === '/';
+    if (href === '/blog') return pathname === '/blog' || pathname.startsWith('/blog/');
+    if (href === '/admin') return pathname === '/admin';
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   return (
     <div className="container header-bar">
       <form className="header-search" action="/search" method="get" role="search">
@@ -132,7 +144,7 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
       </Link>
 
       <div className="header-actions">
-        <Link href="/blog" className="header-blog">
+        <Link href="/blog" className="header-blog" aria-current={isCurrent('/blog') ? 'page' : undefined}>
           Blog
         </Link>
 
@@ -150,16 +162,40 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
           {open && (
             <div className="menu-panel" role="menu" aria-label="Site menu">
               {links.map((l) => (
-                <Link key={l.label} href={l.href} className="menu-item" role="menuitem" onClick={() => setOpen(false)}>
+                <Link
+                  key={l.label}
+                  href={l.href}
+                  className="menu-item"
+                  role="menuitem"
+                  aria-current={isCurrent(l.href) ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
                   {l.label}
                 </Link>
               ))}
+              {!signedIn && (
+                <Link
+                  href="/signup"
+                  className="menu-item menu-item-join"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                >
+                  Join free
+                </Link>
+              )}
               {adminItems && adminItems.length > 0 && (
                 <>
                   <div className="menu-sep" aria-hidden="true" />
                   <p className="menu-head">Admin</p>
                   {adminItems.map((l) => (
-                    <Link key={l.href} href={l.href} className="menu-item" role="menuitem" onClick={() => setOpen(false)}>
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      className="menu-item"
+                      role="menuitem"
+                      aria-current={isCurrent(l.href) ? 'page' : undefined}
+                      onClick={() => setOpen(false)}
+                    >
                       {l.label}
                     </Link>
                   ))}
@@ -192,7 +228,7 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
               <Link href="/signin" className="nav-signin-dark">
                 Sign in
               </Link>
-              <Link href="/signup" className="btn btn-primary btn-sm">
+              <Link href="/signup" className="btn btn-primary btn-sm header-join">
                 Join free
               </Link>
             </>

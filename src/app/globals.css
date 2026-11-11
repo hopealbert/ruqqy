@@ -24,7 +24,7 @@
   --shadow-lift: 0 2px 4px rgba(10, 37, 64, 0.06), 0 16px 40px rgba(10, 37, 64, 0.12);
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html { scroll-behavior: smooth; }
 
@@ -300,7 +300,7 @@ table.data tr.assessment td { background: var(--accent-light); font-weight: 600;
 .prose :not(pre) > code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; }
 .prose blockquote { border-left: 3px solid var(--accent); margin: 1rem 0; padding: 0.25rem 0 0.25rem 1rem; background: var(--soft); border-radius: 0 8px 8px 0; }
 .prose blockquote p { margin: 0.4rem 0; }
-.prose table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.92rem; }
+.prose table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.92rem; display: block; overflow-x: auto; }
 .prose th, .prose td { border: 1px solid var(--line); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
 .prose th { background: var(--soft); }
 .session-body { margin-top: 1.5rem; }
@@ -309,7 +309,7 @@ table.data tr.assessment td { background: var(--accent-light); font-weight: 600;
 .video-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
 .video-list a { font-weight: 600; }
 .video-meta, .video-note { display: block; color: var(--muted); font-size: 0.88rem; }
-.session-list { list-style: none; padding: 0; margin: 0 0 2rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.session-list { list-style: none; padding: 0; margin: 0 0 2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .session-list li + li { border-top: 1px solid var(--line); }
 .session-list a { display: flex; gap: 0.9rem; align-items: baseline; padding: 0.7rem 1rem; text-decoration: none; color: var(--ink); }
 .session-list a:hover { background: var(--soft); }
@@ -409,6 +409,23 @@ table.data tr.assessment td { background: var(--accent-light); font-weight: 600;
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* Mouse and touch focus must not leave a stuck highlight behind: the ring
+   above is for keyboard-style focus only. Anything focused by a click
+   returns to its resting style as soon as it is activated. */
+:focus:not(:focus-visible) { outline: none; }
+
+/* Justified running text (owner request): body copy sets with clean left
+   and right edges. Headings, nav, buttons, chips, table cells, stat
+   figures and short labels keep their designed alignment — justification
+   never stretches a single line, and centred elements (proof strip,
+   pricing note, auth alt text) declare their own alignment at higher
+   specificity than the element rules below. */
+p, .tst-quote { text-align: justify; hyphens: auto; }
+.prose li, .markdown li, .learn-grid li, .includes-list li, .outcome-list li {
+  text-align: justify; hyphens: auto;
+}
+.hero-small { text-align: left; }
 
 /* Touch targets: interactive controls at least 40px tall. */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; }
@@ -641,7 +658,7 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 .learn-grid li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--ok); font-weight: 800; }
 .skill-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .skill-chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 0.92rem; }
-.module-acc { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; margin-bottom: 12px; overflow: hidden; }
+.module-acc { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; margin-bottom: 12px; overflow: hidden; }
 .module-acc summary { display: flex; gap: 14px; align-items: baseline; padding: 16px 20px; cursor: pointer; list-style: none; }
 .module-acc summary::-webkit-details-marker { display: none; }
 .module-acc summary:hover { background: var(--paper); }
@@ -684,10 +701,13 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   gap: 14px 20px; min-height: 64px; padding-top: 10px; padding-bottom: 10px;
 }
+/* Grid children must be allowed to shrink below their content size, or the
+   bar forces the whole page wider than a phone viewport. */
+.header-bar > * { min-width: 0; }
 .header-search { max-width: 330px; }
 .header-search input {
   background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.4);
-  color: #fff; border-radius: 8px; min-height: 42px;
+  color: #fff; border-radius: 8px; min-height: 42px; width: 100%; min-width: 0;
 }
 .header-search input::placeholder { color: #b9c9da; }
 .header-search input:focus { outline-color: var(--amber); border-color: var(--amber); }
@@ -698,6 +718,11 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 .header-actions { display: flex; align-items: center; gap: 16px; justify-self: end; }
 .header-blog { color: #fff; font-weight: 600; padding: 10px 2px; }
 .header-blog:hover { color: var(--amber); text-decoration: none; }
+/* Current page, obvious at a glance: amber + underline in the header… */
+.header-blog[aria-current="page"] {
+  color: var(--amber); text-decoration: underline;
+  text-underline-offset: 6px; text-decoration-thickness: 2px;
+}
 .nav-signin-dark { color: #fff; font-weight: 600; padding: 10px 2px; }
 .nav-signin-dark:hover { color: var(--amber); text-decoration: none; }
 .menu-wrap { position: relative; }
@@ -710,7 +735,7 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 .menu-panel {
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 60;
   background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
-  box-shadow: var(--shadow-lift); min-width: 252px; padding: 8px;
+  box-shadow: var(--shadow-lift); min-width: 252px; max-width: calc(100vw - 24px); padding: 8px;
 }
 .menu-item {
   display: flex; align-items: center; width: 100%; padding: 10px 12px; border-radius: 8px;
@@ -718,6 +743,14 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   font-family: inherit; text-align: left; cursor: pointer; min-height: 42px;
 }
 .menu-item:hover { background: var(--paper); text-decoration: none; }
+/* …and a tinted row with an amber edge inside the Menu dropdown. */
+.menu-item[aria-current="page"] {
+  background: var(--accent-light); font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+.menu-item[aria-current="page"]:hover { background: var(--accent-light); }
+/* "Join free" lives in the dropdown only on small screens (see below). */
+.menu-item-join { display: none; }
 .menu-sep { border-top: 1px solid var(--line); margin: 6px 4px; }
 .menu-head {
   padding: 8px 12px 4px; margin: 0; font-size: 0.78rem; font-weight: 700;
@@ -737,6 +770,19 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   .header-search { order: 3; grid-column: 1 / -1; max-width: none; }
   .brand-wordmark { font-size: 1.12rem; }
 }
+/* Small phones: the bar carries wordmark + Menu + Sign in only. Blog is in
+   the Menu already, and "Join free" moves into the dropdown — everything
+   stays one tap away without overflowing the viewport. */
+@media (max-width: 600px) {
+  .header-bar { gap: 10px 12px; }
+  .header-actions { gap: 10px; }
+  .header-blog { display: none; }
+  .header-join { display: none; }
+  .menu-item-join { display: flex; }
+  .brand-wordmark { font-size: 1.05rem; }
+  .brand-mark { padding: 5px 9px; }
+  .menu-btn { padding: 8px 13px; }
+}
 
 /* ---------- FCC-model homepage ---------- */
 .fcc-hero {
@@ -753,9 +799,6 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   display: block; width: 100%; height: auto; border-radius: var(--radius);
   box-shadow: var(--shadow-lift);
 }
-.photo-credit { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
-.photo-credit a { color: var(--muted); text-decoration: underline; }
-
 .proof-strip { padding: 34px 0 6px; text-align: center; }
 .proof-line { color: var(--muted); font-size: 1.05rem; margin: 0 0 14px; }
 .proof-roles {
@@ -807,8 +850,10 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 .curr-group h3 { font-size: 1.15rem; margin: 0 0 12px; }
 .curr-rows {
   list-style: none; margin: 0; padding: 0;
-  border: 1px solid var(--line); border-radius: var(--radius);
-  overflow: hidden; background: #fff;
+  /* Full-bleed rows: top/bottom rules only, never vertical lines at the
+     edges of the page (owner request). */
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: #fff;
 }
 .curr-rows li + li { border-top: 1px solid var(--line); }
 .curr-row {

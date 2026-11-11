@@ -152,17 +152,11 @@ export default async function LandingPage() {
           <figure className="hero-photo">
             <Image
               src="/images/hero-learners.jpg"
-              alt="Adult learners working together around a laptop in a library"
-              width={1600}
-              height={1067}
+              alt="Adult learners studying together in a bright modern library"
+              width={1920}
+              height={1280}
               priority
             />
-            <figcaption className="photo-credit">
-              Photo: Wikimedia Foundation,{' '}
-              <a href="https://commons.wikimedia.org/wiki/File:Wikimedia_Foundation_Photography_Collection_2023_006.jpg">
-                CC BY-SA 4.0
-              </a>
-            </figcaption>
           </figure>
         </div>
       </section>
