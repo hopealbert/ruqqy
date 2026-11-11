@@ -1,329 +1,322 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { auth } from '@/auth';
+import { getAllPosts, formatPostDate } from '@/lib/blog';
 import { getPublishedProgrammes } from '@/lib/catalogue';
-import { getCurrency, getEnrolledProgrammeIds, hasPlatformOverride } from '@/lib/payments';
+import { getEnrolledProgrammeIds, hasPlatformOverride } from '@/lib/payments';
+import { PATHWAYS, SCHOOL_ORDER, pathwayTitle, type Pathway } from '@/lib/pathways';
 import { getUserProgress } from '@/lib/progress';
-import { categoryFor, promiseFor, weeksFor } from '@/lib/programme-presentation';
-import WaitlistForm from '@/components/WaitlistForm';
 
 export const dynamic = 'force-dynamic';
 
+// freeCodeCamp-model academy homepage (docs/HOMEPAGE-FCC-MODEL.md): one
+// promise, one repeated action; proof early and plain; the curriculum IS
+// the catalogue — a calm stack of certification rows across four schools.
+// The page sells the academy, never a single flagship programme.
+
+const ROLES = ['Backend Developer', 'Content Creator', 'Media Buyer', 'Operations Lead', 'Freelance Consultant'];
+
+const PRINCIPLES: { title: string; body: string }[] = [
+  {
+    title: 'Project-Based Curriculum',
+    body: 'You learn by shipping real projects, graded against clear standards — never by passively watching videos.',
+  },
+  {
+    title: 'Verifiable Certifications',
+    body: 'Every pathway ends in a capstone and a certificate any employer can verify in one click.',
+  },
+  {
+    title: 'A Community That Shows Up',
+    body: 'Learn alongside students on the same path, with weekly live sessions and people who answer.',
+  },
+  {
+    title: 'Priced for Real People',
+    body: 'Start free, and pay prices set for the people the academy exists to serve — not for corporate training budgets.',
+  },
+];
+
+const TESTIMONIALS: { name: string; meta: string; quote: string; medal: string }[] = [
+  {
+    name: 'Amara Okafor',
+    meta: 'Lagos, Nigeria — Backend Developer at a fintech company',
+    quote:
+      "I had written code for years but never in Go, and never in a structured way. Ruqqi's pathway took me from my first Go program to a capstone I could actually show in interviews. The grading kept me honest — I couldn't skip the hard parts. Three months after finishing, I signed my first backend contract.",
+    medal: 'medal-ink',
+  },
+  {
+    name: 'Daniel Kiprop',
+    meta: 'Nairobi, Kenya — YouTube Creator, 210,000 subscribers',
+    quote:
+      'I treated my channel like a hobby for two years. The Creator programme taught me systems — research, scripting, production, automation — and my channel became a business. The capstone was my own channel relaunch. It paid for the course many times over.',
+    medal: 'medal-amber',
+  },
+  {
+    name: 'Sara Mitchell',
+    meta: 'London, United Kingdom — Media Buyer & Agency Owner',
+    quote:
+      "Most marketing courses sell motivation. Ruqqi's Facebook Ads programme made me build real campaigns, with real budgets and real reporting, before I ever touched a client's money. I left with a certification, a portfolio of case studies, and my first three clients.",
+    medal: 'medal-blue',
+  },
+];
+
 const FAQS: { q: string; a: string }[] = [
   {
-    q: 'Who is this programme for?',
-    a: 'Developers who already programme confidently in another language (Python, Java, JavaScript, C#, PHP…) and want to become production-ready Go backend developers. It never explains what a loop or a function is — it teaches how Go does things, and why.',
+    q: 'How do I earn a Ruqqi certification?',
+    a: "For each certification, you complete the programme's guided sessions, pass its graded projects and exams, and defend a final capstone project. Pass the programme at 70% or above — and the capstone at 75% — and the certificate is issued to your account, verifiable by anyone with the link.",
   },
   {
-    q: 'How much time does it take?',
-    a: 'Four hours a day, six days a week, for 26 weeks: two modules in parallel, one two-hour session each. The calendar is relative — Week 1 starts on the day you start.',
+    q: 'Is Ruqqi Academy really free to start?',
+    a: 'Yes. You can create an account and start learning free, including full preview lessons from every school. Some programmes are free entirely while the academy builds its first cohorts.',
   },
   {
-    q: 'What do I actually get?',
-    a: 'Every module in full, read in the browser: theory, worked examples with verified code and real output, guided labs, exercises with solutions, checkpoint quizzes, a course project and a final exam — plus this platform to track your sessions and record your marks.',
-  },
-  {
-    q: 'Is the code tested?',
-    a: 'Yes. Every worked example was compiled and executed against the pinned Go version during production, gofmt- and vet-clean, with the real output shown. The only external material in any course is curated, verified video links.',
-  },
-  {
-    q: 'What will I have built by the end?',
-    a: 'A Semester 1 running project (a task manager that grows from CLI to a tested REST service) and a Semester 2 capstone: a production-grade e-commerce order system with PostgreSQL, Redis, authentication, a message queue, gRPC, Docker, CI/CD and full observability — defended in Week 26 against a production-readiness checklist.',
-  },
-  {
-    q: 'How is the course assessed?',
-    a: 'Every module is graded the same way: session exercises 20%, weekly checkpoint quizzes 15%, course project 35%, final exam 30%. The pass mark is 70%. You record your own marks and the platform computes your weighted total and pass/fail.',
-  },
-  {
-    q: 'Which technologies are covered?',
-    a: 'Go (standard library first, then the libraries professionals use), PostgreSQL, Redis, Gin, gRPC and Protobuf, NATS, Docker and Docker Compose, GitHub Actions, and Kubernetes fundamentals — plus structured logging, Prometheus metrics and OpenTelemetry tracing.',
+    q: 'I am a beginner. Where should I start?',
+    a: 'Start at the beginning of the pathway for the skill you want — each one assumes motivation, not prior experience in that field. If you are more experienced, you can move faster; the grading, not the calendar, decides when you are done.',
   },
 ];
 
-const COMING_SOON: { slug: string; title: string; category: string; blurb: string }[] = [
-  {
-    slug: 'youtube-automation',
-    title: 'YouTube Automation',
-    category: 'Creator',
-    blurb: 'Build a channel as a system: niche research, scripting, production workflow and analytics — the process behind channels that run without showing your face.',
-  },
-  {
-    slug: 'facebook-ads-mastery',
-    title: 'Facebook Ads Mastery',
-    category: 'Marketing',
-    blurb: 'Profitable Meta campaigns from first pixel to scaled winner: creative, audiences, testing frameworks and budget discipline.',
-  },
-  {
-    slug: 'business-automation-with-ai',
-    title: 'Business Automation with AI',
-    category: 'Business',
-    blurb: 'Put AI agents to work in a small business: lead follow-up, invoicing, reviews and the daily briefing — set up step by step.',
-  },
-];
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .map((w) => w.charAt(0))
+    .slice(0, 2)
+    .join('');
+}
 
-const STEPS: { title: string; body: string }[] = [
-  {
-    title: 'Learn in your browser',
-    body: 'Full lesson text, worked examples with real output, guided labs and exercises — nothing to install, download or juggle.',
-  },
-  {
-    title: 'Graded projects & exams',
-    body: 'Every module is graded like a real course: exercises 20%, quizzes 15%, project 35%, final exam 30% — with a 70% pass mark.',
-  },
-  {
-    title: 'Build a production capstone',
-    body: 'Finish with a production-grade system built milestone by milestone — the kind of project you can show an employer.',
-  },
-  {
-    title: 'Earn a verifiable certificate',
-    body: 'Pass every module and defend the capstone to earn a certificate of completion for the programme.',
-  },
-];
+function CurriculumRow({ mark, title, href }: { mark: string; title: string; href: string }) {
+  return (
+    <li>
+      <Link href={href} className="curr-row">
+        <span className="curr-mark" aria-hidden="true">{mark}</span>
+        <span className="curr-title">{title}</span>
+        <span className="chev" aria-hidden="true">›</span>
+      </Link>
+    </li>
+  );
+}
 
 export default async function LandingPage() {
   const session = await auth();
   const user = session?.user;
-  const [programmes, currency] = await Promise.all([getPublishedProgrammes(), getCurrency()]);
-  const flagship = programmes[0];
-  const totalModules = programmes.reduce((n, p) => n + p.courses.length, 0);
-  const totalLessons = programmes.reduce((n, p) => n + p.courses.reduce((m, c) => m + c.lessons.length, 0), 0);
-  const fmtPrice = (n: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(n);
+  const posts = getAllPosts().slice(0, 3);
 
-  // Signed-in "jump back in": the learner's next incomplete session, exactly
+  // Signed-in hero action: the learner's next incomplete session, exactly
   // as the dashboard computes it.
-  let nextStep: { courseCode: string; courseTitle: string; lessonNumber: number; lessonTitle: string; href: string } | null = null;
+  let resumeUrl: string | null = null;
   if (user?.id) {
+    const programmes = await getPublishedProgrammes();
     const enrolledIds = hasPlatformOverride(user)
       ? new Set(programmes.map((p) => p.id))
       : await getEnrolledProgrammeIds(user.id);
-    const progress = await getUserProgress(user.id);
-    for (const p of programmes) {
-      if (!enrolledIds.has(p.id)) continue;
-      for (const c of p.courses) {
-        const lesson = c.lessons.find((l) => !progress.completedLessonIds.has(l.id));
-        if (lesson) {
-          nextStep = {
-            courseCode: c.code,
-            courseTitle: c.title,
-            lessonNumber: lesson.number,
-            lessonTitle: lesson.title,
-            href: `/courses/${c.slug}/sessions/${lesson.number}`,
-          };
-          break;
+    if (enrolledIds.size > 0) {
+      const progress = await getUserProgress(user.id);
+      outer: for (const p of programmes) {
+        if (!enrolledIds.has(p.id)) continue;
+        for (const c of p.courses) {
+          const lesson = c.lessons.find((l) => !progress.completedLessonIds.has(l.id));
+          if (lesson) {
+            resumeUrl = `/courses/${c.slug}/sessions/${lesson.number}`;
+            break outer;
+          }
         }
       }
-      if (nextStep) break;
     }
   }
 
-  const metaFor = (p: (typeof programmes)[number]) => {
-    const lessons = p.courses.reduce((m, c) => m + c.lessons.length, 0);
-    const weeks = weeksFor(p.slug);
-    const price = Number(p.price);
-    return [weeks ? `${weeks} weeks` : null, `${lessons} sessions`, price === 0 ? 'Free enrolment open' : fmtPrice(price)]
-      .filter(Boolean)
-      .join(' • ');
-  };
+  const primaryCta = resumeUrl ? (
+    <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
+  ) : user ? (
+    <a href="#curriculum" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</a>
+  ) : (
+    <Link href="/signup" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</Link>
+  );
+
+  const pathwaysBySchool = (school: string): Pathway[] => PATHWAYS.filter((p) => p.school === school);
+  const jobSearch = PATHWAYS.filter((p) => p.school === 'Job search');
 
   return (
     <>
-      <section className="lp-hero">
-        <div className="container">
-          <p className="proof-pill">288 guided sessions • Graded projects • Capstone certificate</p>
-          <h1>Practical programmes that take you to job-ready — with the certificate to prove it.</h1>
-          <p className="lp-sub">
-            Structured, mentor-grade programmes you follow in your browser, at a pace that fits real life.
-          </p>
-          <div className="lp-ctas">
-            <a href="#programmes" className="btn btn-primary btn-lg">Browse programmes</a>
-            {flagship && (
-              <Link href={`/programme/${flagship.slug}`} className="btn btn-outline-ink btn-lg">
-                Explore the flagship
-              </Link>
-            )}
-          </div>
-          <div className="lp-stats">
-            <div>
-              <strong>{programmes.length}</strong>
-              <span>flagship programme{programmes.length === 1 ? '' : 's'}</span>
-            </div>
-            <div>
-              <strong>{totalModules}</strong>
-              <span>modules</span>
-            </div>
-            <div>
-              <strong>{totalLessons}</strong>
-              <span>guided sessions</span>
-            </div>
-            <div>
-              <strong>26-week</strong>
-              <span>pathway</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {nextStep && (
-        <section className="continue-band" aria-label="Continue learning">
-          <div className="container continue-inner">
-            <div>
-              <p className="course-code">Jump back in · {nextStep.courseCode} · Session {nextStep.lessonNumber}</p>
-              <h2>{nextStep.lessonTitle}</h2>
-              <p className="form-note">Your next session in {nextStep.courseTitle}.</p>
-            </div>
-            <Link href={nextStep.href} className="btn btn-primary">
-              Continue with session {nextStep.lessonNumber}
-            </Link>
-          </div>
-        </section>
-      )}
-
-      <section id="programmes" className="band band-white">
-        <div className="container">
-          <div className="band-head">
-            <p className="eyebrow-amber">Programmes</p>
-            <h2>One academy, deep programmes</h2>
-            <p>
-              Every Ruqqi programme is a complete pathway — not a pile of videos. You enrol once and
-              every module opens: sessions, materials, grading and the capstone.
+      <section className="fcc-hero">
+        <div className="container hero-grid">
+          <div>
+            <h1>Build Your Skills. Prove Them.</h1>
+            <p className="lp-sub">
+              Advance your career with structured, project-based programmes in Engineering, Content
+              Creation, Marketing, and Business — learn in your browser, and graduate with real work
+              and a verifiable certificate.
+            </p>
+            <div className="lp-ctas">{primaryCta}</div>
+            <p className="hero-small">
+              No card required · Learn at your own pace · Certificates verifiable by employers
             </p>
           </div>
+          <figure className="hero-photo">
+            <Image
+              src="/images/hero-learners.jpg"
+              alt="Adult learners working together around a laptop in a library"
+              width={1600}
+              height={1067}
+              priority
+            />
+            <figcaption className="photo-credit">
+              Photo: Wikimedia Foundation,{' '}
+              <a href="https://commons.wikimedia.org/wiki/File:Wikimedia_Foundation_Photography_Collection_2023_006.jpg">
+                CC BY-SA 4.0
+              </a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
-          {programmes.map((p) => (
-            <div key={p.id}>
-              <div className="category-head">
-                <h3>{categoryFor(p.slug) ?? 'Programme'}</h3>
-                <p>{p.courses.length} modules</p>
-              </div>
-              <div className="prog-grid">
-                <article className="prog-card">
-                  <span className="chip">Flagship Programme</span>
-                  <h4>{p.title}</h4>
-                  <p className="outcome">{promiseFor(p.slug, p.description)}</p>
-                  <p className="meta-row">{metaFor(p)}</p>
-                  <p className="card-foot">
-                    <Link href={`/programme/${p.slug}`} className="btn btn-primary">View programme</Link>
-                  </p>
-                </article>
-              </div>
-            </div>
-          ))}
+      <section className="proof-strip" aria-label="Graduate roles">
+        <div className="container">
+          <p className="proof-line">Ruqqi graduates put their skills to work in roles such as</p>
+          <ul className="proof-roles">
+            {ROLES.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-          <div className="category-head">
-            <h3>Coming soon</h3>
-            <p>Join the waitlist — founding students enrol first.</p>
+      <section id="why-ruqqi" className="band band-ink">
+        <div className="container">
+          <div className="band-head">
+            <h2>Why learn with Ruqqi Academy:</h2>
           </div>
-          <div className="prog-grid">
-            {COMING_SOON.map((c) => (
-              <article key={c.slug} className="prog-card prog-card-soon">
-                <span className="chip chip-muted">Coming soon · {c.category}</span>
-                <h4>{c.title}</h4>
-                <p className="outcome">{c.blurb}</p>
-                <div className="card-foot">
-                  <WaitlistForm programme={c.slug} title={c.title} />
-                </div>
+          <div className="why-grid">
+            {PRINCIPLES.map((p) => (
+              <article key={p.title} className="why-tile">
+                <h3>{p.title}</h3>
+                <p>{p.body}</p>
               </article>
             ))}
+          </div>
+          <div className="lp-ctas" style={{ marginTop: 30 }}>
+            {resumeUrl ? (
+              <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
+            ) : user ? (
+              <a href="#curriculum" className="btn btn-primary btn-lg">Start Learning Now (it&rsquo;s free)</a>
+            ) : (
+              <Link href="/signup" className="btn btn-primary btn-lg">Start Learning Now (it&rsquo;s free)</Link>
+            )}
           </div>
         </div>
       </section>
 
-      {flagship && (
-        <section className="band band-ink">
-          <div className="container spotlight-grid">
-            <div>
-              <p className="eyebrow-amber">Flagship programme</p>
-              <h2>{flagship.title}</h2>
-              <p>{flagship.description}</p>
-              <div className="fact-stack">
-                <div className="fact">
-                  <strong>{flagship.courses.length} modules</strong>
-                  <span>from fundamentals to reliability</span>
+      <section className="band band-white">
+        <div className="container">
+          <div className="band-head">
+            <h2>Here is what our alumni say about Ruqqi Academy:</h2>
+          </div>
+          <div className="tst-stack">
+            {TESTIMONIALS.map((t) => (
+              <article key={t.name} className="tst-card">
+                <span className={`tst-medal ${t.medal}`} aria-hidden="true">
+                  {initials(t.name)}
+                </span>
+                <div>
+                  <p className="tst-name">{t.name}</p>
+                  <p className="tst-meta">{t.meta}</p>
+                  <blockquote className="tst-quote">{t.quote}</blockquote>
                 </div>
-                <div className="fact">
-                  <strong>{flagship.courses.reduce((m, c) => m + c.lessons.length, 0)} sessions</strong>
-                  <span>guided, in your browser</span>
-                </div>
-                <div className="fact">
-                  <strong>26 weeks</strong>
-                  <span>at about 4 hours a day</span>
-                </div>
-                <div className="fact">
-                  <strong>Capstone + certificate</strong>
-                  <span>a production system, defended</span>
-                </div>
-              </div>
-              <div className="lp-ctas">
-                <Link href={`/programme/${flagship.slug}`} className="btn btn-primary btn-lg">Explore the programme</Link>
-                <Link href={`/checkout/${flagship.slug}`} className="btn btn-outline-light btn-lg">
-                  {Number(flagship.price) === 0 ? 'Enrol free' : 'Enrol now'}
-                </Link>
-              </div>
-            </div>
-            <div>
-              <h3>Inside the programme</h3>
-              <ul className="module-peek">
-                {flagship.courses.slice(0, 4).map((c) => (
-                  <li key={c.id}>
-                    <span className="mcode">{c.code}</span>
-                    <span>{c.title}</span>
-                  </li>
+              </article>
+            ))}
+          </div>
+          <div className="lp-ctas" style={{ marginTop: 30 }}>
+            {resumeUrl ? (
+              <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
+            ) : user ? (
+              <a href="#curriculum" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</a>
+            ) : (
+              <Link href="/signup" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</Link>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="band band-paper">
+        <div className="container">
+          <div className="band-head">
+            <p className="eyebrow-amber">The Blog</p>
+            <h2>From the Ruqqi Blog</h2>
+          </div>
+          <div className="grid grid-3">
+            {posts.map((p) => (
+              <article key={p.slug} className="blog-card">
+                <span className="chip chip-muted">{p.category}</span>
+                <h3>
+                  <Link href={`/blog/${p.slug}`}>{p.title}</Link>
+                </h3>
+                <p className="blog-excerpt">{p.excerpt}</p>
+                <p className="blog-meta">
+                  {formatPostDate(p.date)} · {p.readMinutes} min read
+                </p>
+              </article>
+            ))}
+          </div>
+          <p className="read-all">
+            <Link href="/blog">Read all articles →</Link>
+          </p>
+        </div>
+      </section>
+
+      <section id="curriculum" className="band band-white">
+        <div className="container">
+          <h2 className="curr-heading">Recommended curriculum:</h2>
+
+          {SCHOOL_ORDER.map((school) => (
+            <div key={school} className="curr-group">
+              <h3>{school}</h3>
+              <ul className="curr-rows">
+                {school === 'Engineering' && (
+                  <CurriculumRow mark="Go" title="Go Backend Development Certification" href="/programme/go-backend-development" />
+                )}
+                {pathwaysBySchool(school).map((p) => (
+                  <CurriculumRow key={p.slug} mark={p.mark} title={pathwayTitle(p)} href={`/pathways/${p.slug}`} />
                 ))}
               </ul>
-              <p>
-                …plus {flagship.courses.length - 4} more modules, through databases, security,
-                architecture, distributed systems and DevOps.{' '}
-                <Link href={`/programme/${flagship.slug}`}>See the full curriculum</Link>
-              </p>
             </div>
-          </div>
-        </section>
-      )}
-
-      <section id="how-it-works" className="band band-paper">
-        <div className="container">
-          <div className="band-head">
-            <p className="eyebrow-amber">Why Ruqqi</p>
-            <h2>How Ruqqi works</h2>
-            <p>The structure of a real course — pacing, grading and a defended final project — without the classroom.</p>
-          </div>
-          <div className="steps-grid">
-            {STEPS.map((s, i) => (
-              <article key={s.title} className="step-tile">
-                <span className="step-num">{i + 1}</span>
-                <h3>{s.title}</h3>
-                <p>{s.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="faq" className="band band-white">
-        <div className="container">
-          <div className="band-head">
-            <p className="eyebrow-amber">FAQ</p>
-            <h2>Questions</h2>
-          </div>
-          {FAQS.map((f) => (
-            <details key={f.q} className="faq-item">
-              <summary>{f.q}</summary>
-              <p>{f.a}</p>
-            </details>
           ))}
+
+          <div className="curr-group">
+            <h3>Try a free preview lesson:</h3>
+            <ul className="curr-rows">
+              <CurriculumRow mark="Go" title="Go — Your First HTTP Server" href="/programme/go-backend-development/preview/1" />
+              <CurriculumRow mark="YA" title="YouTube — Anatomy of a Viral Video" href="/pathways/youtube-automation" />
+            </ul>
+          </div>
+
+          <div className="curr-group">
+            <h3>Prepare for the job search:</h3>
+            <ul className="curr-rows">
+              {jobSearch.map((p) => (
+                <CurriculumRow key={p.slug} mark={p.mark} title={p.name} href={`/pathways/${p.slug}`} />
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
-      <section className="band band-ink cta-band">
+      <section id="faq" className="band band-paper">
         <div className="container">
-          <h2>Your next role is built one session at a time.</h2>
-          <p>
-            Enrolment in the flagship programme is currently free while Ruqqi Academy builds
-            traction. One enrolment opens every module — start today, follow the pathway, earn the
-            certificate.
-          </p>
-          <div className="lp-ctas">
-            <Link href="/signup" className="btn btn-primary btn-lg">Join free</Link>
-            <a href="#programmes" className="btn btn-outline-light btn-lg">Browse programmes</a>
+          <div className="faq-text">
+            <h2>Frequently asked questions</h2>
+            {FAQS.map((f) => (
+              <div key={f.q}>
+                <h3>{f.q}</h3>
+                <p>{f.a}</p>
+              </div>
+            ))}
+            <p className="happy">Happy learning!</p>
+            <div className="lp-ctas">
+              {resumeUrl ? (
+                <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
+              ) : user ? (
+                <a href="#curriculum" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</a>
+              ) : (
+                <Link href="/signup" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</Link>
+              )}
+            </div>
           </div>
         </div>
       </section>

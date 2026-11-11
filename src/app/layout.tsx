@@ -5,6 +5,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site';
 import { supportEmail } from '@/lib/email';
+import { getAllPosts } from '@/lib/blog';
 import Nav from '@/components/Nav';
 import MetaPixel from '@/components/MetaPixel';
 import CookieConsent from '@/components/CookieConsent';
@@ -34,40 +35,66 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const support = supportEmail();
+  const guides = getAllPosts().slice(0, 3);
   return (
     <html lang="en-GB" className={`${fraunces.variable} ${inter.variable}`}>
       <body>
         <a href="#main-content" className="skip-link">Skip to content</a>
         <SessionProvider>
           <header className="site-header">
-            <div className="container header-inner">
-              <Link href="/" className="brand">
-                <span className="brand-mark">R</span>
-                <span className="brand-text">
-                  Ruqqi
-                  <small>Academy</small>
-                </span>
-              </Link>
-              <Nav />
-            </div>
+            <Nav supportEmail={support} />
           </header>
           <main id="main-content">{children}</main>
           <footer className="site-footer">
-            <div className="container footer-inner">
-              <p>
-                <strong>{SITE_NAME}</strong> — practical, career-focused programmes you follow in
-                your browser: guided sessions, graded projects, a production capstone and a
-                verifiable certificate.
-              </p>
+            <div className="container footer-grid">
+              <div className="footer-mission">
+                <p>
+                  <strong>{SITE_NAME}</strong> is an online academy built on a simple belief:
+                  serious, career-changing education should be structured, practical, and within
+                  everyone&rsquo;s reach. We accomplish this with project-based programmes, graded
+                  capstones, and verifiable certifications across Engineering, Content Creation,
+                  Marketing, and Business.
+                </p>
+                <p>Ruqqi Academy is independently run and student-supported.</p>
+              </div>
+              <nav className="footer-col" aria-label="Popular pathways">
+                <h3>Popular Pathways</h3>
+                <ul>
+                  <li><Link href="/programme/go-backend-development">Go Backend Development</Link></li>
+                  <li><Link href="/pathways/youtube-automation">YouTube Automation</Link></li>
+                  <li><Link href="/pathways/facebook-ads-mastery">Facebook Ads Mastery</Link></li>
+                  <li><Link href="/pathways/business-automation-with-ai">Business Automation with AI</Link></li>
+                  <li><Link href="/pathways/full-stack-web-development">Full-Stack Web Development</Link></li>
+                </ul>
+              </nav>
+              <nav className="footer-col" aria-label="The Academy">
+                <h3>The Academy</h3>
+                <ul>
+                  <li><Link href="/#why-ruqqi">About</Link></li>
+                  <li><Link href="/#curriculum">Curriculum</Link></li>
+                  <li><Link href="/blog">Blog</Link></li>
+                  <li><Link href="/#faq">FAQ</Link></li>
+                  {support && (
+                    <li><a href={`mailto:${support}`}>Contact</a></li>
+                  )}
+                </ul>
+              </nav>
+              <nav className="footer-col" aria-label="Guides">
+                <h3>Guides</h3>
+                <ul>
+                  {guides.map((g) => (
+                    <li key={g.slug}>
+                      <Link href={`/blog/${g.slug}`}>{g.title}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+            <div className="container footer-bottom">
+              <p>© {new Date().getFullYear()} {SITE_NAME}</p>
               <p className="footer-links">
-                <Link href="/#programmes">Programmes</Link> · <Link href="/#how-it-works">About</Link> ·{' '}
-                <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
-                {support && (
-                  <>
-                    {' '}· <a href={`mailto:${support}`}>Contact</a>
-                  </>
-                )}{' '}
-                · <CookieSettingsButton /> · <Link href="/signin">Sign in</Link>
+                <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> ·{' '}
+                <CookieSettingsButton /> · <Link href="/signin">Sign in</Link>
               </p>
             </div>
           </footer>

@@ -57,7 +57,7 @@ export default async function ProgrammePage({ params }: { params: Promise<{ slug
               Programme documents open to enrolled students. Enrol in a programme and this page —
               and every module, session and document inside it — is yours.
             </p>
-            <Link href="/#programmes" className="btn btn-primary">See the programmes</Link>
+            <Link href="/#curriculum" className="btn btn-primary">See the programmes</Link>
           </div>
         </div>
       );
@@ -104,7 +104,7 @@ export default async function ProgrammePage({ params }: { params: Promise<{ slug
     <div className="container">
       <div className="pg-head">
         <p className="crumb">
-          <Link href="/#programmes">Programmes</Link>
+          <Link href="/#curriculum">Programmes</Link>
           {category && <> / {category}</>} / {programme.title}
         </p>
         <div className="pg-badges">

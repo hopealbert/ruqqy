@@ -1,33 +1,203 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
+import { useEffect, useRef, useState } from 'react';
 
-export default function Nav() {
+// Compact freeCodeCamp-pattern header: search on the left, the wordmark in
+// the centre, and on the right a visible Blog link, ONE Menu dropdown that
+// carries the whole navigation (contents adapt to the visitor / student /
+// admin), and the sign-in/join actions or the user's avatar chip.
+//
+// The menu's role-specific data (resume URL, permission-scoped admin
+// links) is computed server-side by /api/me from the real permission
+// model; this component only renders it. Dark mode, Community and
+// Certificates are deliberately absent — they do not exist yet.
+
+interface AdminItem {
+  href: string;
+  label: string;
+}
+
+interface MeData {
+  resumeUrl: string | null;
+  admin: AdminItem[] | null;
+}
+
+interface MenuLink {
+  href: string;
+  label: string;
+}
+
+export default function Nav({ supportEmail }: { supportEmail: string | null }) {
   const { data: session, status } = useSession();
   const user = session?.user;
-  if (status === 'loading') return <nav className="site-nav" aria-label="Main" />;
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [me, setMe] = useState<MeData | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Close on navigation.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // Close on outside click or Escape (returning focus to the button).
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open ]);
+
+  // Role-specific menu data for signed-in users.
+  useEffect(() => {
+    if (status !== 'authenticated') {
+      setMe(null);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.signedIn) {
+          setMe({ resumeUrl: data.resumeUrl ?? null, admin: data.admin ?? null });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
+
+  const signedIn = status === 'authenticated' && !!user;
+
+  const visitorLinks: MenuLink[] = [
+    { href: '/#curriculum', label: 'All Programmes' },
+    { href: '/#curriculum', label: 'Curriculum' },
+    { href: '/#why-ruqqi', label: 'Why Ruqqi' },
+    { href: '/blog', label: 'Blog' },
+    { href: '/#faq', label: 'FAQ' },
+    ...(supportEmail ? [{ href: `mailto:${supportEmail}`, label: 'Contact' }] : []),
+  ];
+
+  const studentLinks: MenuLink[] = [
+    ...(me?.resumeUrl ? [{ href: me.resumeUrl, label: 'Continue Learning' }] : []),
+    { href: '/dashboard', label: 'Dashboard' },
+    { href: '/dashboard', label: 'My Programmes' },
+    { href: '/scores', label: 'My Scores' },
+    { href: '/calendar', label: 'Study Calendar' },
+    { href: '/blog', label: 'Blog' },
+    { href: '/#faq', label: 'FAQ' },
+    { href: '/account', label: 'Settings' },
+  ];
+
+  const links = signedIn ? studentLinks : visitorLinks;
+  const adminItems = signedIn ? me?.admin : null;
+  const initial = (user?.name || user?.email || 'R').trim().charAt(0).toUpperCase();
+
   return (
-    <nav className="site-nav" aria-label="Main">
-      {user ? (
-        <>
-          <Link href="/dashboard">Dashboard</Link>
-          <Link href="/calendar">Calendar</Link>
-          <Link href="/programme/study-calendar">Programme</Link>
-          <Link href="/account">Account</Link>
-          {(user.role === 'ADMIN' || user.staff) && <Link href="/admin">Admin</Link>}
-          <button type="button" className="nav-signout" onClick={() => signOut({ callbackUrl: '/' })}>
-            Sign out
+    <div className="container header-bar">
+      <form className="header-search" action="/search" method="get" role="search">
+        <label className="sr-only" htmlFor="site-search">
+          Search programmes, lessons and topics
+        </label>
+        <input
+          id="site-search"
+          type="search"
+          name="q"
+          placeholder="Search programmes, lessons, topics…"
+          autoComplete="off"
+        />
+      </form>
+
+      <Link href="/" className="brand brand-header" aria-label="Ruqqi Academy — home">
+        <span className="brand-mark">R</span>
+        <span className="brand-wordmark">
+          Ruqqi <span>Academy</span>
+        </span>
+      </Link>
+
+      <div className="header-actions">
+        <Link href="/blog" className="header-blog">
+          Blog
+        </Link>
+
+        <div className="menu-wrap" ref={wrapRef}>
+          <button
+            ref={buttonRef}
+            type="button"
+            className="menu-btn"
+            aria-haspopup="true"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            Menu
           </button>
-        </>
-      ) : (
-        <>
-          <Link href="/#programmes">Programmes</Link>
-          <Link href="/#how-it-works">Why Ruqqi</Link>
-          <Link href="/#faq">FAQ</Link>
-          <Link href="/signin" className="nav-signin">Sign in</Link>
-          <Link href="/signup" className="btn btn-primary btn-sm">Join free</Link>
-        </>
-      )}
-    </nav>
+          {open && (
+            <div className="menu-panel" role="menu" aria-label="Site menu">
+              {links.map((l) => (
+                <Link key={l.label} href={l.href} className="menu-item" role="menuitem" onClick={() => setOpen(false)}>
+                  {l.label}
+                </Link>
+              ))}
+              {adminItems && adminItems.length > 0 && (
+                <>
+                  <div className="menu-sep" aria-hidden="true" />
+                  <p className="menu-head">Admin</p>
+                  {adminItems.map((l) => (
+                    <Link key={l.href} href={l.href} className="menu-item" role="menuitem" onClick={() => setOpen(false)}>
+                      {l.label}
+                    </Link>
+                  ))}
+                </>
+              )}
+              {signedIn && (
+                <>
+                  <div className="menu-sep" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="menu-item"
+                    role="menuitem"
+                    onClick={() => signOut({ callbackUrl: '/' })}
+                  >
+                    Sign out
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {status !== 'loading' &&
+          (signedIn ? (
+            <Link href="/account" className="avatar-chip" aria-label="Your account">
+              {initial}
+            </Link>
+          ) : (
+            <>
+              <Link href="/signin" className="nav-signin-dark">
+                Sign in
+              </Link>
+              <Link href="/signup" className="btn btn-primary btn-sm">
+                Join free
+              </Link>
+            </>
+          ))}
+      </div>
+    </div>
   );
 }
