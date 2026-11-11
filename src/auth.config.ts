@@ -31,7 +31,11 @@ export default {
         if (!rest) return true; // overview page renders the CTA itself
         return Response.redirect(new URL(`/courses/${slug}`, request.url));
       }
-      const content = ['/calendar', '/programme'].some((p) => pathname.startsWith(p));
+      // /programme is intentionally NOT gated here: /programme/<slug> is the
+      // public programme sales page (plus public lesson previews). The
+      // member-only programme documents served by the same route gate
+      // themselves server-side in the page.
+      const content = ['/calendar'].some((p) => pathname.startsWith(p));
       if (content) {
         if (!user) return false;
         // Programme-level areas: override or enrolment in any programme.

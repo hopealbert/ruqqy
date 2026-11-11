@@ -21,11 +21,11 @@ export default function Nav() {
         </>
       ) : (
         <>
-          <Link href="/#curriculum">Curriculum</Link>
-          <Link href="/#how-it-works">How it works</Link>
+          <Link href="/#programmes">Programmes</Link>
+          <Link href="/#how-it-works">Why Ruqqi</Link>
           <Link href="/#faq">FAQ</Link>
           <Link href="/signin" className="nav-signin">Sign in</Link>
-          <Link href="/signup" className="btn btn-primary btn-sm">Get started</Link>
+          <Link href="/signup" className="btn btn-primary btn-sm">Join free</Link>
         </>
       )}
     </nav>

@@ -16,6 +16,9 @@ export const EVENT = {
   MILESTONE_COMPLETED: 'MILESTONE_COMPLETED',
   CHECKOUT_COMPLETED: 'CHECKOUT_COMPLETED',
   DISCOUNT_REDEEMED: 'DISCOUNT_REDEEMED',
+  // Coming-soon programme interest from the public homepage (no user account;
+  // the email and programme slug ride in the event metadata).
+  WAITLIST_SIGNUP: 'waitlist_signup',
 } as const;
 
 export type EventType = (typeof EVENT)[keyof typeof EVENT];
