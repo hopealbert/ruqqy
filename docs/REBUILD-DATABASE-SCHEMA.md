@@ -98,6 +98,21 @@ CREATE TABLE staff_permissions (
   UNIQUE (user_id, permission, programme_id)
 );
 CREATE INDEX staff_permissions_user_idx ON staff_permissions (user_id);
+
+-- Outbox (added Phase 1): domain events written in the same transaction
+-- as the state change. Mirrors the platform outbox (§6). No live
+-- consumers yet (Phase 5).
+CREATE TABLE outbox (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id     UUID NOT NULL UNIQUE,
+  aggregate    TEXT NOT NULL,
+  aggregate_id UUID NOT NULL,
+  type         TEXT NOT NULL,
+  payload      JSONB NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NULL;
 ```
 
 **Migrates from:** `User` → `users` (passwordHash, role, access, emailVerified, image, name, username, email); `Account` → `oauth_accounts`; `Session` → **dropped** (Auth.js session tokens are not portable — all users sign in again once after cutover; refresh-token rows are created fresh at first new sign-in); `VerificationToken` → `verification_tokens` (unexpired tokens only); `StaffPermission` → `staff_permissions` (programmeId becomes `programme_id` UUID — the migrator maps old programme cuids to new UUIDs).

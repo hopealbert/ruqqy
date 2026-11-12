@@ -61,8 +61,12 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 			me.PATCH("/me", proxyTo(u.identity))
 			me.POST("/me/change-password", proxyTo(u.identity))
 		}
-		// Admin user management.
-		admin := identity.Group("/admin", requireAuth, requireAdmin, authed)
+		// Admin user management. The gateway lets ADMIN-or-staff through
+		// (staffRequiredMiddleware); the identity service enforces the
+		// exact grant (MANAGE_USERS for reads/updates, ADMIN-only for
+		// granting). Other services' admin groups stay ADMIN-only until
+		// their phases adopt the same pattern.
+		admin := identity.Group("/admin", requireAuth, staffRequiredMiddleware(), authed)
 		{
 			admin.GET("/users", proxyTo(u.identity))
 			admin.PATCH("/users/:id", proxyTo(u.identity))

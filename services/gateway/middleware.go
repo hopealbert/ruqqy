@@ -218,6 +218,28 @@ func authRequiredMiddleware() gin.HandlerFunc {
 	}
 }
 
+// staffRequiredMiddleware rejects requests whose claims carry neither
+// role ADMIN nor any staff grant. It implies authentication. The
+// gateway cannot know which grant a staff user holds (claims carry
+// only a staff flag), so the service behind the route enforces the
+// exact grant (plan §6: gateway rejects early, service re-checks).
+func staffRequiredMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		claims, ok := claimsFromContext(c)
+		if !ok {
+			apierr.WriteError(c.Writer, apierr.CodeUnauthenticated, "authentication required", http.StatusUnauthorized, nil)
+			c.Abort()
+			return
+		}
+		if claims.Role != "ADMIN" && !claims.Staff {
+			apierr.WriteError(c.Writer, apierr.CodeForbidden, "admin or staff access required", http.StatusForbidden, nil)
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
 // adminRequiredMiddleware rejects requests whose claims do not carry
 // role ADMIN. It implies authentication.
 func adminRequiredMiddleware() gin.HandlerFunc {

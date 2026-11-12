@@ -95,6 +95,25 @@ func VerifyHS256(token, secret string) (*Claims, error) {
 	return &claims, nil
 }
 
+// SignHS256 signs claims as an HS256 JWT with the given secret. It is the
+// counterpart of VerifyHS256: the identity service issues tokens with it,
+// the gateway verifies them.
+func SignHS256(claims Claims, secret string) (string, error) {
+	header, err := json.Marshal(map[string]string{"alg": "HS256", "typ": "JWT"})
+	if err != nil {
+		return "", err
+	}
+	payload, err := json.Marshal(claims)
+	if err != nil {
+		return "", err
+	}
+	enc := base64.RawURLEncoding.EncodeToString(header) + "." + base64.RawURLEncoding.EncodeToString(payload)
+	mac := hmac.New(sha256.New, []byte(secret))
+	_, _ = mac.Write([]byte(enc))
+	sig := mac.Sum(nil)
+	return enc + "." + base64.RawURLEncoding.EncodeToString(sig), nil
+}
+
 // TestPrincipal returns the principal used when no JWT_SECRET is
 // configured (development only): an unauthenticated stand-in user
 // accepted via "Authorization: Bearer test". It must never be accepted

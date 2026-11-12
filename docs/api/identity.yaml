@@ -87,7 +87,8 @@ paths:
       - auth
       responses:
         '200':
-          description: Verification email re-sent.
+          description: 'Verification email re-sent. Always an empty data object: unknown emails and
+            already-verified accounts get the same 200 with no email, so existence is never revealed.'
           content:
             application/json:
               schema:
@@ -96,7 +97,8 @@ paths:
                 - data
                 properties:
                   data:
-                    $ref: '#/components/schemas/User'
+                    type: object
+                    description: Empty object.
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -173,7 +175,8 @@ paths:
           $ref: '#/components/responses/InternalError'
       description: 'Rotating refresh: returns a new access token and a new refresh token; the old refresh
         token is revoked. Reuse of a revoked token revokes the whole token family. Refresh token supplied
-        via httpOnly cookie (browser) or body — TODO (Phase 1): confirm the non-browser transport.'
+        via the httpOnly refresh_token cookie (browser) or a {"refresh_token": "..."} JSON body
+        (non-browser clients).'
   /api/v1/identity/auth/signout:
     post:
       operationId: signout
@@ -182,8 +185,7 @@ paths:
       - auth
       responses:
         '200':
-          description: 'Signed out. TODO (Phase 1): confirm the response payload — currently modelled
-            as the signed-out user; may become an empty data object.'
+          description: Signed out. The data object is empty; the token cookies are cleared.
           content:
             application/json:
               schema:
@@ -192,14 +194,21 @@ paths:
                 - data
                 properties:
                   data:
-                    $ref: '#/components/schemas/User'
+                    type: object
+                    description: Empty object.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Revokes the caller''s refresh token(s). TODO (Phase 1): confirm whether the request
-        body may carry {all_devices: true} for ''sign out everywhere''; the plan states sign-out-everywhere
-        is a real operation but does not fix the parameter.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignoutRequest'
+      description: 'Revokes the caller''s refresh token (from the httpOnly cookie or the request body),
+        or all of the caller''s refresh tokens when the body carries {"all_devices": true}. Idempotent:
+        with no usable token it still returns 200.'
       security: &id001
       - BearerAuth: []
   /api/v1/identity/auth/forgot-password:
@@ -210,9 +219,8 @@ paths:
       - auth
       responses:
         '200':
-          description: 'If the email exists, a reset email is sent. TODO (Phase 1): confirm the response
-            payload — currently modelled as the user; may become an empty data object to avoid account
-            enumeration.'
+          description: 'Always an empty data object, whether or not the email exists, so the endpoint
+            never reveals whether an account exists. A reset email is sent when the account exists.'
           content:
             application/json:
               schema:
@@ -221,7 +229,8 @@ paths:
                 - data
                 properties:
                   data:
-                    $ref: '#/components/schemas/User'
+                    type: object
+                    description: Empty object.
         '400':
           $ref: '#/components/responses/BadRequest'
         '429':
@@ -242,7 +251,7 @@ paths:
       - auth
       responses:
         '200':
-          description: Password reset.
+          description: Password reset; the data object is empty. The token is single-use.
           content:
             application/json:
               schema:
@@ -251,7 +260,8 @@ paths:
                 - data
                 properties:
                   data:
-                    $ref: '#/components/schemas/User'
+                    type: object
+                    description: Empty object.
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -276,11 +286,15 @@ paths:
       responses:
         '302':
           description: Redirect to Google's authorization endpoint.
+        '501':
+          $ref: '#/components/responses/NotImplemented'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'OAuth2 code flow entry point. TODO (Phase 1): confirm the redirect target and state
-        handling; the existing OAuth client is to be reused with redirect URIs updated to the gateway
-        (open decision 4 in the plan).'
+      description: 'OAuth2 code flow entry point. A random state is stored in a short-lived (5 min)
+        httpOnly cookie and the user is redirected to Google''s authorization endpoint; the callback
+        verifies the state, exchanges the code and signs the user in. The redirect URI is the gateway
+        callback (GOOGLE_REDIRECT_URI). The existing OAuth client is reused via GOOGLE_CLIENT_ID /
+        GOOGLE_CLIENT_SECRET; with either unset the endpoint answers 501.'
   /api/v1/identity/auth/google/callback:
     get:
       operationId: googleCallback
@@ -712,9 +726,8 @@ components:
           default: 900
         refresh_token:
           type: string
-          description: 'TODO (Phase 1): confirm whether the refresh token is returned in the body for
-            non-browser clients or cookie-only. Browser flows receive it as an httpOnly cookie; the raw
-            token is never stored server-side (only its SHA-256 hash).'
+          description: 'Returned in the response body and set as an httpOnly cookie, for browser and
+            non-browser clients alike. The raw token is never stored server-side (only its SHA-256 hash).'
     SignupRequest:
       type: object
       required:
@@ -731,8 +744,8 @@ components:
         password:
           type: string
           minLength: 8
-          description: 'TODO (Phase 1): exact password rules (minimum length, character classes) are not
-            specified in the plan; bcrypt cost 12 is fixed.'
+          description: 'At least 8 characters, at least one letter and at least one digit (Phase 1
+            password rules); stored as a bcrypt hash, cost 12.'
     SigninRequest:
       type: object
       required:
@@ -779,6 +792,16 @@ components:
         password:
           type: string
           minLength: 8
+    SignoutRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          description: Refresh token to revoke; the httpOnly cookie is used when omitted.
+        all_devices:
+          type: boolean
+          description: When true, revokes all of the caller's refresh tokens (sign out everywhere).
+          default: false
     ChangePasswordRequest:
       type: object
       required:
@@ -909,6 +932,12 @@ components:
     InternalError:
       description: Unexpected server error (code INTERNAL). Response carries a request-id only; no stack
         trace is leaked.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotImplemented:
+      description: Feature not configured (code NOT_IMPLEMENTED), e.g. Google sign-in without OAuth credentials.
       content:
         application/json:
           schema:
