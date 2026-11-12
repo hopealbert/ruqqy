@@ -106,6 +106,21 @@ type Lesson struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+// LessonRef is a lesson's metadata WITHOUT its body, for
+// service-to-service lookups (the learning service validates lesson
+// ids and builds resume pointers from it). CourseSlug /
+// ProgrammeSlug are resolved from the lesson's course/programme.
+type LessonRef struct {
+	ID            string `json:"id"`
+	CourseID      string `json:"course_id"`
+	CourseSlug    string `json:"course_slug"`
+	ProgrammeID   string `json:"programme_id"`
+	ProgrammeSlug string `json:"programme_slug"`
+	Number        int    `json:"number"`
+	Title         string `json:"title"`
+	Published     bool   `json:"published"`
+}
+
 // CourseDocument is one row of the course_documents table. Kind is one
 // of overview, quizzes, project, exam, appendices.
 type CourseDocument struct {

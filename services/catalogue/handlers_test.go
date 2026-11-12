@@ -652,6 +652,47 @@ func (f *fakeCatalogueStore) SetLessonPublished(ctx context.Context, courseID st
 	return f.copyLesson(l), nil
 }
 
+// lessonRefLocked builds a LessonRef for a lesson row; caller holds f.mu.
+func (f *fakeCatalogueStore) lessonRefLocked(l *Lesson) *LessonRef {
+	course := f.courses[l.CourseID]
+	prog := f.programmes[course.ProgrammeID]
+	return &LessonRef{
+		ID: l.ID, CourseID: l.CourseID, CourseSlug: course.Slug,
+		ProgrammeID: course.ProgrammeID, ProgrammeSlug: prog.Slug,
+		Number: l.Number, Title: l.Title, Published: l.Published,
+	}
+}
+
+func (f *fakeCatalogueStore) GetLessonByID(ctx context.Context, id string) (*LessonRef, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, byNumber := range f.lessons {
+		for _, l := range byNumber {
+			if l.ID == id {
+				return f.lessonRefLocked(l), nil
+			}
+		}
+	}
+	return nil, ErrNotFound
+}
+
+func (f *fakeCatalogueStore) ListProgrammeLessons(ctx context.Context, programmeID string) ([]*LessonRef, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	refs := []*LessonRef{}
+	for _, c := range f.sortedCourses(programmeID, false) {
+		numbers := make([]int, 0, len(f.lessons[c.ID]))
+		for n := range f.lessons[c.ID] {
+			numbers = append(numbers, n)
+		}
+		sort.Ints(numbers)
+		for _, n := range numbers {
+			refs = append(refs, f.lessonRefLocked(f.lessons[c.ID][n]))
+		}
+	}
+	return refs, nil
+}
+
 // --- Documents ---
 
 func (f *fakeCatalogueStore) GetCourseDocument(ctx context.Context, courseID, kind string) (*CourseDocument, error) {

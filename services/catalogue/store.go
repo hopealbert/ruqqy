@@ -128,6 +128,15 @@ type Store interface {
 	// SetLessonPublished sets the published flag and returns the row.
 	// Setting published=true logs a lesson.published event.
 	SetLessonPublished(ctx context.Context, courseID string, number int, published bool) (*Lesson, error)
+	// GetLessonByID returns a lesson's metadata (no body) by lesson
+	// id, regardless of published — the caller (learning service)
+	// enforces enrolment/visibility itself. Returns ErrNotFound when
+	// no lesson has that id.
+	GetLessonByID(ctx context.Context, id string) (*LessonRef, error)
+	// ListProgrammeLessons lists a programme's lessons as metadata
+	// (no bodies), ordered by course ordering then lesson number.
+	// Returns all lessons regardless of published.
+	ListProgrammeLessons(ctx context.Context, programmeID string) ([]*LessonRef, error)
 
 	// Documents.
 	// GetCourseDocument returns a published course document by course

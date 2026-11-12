@@ -100,6 +100,16 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 			pub.GET("/pathways", proxyTo(u.catalogue))
 			pub.GET("/pathways/:slug", proxyTo(u.catalogue))
 		}
+		// Lesson lookups for service-to-service use (learning service):
+		// lesson metadata by id and a programme's full lesson list.
+		// Authenticated only; the learning service enforces enrolment
+		// itself, so the gateway does not gate beyond auth.
+		authedCat := catalogue.Group("", requireAuth, authed)
+		{
+			authedCat.GET("/lessons/:id", proxyTo(u.catalogue))
+			authedCat.GET("/programmes/:slug/lessons", proxyTo(u.catalogue))
+			authedCat.GET("/courses/by-id/:id", proxyTo(u.catalogue))
+		}
 		admin := catalogue.Group("", requireAuth, staffRequiredMiddleware(), authed)
 		{
 			// Shapes match docs/api/catalogue.yaml exactly (coordinator fix:
@@ -133,6 +143,9 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 		learning.POST("/scores", proxyTo(u.learning))
 		learning.GET("/scores", proxyTo(u.learning))
 		learning.GET("/calendar", proxyTo(u.learning))
+		// Manual enrolment grants are ADMIN-only (the learning service
+		// re-checks the role, so the rule holds even when called directly).
+		learning.POST("/admin/enrolments", requireAdmin, proxyTo(u.learning))
 	}
 
 	// -- Commerce -------------------------------------------------------

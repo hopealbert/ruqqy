@@ -3,6 +3,7 @@ module github.com/hopealbert/ruqqiacademy/services/catalogue
 go 1.27.3
 
 require (
+	github.com/google/uuid v1.6.0
 	github.com/hopealbert/ruqqiacademy/shared v0.0.0
 	github.com/jackc/pgx/v5 v5.12.0
 )

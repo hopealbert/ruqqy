@@ -146,8 +146,8 @@ paths:
         required: true
         schema:
           type: string
-          description: 'Milestone key, e.g. go101-week-2, or milestone id — TODO (Phase 3): confirm whether
-            the path segment is the key or a UUID.'
+          description: 'Milestone key, e.g. go101-week-2. Confirmed Phase 3 (ported from the current app):
+            the path segment is the key, not a UUID.'
   /api/v1/learning/scores:
     get:
       operationId: listScores
@@ -209,17 +209,16 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Writes go through the existing weighted-score rules (20/15/35/30, 70% pass). Emits
-        course.passed when the threshold is crossed and capstone.graded for capstone items. TODO (Phase
-        3): confirm who may write scores — the plan does not state whether learners self-report or only
-        staff/graders write.'
+      description: 'Writes all four components at once (the current app''s behaviour — learners self-report
+        their own scores). Weighted-score rules (20/15/35/30, 70% pass). Emits course.passed when the
+        threshold is crossed from below.'
       security: *id001
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ScoreInput'
+              $ref: '#/components/schemas/ScoreSubmit'
   /api/v1/learning/calendar:
     get:
       operationId: getCalendar
@@ -237,20 +236,53 @@ paths:
                 - data
                 properties:
                   data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/CalendarDay'
-                  next_cursor:
-                    type:
-                    - string
-                    - 'null'
-                    description: Cursor for the next page; null when there is no further page.
+                    $ref: '#/components/schemas/Calendar'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
+      description: 'Relative calendar — week 1 starts the day the learner starts, so it carries no absolute
+        dates. Modules cover the caller''s enrolled programmes only, in catalogue order; milestones
+        always list all 11 Go-programme milestones with the caller''s done state.'
       security: *id001
-      parameters: *id002
+  /api/v1/learning/admin/enrolments:
+    post:
+      operationId: createEnrolment
+      summary: Manually enrol a user in a programme (admin)
+      tags:
+      - enrolments
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Enrolment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Phase 3: ADMIN-only manual enrolment grant (no order). The granting admin''s id is
+        recorded as granted_by. 409 when the user is already enrolled in the programme. Order-based
+        enrolment is Phase 4 (commerce).'
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentInput'
 components:
   securitySchemes:
     BearerAuth:
@@ -318,8 +350,30 @@ components:
         created_at: &id004
           type: string
           format: date-time
+    EnrolmentInput:
+      type: object
+      required:
+      - user_id
+      - programme_id
+      properties:
+        user_id: *id003
+        programme_id: *id003
+        order_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Order id when the enrolment comes from an order (Phase 4); omit for manual grants.
     ResumeTarget:
       type: object
+      description: 'The next incomplete lesson: the lesson to continue with, with the frontend route that
+        opens it.'
+      required:
+      - programme_slug
+      - course_slug
+      - lesson_number
+      - lesson_title
+      - lesson_url
       properties:
         programme_slug:
           type: string
@@ -331,6 +385,7 @@ components:
           type: string
         lesson_url:
           type: string
+          description: 'Frontend route: /courses/{course_slug}/sessions/{lesson_number}.'
     ProgrammeProgressSummary:
       type: object
       properties:
@@ -338,31 +393,92 @@ components:
           type: string
         progress_percent:
           type: number
+          description: 'Completed sessions as a percentage of total sessions, rounded to 2 decimals; 0
+            when the programme has no sessions.'
         completed_sessions:
           type: integer
         total_sessions:
           type: integer
         current_lesson:
-          $ref: '#/components/schemas/ResumeTarget'
+          anyOf:
+          - $ref: '#/components/schemas/ResumeTarget'
+          - type: 'null'
+          description: 'This programme''s own resume target; null when every session in the programme is
+            complete.'
+    CapstoneState:
+      type: object
+      description: 'Capstone summary for the first enrolled programme that has modules. The capstone is
+        the programme''s last module by ordering (the catalogue''s CapstoneSummary convention).'
+      required:
+      - course_slug
+      - milestones_done
+      - milestones_total
+      - capstone_score
+      - capstone_passed
+      - graded
+      properties:
+        course_slug:
+          type: string
+          description: 'Slug of the capstone module (e.g. go206).'
+        milestones_done:
+          type: integer
+          description: 'Capstone milestones done, of milestones_total: the six M1–M6 keys plus
+            week26-defence.'
+        milestones_total:
+          type: integer
+          description: 'Always 7.'
+        capstone_score:
+          type:
+          - number
+          - 'null'
+          description: 'Weighted total of the capstone course score, or null until the capstone is graded.'
+        capstone_passed:
+          type: boolean
+          description: 'True when capstone_score is at least 75 (the capstone bar, higher than the usual
+            70 pass mark); false when ungraded or below 75.'
+        graded:
+          type: boolean
+          description: 'True when a capstone course score row exists.'
+    CertificateState:
+      type: object
+      description: 'Placeholder ONLY. Certificates are a post-launch feature; this field must not be read
+        as saying a certificate exists or is available.'
+      required:
+      - available
+      - note
+      properties:
+        available:
+          type: boolean
+          description: 'Always false until certificates launch.'
+        note:
+          type: string
+          description: 'Always "Certificates are a post-launch feature." until certificates launch.'
     Dashboard:
       type: object
-      description: 'TODO (Phase 3): full dashboard response shape is not specified in the plan beyond
-        ''resume target (next incomplete session), per-programme progress %, current lesson, capstone
-        + certificate state''. Fields below are the skeleton; refine against the dashboard design pass.'
+      description: 'Resolved Phase 3. resume_target is the first incomplete lesson across enrolled
+        programmes, in enrolment order (earliest first); null when everything is complete or there are
+        no enrolments. programmes is [] when there are no enrolments. capstone_state is null when no
+        enrolled programme has modules.'
+      required:
+      - resume_target
+      - programmes
+      - capstone_state
+      - certificate_state
       properties:
         resume_target:
-          $ref: '#/components/schemas/ResumeTarget'
+          anyOf:
+          - $ref: '#/components/schemas/ResumeTarget'
+          - type: 'null'
         programmes:
           type: array
           items:
             $ref: '#/components/schemas/ProgrammeProgressSummary'
         capstone_state:
-          type: object
-          description: 'TODO (Phase 3): capstone state shape (milestones done, graded or not).'
+          anyOf:
+          - $ref: '#/components/schemas/CapstoneState'
+          - type: 'null'
         certificate_state:
-          type: object
-          description: 'TODO (Phase 3): certificate state shape. Certificates are a post-launch iteration;
-            this field is a placeholder and must not be assumed to mean certificates exist.'
+          $ref: '#/components/schemas/CertificateState'
     ModuleProgress:
       type: object
       properties:
@@ -437,40 +553,99 @@ components:
         passed:
           type: boolean
         updated_at: *id004
-    ScoreInput:
+    ScoreSubmit:
       type: object
       required:
       - course_id
-      - component
-      - value
+      - exercises
+      - quizzes
+      - project
+      - exam
       properties:
         course_id: *id003
-        component:
-          type: string
-          enum:
-          - exercises
-          - quizzes
-          - project
-          - exam
-        value:
+        exercises:
           type: number
           minimum: 0
           maximum: 100
-          description: 'TODO (Phase 3): confirm the value scale and whether a write replaces the component
-            score or records a single graded item; the plan names only ''graded items: exercise/quiz/project/exam''.'
-    CalendarDay:
+          description: 'All four components are submitted together (the current app upserts all four at
+            once); each is a score from 0 to 100. Replaces the spec''s single-component ScoreInput,
+            resolved Phase 3.'
+        quizzes:
+          type: number
+          minimum: 0
+          maximum: 100
+        project:
+          type: number
+          minimum: 0
+          maximum: 100
+        exam:
+          type: number
+          minimum: 0
+          maximum: 100
+    Calendar:
       type: object
-      description: 'TODO (Phase 3): study-plan calendar shape is not specified in the plan beyond ''study
-        plan derived from enrolment + progress''. Skeleton only.'
+      description: 'Resolved Phase 3 (replaces the CalendarDay skeleton — the current app has no per-day
+        plan). Relative calendar: week 1 starts the day the learner starts, so it carries no absolute
+        dates. modules covers the caller''s enrolled programmes only, in catalogue order; milestones
+        always lists all 11 Go-programme milestones with the caller''s done state.'
+      required:
+      - modules
+      - milestones
       properties:
-        date:
-          type: string
-          format: date
-        sessions:
+        modules:
           type: array
           items:
-            type: object
-          description: Planned sessions for the day (lesson references).
+            $ref: '#/components/schemas/CalendarModule'
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarMilestone'
+    CalendarModule:
+      type: object
+      description: 'One enrolled module: its 4-week window, title and session counts.'
+      required:
+      - course_slug
+      - course_code
+      - title
+      - weeks
+      - completed
+      - total
+      properties:
+        course_slug:
+          type: string
+        course_code:
+          type: string
+        title:
+          type: string
+        weeks:
+          type: string
+          description: '4-week window from semester and block: start = (semester-1)*13 + (block-1)*4 + 1,
+            "Weeks {start}–{start+3}" (en dash). E.g. semester 1 block 1 is "Weeks 1–4"; semester 2
+            block 2 is "Weeks 18–21".'
+        completed:
+          type: integer
+          description: 'Sessions in this module the caller has completed.'
+        total:
+          type: integer
+          description: 'Sessions in this module.'
+    CalendarMilestone:
+      type: object
+      description: 'One of the 11 Go-programme project milestones (keys/labels/details copied verbatim
+        from src/lib/curriculum-meta.ts MILESTONES) with the caller''s done state.'
+      required:
+      - key
+      - label
+      - detail
+      - done
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        detail:
+          type: string
+        done:
+          type: boolean
   parameters:
     CursorParam:
       name: cursor

@@ -1,0 +1,90 @@
+# Learning service
+
+Owns enrolments, session/milestone progress and course scores. See
+`docs/REBUILD-BACKEND-PLAN.md` §4.4, `docs/REBUILD-DATABASE-SCHEMA.md`
+§3 and `docs/api/learning.yaml`.
+
+## Run (local dev)
+
+```sh
+# 1. Start local Postgres (once). This sandbox has no system Postgres or
+# psql; the PG16 binaries live in ~/workspace/tools/pg16, and the server
+# must run as a non-root user (Postgres refuses root). The data directory
+# lives in /tmp because the workspace is not writable by other users;
+# re-run initdb after a runtime restart wipes /tmp.
+cp -r ~/workspace/tools/pg16 /tmp/pg16 && chmod -R a+rX /tmp/pg16
+su -s /bin/sh nobody -c 'export PATH=/tmp/pg16/bin:$PATH LD_LIBRARY_PATH=/tmp/pg16/lib; initdb -D /tmp/pgdata -U postgres --auth=trust -E UTF8'
+su -s /bin/sh nobody -c 'export PATH=/tmp/pg16/bin:$PATH LD_LIBRARY_PATH=/tmp/pg16/lib; pg_ctl -D /tmp/pgdata -o "-p 5433 -k /tmp -h 127.0.0.1" -l /tmp/pgdata.log start'
+
+# 2. Apply migrations (creates the database when missing; idempotent):
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_learning_dev
+go run ./cmd/migrate
+
+# 3. Run (from the repo root, with the Go toolchain on PATH):
+export PATH=$HOME/workspace/tools/go/bin:$PATH
+export GOTMPDIR=$HOME/workspace/tmp-go GOCACHE=$HOME/workspace/tmp-go/cache
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_learning_dev
+export JWT_SECRET=dev-only-change-me   # must match the gateway's value
+export CATALOGUE_URL=http://localhost:8082
+go run ./services/learning
+```
+
+The service listens on `:8083` by default (`PORT`). `/health` is liveness,
+`/ready` checks the database. The gateway forwards the full path, so the
+service serves `/api/v1/learning/...` directly.
+
+## Environment
+
+See `.env.example`. The only required variable is `DATABASE_URL`.
+`JWT_SECRET` falls back to a dev-only value with a warning when unset —
+never run production that way. `CATALOGUE_URL` defaults to
+`http://localhost:8082` (the catalogue service direct, not the gateway —
+see `catalogue.go`).
+
+## Auth model
+
+- Access JWT: 15 min, HS256, verified with `shared/auth` (claims `sub`,
+  `role`, `staff`, `enrolled[]`, `grants[]`, `exp`). Every route except
+  `/health` and `/ready` requires a bearer token; `POST /admin/enrolments`
+  additionally requires role `ADMIN` (the service re-checks, so the rule
+  holds even when called directly, bypassing the gateway).
+- Enrolment is checked by the handlers on top of auth: a caller who is
+  not enrolled in the programme (and has no admin/owner override) gets
+  403 on programme-scoped reads.
+
+## Scoring
+
+Course scores use the carried-over weighted maths (schema doc §3):
+exercises 20, quizzes 15, project 35, exam 30; weighted total rounded
+to 2 decimal places; pass at 70. Probe: 80/70/90/60 → 76, pass. The
+maths lives in `ComputeScore` (`scores.go`); `UpsertScore` calls it.
+
+## Catalogue dependency
+
+The learning service never reads catalogue rows directly. It resolves
+lessons, programmes and programme lesson lists over HTTP via
+`CatalogueClient` (`catalogue.go`), forwarding the caller's
+`Authorization` header. `GetCourse` (course by UUID, via the
+catalogue's `GET /courses/by-id/{id}`) exists for the scores
+handlers, which need a course's programme id and slug. Catalogue
+failures surface as a typed `*CatalogueError` carrying the HTTP
+status, so handlers map catalogue-404 → 404 and
+catalogue-unreachable → 503.
+
+## Events
+
+The plan names `lesson.completed`, `milestone.completed`,
+`course.passed` and `capstone.graded` as learning events, but
+migration 000001 has NO outbox table (same deferred decision as the
+catalogue service in Phase 2). Handlers emit structured log lines for
+those events instead of writing outbox rows. A learning outbox table +
+relay is a schema decision for a later phase (Phase 5, with the
+platform service); until then, consumers cannot subscribe to learning
+events.
+
+## Tests
+
+Handler tests use an in-memory fake store and run without a database.
+Store (pgx) behaviour is covered by integration tests against local
+Postgres when `TEST_DATABASE_URL` is set; they skip otherwise and must
+never point at Neon or any shared database.

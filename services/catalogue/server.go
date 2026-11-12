@@ -66,6 +66,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+base+"/programmes/{slug}/documents/{docSlug}", s.withAuth(s.GetProgrammeDocument))
 	mux.HandleFunc("GET "+base+"/courses/{slug}", s.withAuth(s.GetCourse))
 	mux.HandleFunc("GET "+base+"/courses/{slug}/lessons/{n}", s.withAuth(s.GetLesson))
+	// Lesson lookups for the learning service (authenticated; the
+	// learning service enforces enrolment itself).
+	mux.HandleFunc("GET "+base+"/lessons/{id}", s.withAuth(s.GetLessonByID))
+	mux.HandleFunc("GET "+base+"/programmes/{slug}/lessons", s.withAuth(s.ListProgrammeLessons))
+	mux.HandleFunc("GET "+base+"/courses/by-id/{id}", s.withAuth(s.GetCourseByID))
 
 	// Staff writes (authenticated; handler re-checks the
 	// MANAGE_COURSES grant against the resource via requireGrant).

@@ -191,6 +191,38 @@ paths:
       security: *id001
       parameters:
       - *id002
+  /api/v1/catalogue/programmes/{slug}/lessons:
+    get:
+      operationId: listProgrammeLessons
+      summary: All lessons of a programme, metadata only (authenticated)
+      tags:
+      - lessons
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LessonRef'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Phase 3 (learning service): every lesson of the programme in catalogue order (course
+        ordering, then lesson number), as LessonRef metadata without bodies. Authenticated only; enrolment
+        is enforced by the learning service, not here.'
+      security: *id001
+      parameters:
+      - *id002
   /api/v1/catalogue/programmes/{slug}/publish:
     patch:
       operationId: toggleProgrammePublish
@@ -683,6 +715,75 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PublishToggleRequest'
+  /api/v1/catalogue/lessons/{id}:
+    get:
+      operationId: getLessonByID
+      summary: One lesson's metadata by id (authenticated)
+      tags:
+      - lessons
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LessonRef'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Phase 3 (learning service): a lesson''s metadata by UUID, WITHOUT the body. Authenticated
+        only; enrolment is enforced by the learning service, not here. A malformed id is 404.'
+      security: *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/catalogue/courses/by-id/{id}:
+    get:
+      operationId: getCourseByID
+      summary: One course (module) by id (authenticated)
+      tags:
+      - courses
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Course'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Phase 3 (learning service scores handlers): a course by UUID — score writes arrive with
+        a course id, and the handler needs its programme id and slug. Authenticated only. A malformed id
+        is 404.'
+      security: *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /api/v1/catalogue/courses/{slug}/documents:
     post:
       operationId: createCourseDocument
@@ -1167,6 +1268,33 @@ components:
             $ref: '#/components/schemas/Video'
         published:
           type: boolean
+    LessonRef:
+      type: object
+      required:
+      - id
+      - course_id
+      - course_slug
+      - programme_id
+      - programme_slug
+      - number
+      - title
+      - published
+      properties:
+        id: *id003
+        course_id: *id003
+        course_slug:
+          type: string
+        programme_id: *id003
+        programme_slug:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        published:
+          type: boolean
+      description: 'Phase 3 (learning service): a lesson''s metadata WITHOUT the body — course/programme
+        slugs resolved from the lesson''s course and programme.'
     LessonInput:
       type: object
       required:

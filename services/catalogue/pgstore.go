@@ -793,6 +793,68 @@ func (s *pgStore) SetLessonPublished(ctx context.Context, courseID string, numbe
 	return s.setLessonPublished(ctx, courseID, number, published)
 }
 
+// --- lesson lookups (learning service) ---
+
+// lessonRefColumns is the SELECT list for a LessonRef: lesson fields
+// plus the course/programme slugs, resolved by joining both tables.
+const lessonRefColumns = "lessons.id, lessons.course_id, courses.slug, courses.programme_id, programmes.slug, lessons.number, lessons.title, lessons.published"
+
+func scanLessonRef(row pgx.Row) (*LessonRef, error) {
+	var ref LessonRef
+	err := row.Scan(
+		&ref.ID, &ref.CourseID, &ref.CourseSlug, &ref.ProgrammeID,
+		&ref.ProgrammeSlug, &ref.Number, &ref.Title, &ref.Published,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &ref, nil
+}
+
+func (s *pgStore) GetLessonByID(ctx context.Context, id string) (*LessonRef, error) {
+	// No published filter: the learning service enforces enrolment
+	// itself, and needs the ref (including published) to do so.
+	ref, err := scanLessonRef(s.pool.QueryRow(ctx,
+		`SELECT `+lessonRefColumns+` FROM lessons
+		 JOIN courses ON courses.id = lessons.course_id
+		 JOIN programmes ON programmes.id = courses.programme_id
+		 WHERE lessons.id = $1`,
+		id))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return ref, nil
+}
+
+func (s *pgStore) ListProgrammeLessons(ctx context.Context, programmeID string) ([]*LessonRef, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT `+lessonRefColumns+` FROM lessons
+		 JOIN courses ON courses.id = lessons.course_id
+		 JOIN programmes ON programmes.id = courses.programme_id
+		 WHERE courses.programme_id = $1
+		 ORDER BY courses.ordering ASC, lessons.number ASC`,
+		programmeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	refs := make([]*LessonRef, 0)
+	for rows.Next() {
+		ref, err := scanLessonRef(rows)
+		if err != nil {
+			return nil, err
+		}
+		refs = append(refs, ref)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return refs, nil
+}
+
 // --- documents ---
 
 const courseDocumentColumns = "id, course_id, kind, title, body, ordering, published, created_at"
