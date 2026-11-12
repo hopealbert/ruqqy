@@ -35,30 +35,6 @@ const PRINCIPLES: { title: string; body: string }[] = [
   },
 ];
 
-const TESTIMONIALS: { name: string; meta: string; quote: string; medal: string }[] = [
-  {
-    name: 'Amara Okafor',
-    meta: 'Lagos, Nigeria — Backend Developer at a fintech company',
-    quote:
-      "I had written code for years but never in Go, and never in a structured way. Ruqqi's pathway took me from my first Go program to a capstone I could actually show in interviews. The grading kept me honest — I couldn't skip the hard parts. Three months after finishing, I signed my first backend contract.",
-    medal: 'medal-ink',
-  },
-  {
-    name: 'Daniel Kiprop',
-    meta: 'Nairobi, Kenya — YouTube Creator, 210,000 subscribers',
-    quote:
-      'I treated my channel like a hobby for two years. The Creator programme taught me systems — research, scripting, production, automation — and my channel became a business. The capstone was my own channel relaunch. It paid for the course many times over.',
-    medal: 'medal-amber',
-  },
-  {
-    name: 'Sara Mitchell',
-    meta: 'London, United Kingdom — Media Buyer & Agency Owner',
-    quote:
-      "Most marketing courses sell motivation. Ruqqi's Facebook Ads programme made me build real campaigns, with real budgets and real reporting, before I ever touched a client's money. I left with a certification, a portfolio of case studies, and my first three clients.",
-    medal: 'medal-blue',
-  },
-];
-
 const FAQS: { q: string; a: string }[] = [
   {
     q: 'How do I earn a Ruqqi certification?',
@@ -73,14 +49,6 @@ const FAQS: { q: string; a: string }[] = [
     a: 'Start at the beginning of the pathway for the skill you want — each one assumes motivation, not prior experience in that field. If you are more experienced, you can move faster; the grading, not the calendar, decides when you are done.',
   },
 ];
-
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .map((w) => w.charAt(0))
-    .slice(0, 2)
-    .join('');
-}
 
 function CurriculumRow({ mark, title, href }: { mark: string; title: string; href: string }) {
   return (
@@ -200,21 +168,12 @@ export default async function LandingPage() {
       <section className="band band-white">
         <div className="container">
           <div className="band-head">
-            <h2>Here is what our alumni say about Ruqqi Academy:</h2>
-          </div>
-          <div className="tst-stack">
-            {TESTIMONIALS.map((t) => (
-              <article key={t.name} className="tst-card">
-                <span className={`tst-medal ${t.medal}`} aria-hidden="true">
-                  {initials(t.name)}
-                </span>
-                <div>
-                  <p className="tst-name">{t.name}</p>
-                  <p className="tst-meta">{t.meta}</p>
-                  <blockquote className="tst-quote">{t.quote}</blockquote>
-                </div>
-              </article>
-            ))}
+            <h2>The first cohort is learning now</h2>
+            <p>
+              Ruqqi Academy opened in November 2026. The first cohort of Go Backend
+              Development learners is working through the programme right now — alumni
+              stories will appear here as they graduate.
+            </p>
           </div>
           <div className="lp-ctas" style={{ marginTop: 30 }}>
             {resumeUrl ? (
