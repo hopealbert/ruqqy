@@ -8,7 +8,13 @@
 
 - **One database per service** on the Neon Postgres cluster. A service's tables live only in its database. **No foreign keys across services** — a reference to another service's row is a plain `UUID` column holding that row's id (resolved over the API, never by a join). Foreign keys exist only *inside* one service's database.
 - **Primary keys:** `UUID` v7 (time-ordered, `gen_random_uuid()` until pg 18's `uuidv7()` is relied on — the migrator generates them). UUIDs keep index locality; the old `cuid()` strings are retired at migration (mapping kept by the migrator, see §7).
-- **Timestamps:** `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` on every table; `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()` where rows change, maintained by a `set_updated_at()` trigger.
+- **Timestamps:** `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` on every table; `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()` where rows change, maintained by a `set_updated_at()` trigger. The function (defined once per database):
+  ```sql
+  CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$
+  BEGIN NEW.updated_at = now(); RETURN NEW; END;
+  $$ LANGUAGE plpgsql;
+  ```
+  One `BEFORE UPDATE` trigger per table that carries `updated_at` (10 triggers across the six databases).
 - **Money:** `NUMERIC(10,2)` — never float. Scores stay `DOUBLE PRECISION` (they are computed percentages, carried over as-is).
 - **Soft deletes:** none. Deleting a user cascades their progress/scores/orders per the `ON DELETE` rules below; catalogue rows are unpublished (`published = false`), never deleted, so history stays intact.
 - **JSON:** `JSONB` for `videos` (lesson), `metadata` (events) and `payload` (outbox). Everything queryable is a real column.
@@ -142,6 +148,7 @@ CREATE TABLE lessons (
   body       TEXT NOT NULL,                      -- Markdown, imported from content files
   videos     JSONB NOT NULL DEFAULT '[]'::jsonb, -- [{title, url, ...}]
   published  BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (course_id, number)
 );
 CREATE INDEX lessons_course_idx ON lessons (course_id, number);
@@ -154,6 +161,7 @@ CREATE TABLE course_documents (
   body       TEXT NOT NULL,                      -- Markdown
   ordering   INT NOT NULL DEFAULT 0,
   published  BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (course_id, kind)
 );
 
@@ -165,6 +173,7 @@ CREATE TABLE programme_documents (  -- the six programme docs (Master Plan, Cale
   body         TEXT NOT NULL,                    -- Markdown
   ordering     INT NOT NULL DEFAULT 0,
   published    BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (programme_id, slug)
 );
 
@@ -334,6 +343,7 @@ CREATE TABLE site_pages (  -- marketing-page copy: faq, why-ruqqi, about, contac
   slug       TEXT NOT NULL UNIQUE,               -- 'faq' | 'why-ruqqi' | 'about' | 'contact'
   title      TEXT NOT NULL,
   blocks     JSONB NOT NULL DEFAULT '[]'::jsonb, -- [{heading, body}, …] structured copy
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ```

@@ -68,7 +68,7 @@ Six services + gateway. Each entry: what it owns (tables), its API, the events i
 - No business logic. A request that needs two services is composed by the frontend or by the owning service — never by the gateway.
 
 ### 4.2 Identity service — `identity`
-- **Owns:** `users`, `accounts` (OAuth links), `sessions` (refresh-token records), `verification_tokens`, `staff_permissions`, `roles`.
+- **Owns:** `users`, `oauth_accounts`, `refresh_tokens` (server-side session records), `verification_tokens`, `staff_permissions`. Roles are a `role` enum on `users`, not a table.
 - **Migrates from:** `User`, `Account`, `Session`, `VerificationToken`, `StaffPermission`, `Role`.
 - **API (all `/api/v1/identity`):**
   - `POST /auth/signup` — email/username + password → user (unverified) + verification email. 201.
@@ -122,7 +122,7 @@ Six services + gateway. Each entry: what it owns (tables), its API, the events i
 - **Rule carried over:** commerce is per programme; one completed order opens the whole programme; modules are never gated individually; `User.access` (owner override) lives in identity.
 
 ### 4.6 Content service — `content`
-- **Owns:** `blog_posts`, `waitlist_signups`, `pathway_pages` (the interest pages), `site_pages` (marketing-page copy: FAQ, Why Ruqqi, About, Contact).
+- **Owns:** `blog_posts`, `waitlist_signups`, `site_pages` (marketing-page copy: FAQ, Why Ruqqi, About, Contact). Pathway pages live in the catalogue service (`pathways` table), not here.
 - **Migrates from:** Markdown blog files (become rows; files stay the authoring format — publish = import), pathway definitions, `ActivityEvent` rows of type `waitlist_signup` (history stays in platform; new signups write here **and** emit an event).
 - **Blog as a system (first-class, not a bolt-on):** `blog_posts` carries `slug, title, excerpt, body, category, author, status (draft/published), published_at, read_minutes, seo_title, seo_description, cover_image`. Authoring flow: write in Markdown → import as **draft** → review → **publish** (publish sets `published_at` and emits `blog.published`). Drafts are never served publicly. The service also serves `GET /blog/feed` (RSS) and feeds the sitemap.
 - **API (`/api/v1/content`):**
@@ -134,7 +134,7 @@ Six services + gateway. Each entry: what it owns (tables), its API, the events i
 - **Emits:** `waitlist.signed_up`, `blog.published`.
 
 ### 4.7 Platform service — `platform`
-- **Owns:** `settings` (non-pricing), `activity_events`, `audit_log`, `outbox`, `webhook_deliveries`.
+- **Owns:** `settings` (non-pricing), `activity_events`, `audit_log`, `outbox`, `webhook_deliveries`, `contact_submissions` (the /contact form).
 - **Migrates from:** `Setting` (non-pricing), `ActivityEvent`.
 - **API (`/api/v1/platform`):**
   - `GET /admin/overview` — at-risk students, recent events, counts (admin).

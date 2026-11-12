@@ -1,0 +1,9 @@
+# Keep the Go image build context small: the services image only needs
+# go.work, shared/ and services/. Everything below is the Next.js app,
+# docs, or VCS metadata and must never be sent to the Docker daemon.
+node_modules
+.git
+docs
+content
+src
+prisma

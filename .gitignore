@@ -4,3 +4,12 @@ node_modules/
 .env.*
 !.env.example
 *.tsbuildinfo
+
+# Go service binaries (local `go build` artifacts, Phase 0 rebuild).
+services/gateway/gateway
+services/identity/identity
+services/catalogue/catalogue
+services/learning/learning
+services/commerce/commerce
+services/content/content
+services/platform/platform

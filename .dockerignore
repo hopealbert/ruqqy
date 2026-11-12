@@ -11,3 +11,9 @@ docker-compose.yml
 .dockerignore
 smoke
 *.log
+# Added Phase 0 (Go rebuild): keep the Go image context clean too.
+# (The entries the services/.dockerignore listed — node_modules, .git,
+# .next — were already covered here; only docs/ and design-refs/ were
+# missing. Neither Dockerfile reads them.)
+docs
+design-refs
