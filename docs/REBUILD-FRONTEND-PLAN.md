@@ -28,14 +28,23 @@ The frontend is the academy's face and nothing else: pages, design, and user int
 
 - **Middleware** (`src/middleware.ts`, rewritten): protects `/dashboard`, `/account`, `/scores`, `/calendar`, `/checkout`, `/courses/*`, `/admin/*` by checking for a valid access token (refresh attempted once at the edge of the app, not in middleware itself — middleware only redirects to `/signin` when no usable token exists; the gateway is the authority on validity).
 - **Menus stay role-adaptive** (the settled design: visitor / student / admin, permission-scoped admin section, Continue Learning first for students). The menu data comes from `GET /api/v1/identity/me` — role, grants and resume URL — fetched once per navigation, not per page.
+- **Menu links are pages, not anchors.** Visitor menu: All Programmes → `/programmes`, Curriculum → `/curriculum`, Why Ruqqi → `/why-ruqqi`, Blog → `/blog`, FAQ → `/faq`, About → `/about`, Contact → `/contact`. The header Blog link → `/blog`. No menu item points at a homepage `/#anchor`.
 - **Sign-in / sign-up / forgot / reset / verify pages** keep their current routes and design; their forms now call the identity service through the BFF handlers instead of Auth.js.
 - **Google sign-in** keeps its button; the OAuth flow lands on the gateway's callback and returns the same cookie pair.
 
 ## 4. Route map (current routes → API dependencies)
 
+**Multi-page, not anchors.** Every menu link is its own page with its own route, data and SEO — no `/#section` navigation in the menu. The homepage keeps its sections (freeCodeCamp model), but they are summaries that link out to the full pages ("See the full curriculum →").
+
 | Route | Purpose | Depends on |
 |---|---|---|
-| `/` | Academy homepage (FCC model) | catalogue (programmes), content (latest posts) |
+| `/` | Academy homepage (FCC model) — sections summarise and link to the pages below | catalogue (programmes), content (latest posts) |
+| `/programmes` | Full catalogue page — all four schools, every certification row, with filters by school | catalogue |
+| `/curriculum` | How the curriculum works — pathway structure, grading, capstone, the full certification list | catalogue, content (site pages) |
+| `/why-ruqqi` | The academy's principles + mission (the "Why learn with Ruqqi" band, as a full page) | content (site pages) |
+| `/faq` | Full FAQ page (all questions, grouped) | content (site pages) |
+| `/about` | About the academy | content (site pages) |
+| `/contact` | Contact page — form (→ platform/email) + support email | platform (contact submission) |
 | `/programme/[slug]` | Public sales page + member docs (gated server-side) | catalogue |
 | `/programme/[slug]/preview/[n]` | Public previews 1–2 | catalogue |
 | `/pathways/[slug]` | Interest pages | content, waitlist |
@@ -56,6 +65,7 @@ The frontend is the academy's face and nothing else: pages, design, and user int
 ## 5. Pages: what changes, what doesn't
 
 - **Public pages (homepage, programme, pathways, blog, search):** visually unchanged. Underneath, data comes from the APIs; the programme page's member-document gating calls catalogue with the user's token instead of checking Prisma.
+- **New marketing pages (`/programmes`, `/curriculum`, `/why-ruqqi`, `/faq`, `/about`, `/contact`):** each is a full page with its own title/meta (SEO), its own data from catalogue/content/platform, and the same header/footer. The homepage sections that previously carried this content become summaries linking to them.
 - **Dashboard + lesson pages:** the FCC-model redesign from the pending design pass applies here (resume card, per-module progress, scores snapshot; lesson body with mark-complete-and-continue and next-session path). The rebuild is the right moment to carry that design in — same pages, new data source.
 - **Scores, calendar, account, admin:** same screens, new data source. Admin permission gating in the UI mirrors the backend policy (hiding is UX; the API still enforces).
 - **Checkout:** same flow (free until traction); the completion call goes to commerce with an idempotency key; the success page confirms enrolment from the learning service.

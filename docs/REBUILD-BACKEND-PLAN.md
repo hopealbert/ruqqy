@@ -122,13 +122,15 @@ Six services + gateway. Each entry: what it owns (tables), its API, the events i
 - **Rule carried over:** commerce is per programme; one completed order opens the whole programme; modules are never gated individually; `User.access` (owner override) lives in identity.
 
 ### 4.6 Content service — `content`
-- **Owns:** `blog_posts`, `waitlist_signups`, `pathway_pages` (the interest pages).
+- **Owns:** `blog_posts`, `waitlist_signups`, `pathway_pages` (the interest pages), `site_pages` (marketing-page copy: FAQ, Why Ruqqi, About, Contact).
 - **Migrates from:** Markdown blog files (become rows; files stay the authoring format — publish = import), pathway definitions, `ActivityEvent` rows of type `waitlist_signup` (history stays in platform; new signups write here **and** emit an event).
+- **Blog as a system (first-class, not a bolt-on):** `blog_posts` carries `slug, title, excerpt, body, category, author, status (draft/published), published_at, read_minutes, seo_title, seo_description, cover_image`. Authoring flow: write in Markdown → import as **draft** → review → **publish** (publish sets `published_at` and emits `blog.published`). Drafts are never served publicly. The service also serves `GET /blog/feed` (RSS) and feeds the sitemap.
 - **API (`/api/v1/content`):**
-  - `GET /blog`, `GET /blog/:slug` — public, published posts (title, excerpt, body, category, read minutes).
+  - `GET /blog`, `GET /blog/:slug` — public, published posts only (title, excerpt, body, category, read minutes).
   - `GET /pathways/:slug` — pathway page data + interest form target.
+  - `GET /pages/:slug` — marketing-page copy for `faq`, `why-ruqqi`, `about`, `contact` (title + structured blocks) — the dedicated pages in the frontend plan read from here, not from hardcoded page text.
   - `POST /waitlist` — `{email, programme}` → validated, stored, confirmation.
-  - Admin: `POST/PUT /blog` (create/edit/publish), `GET /waitlist` (export).
+  - Admin: `POST/PUT /blog` (create/edit/publish), `GET /waitlist` (export), `PUT /pages/:slug`.
 - **Emits:** `waitlist.signed_up`, `blog.published`.
 
 ### 4.7 Platform service — `platform`
@@ -172,7 +174,30 @@ Carried over from the current system, made explicit and central:
 - **Docs:** OpenAPI 3.1 per service, generated from handler annotations (`swag`-style or hand-maintained YAML — decision: hand-maintained YAML in each service repo, reviewed in PRs, because generated specs rot silently). Frontend types are generated from the specs.
 - **Errors in the frontend:** the gateway never leaks stack traces; 5xx returns `INTERNAL` + request-id only.
 
-## 8. Cross-cutting
+## 8. Tracking & analytics — Meta Pixel + Conversions API (first-class)
+
+Tracking is a system, not a snippet pasted into the layout. The frontend owns the browser Pixel; the platform service owns the server-side Conversions API (CAPI); the two are deduplicated by a shared `event_id` so one action is never counted twice.
+
+**Event catalogue** (the complete list — no event fires unless it is on this table):
+
+| Event | Trigger | Fires | Key params |
+|---|---|---|---|
+| `PageView` | every page load | Pixel | page, referrer |
+| `ViewContent` | programme page, pathway page, blog article viewed | Pixel | content_type, content_id |
+| `Search` | a search is submitted | Pixel | search_string |
+| `Lead` | waitlist signup, pathway interest submitted | Pixel + CAPI | programme slug |
+| `CompleteRegistration` | email verified / account created | Pixel + CAPI | — |
+| `Purchase` | order completed (free checkout included) | Pixel + CAPI | value (0 while free), currency, programme slug |
+
+**Rules:**
+- **Consent first.** No Pixel loads and no CAPI event fires until cookie consent is given (the existing consent gate stays). Declined consent = no tracking at all, and the site works identically.
+- **Deduplication.** Client and server events for the same action share one `event_id` (generated at the action, passed through). Meta dedupes on it; the platform service logs both sides for audit.
+- **Server-side is the record of truth.** CAPI events are dispatched by the platform service from consumed domain events (`user.verified` → CompleteRegistration, `order.completed` → Purchase, `waitlist.signed_up` → Lead) — never by page code. If the browser blocks the Pixel, the server event still lands.
+- **Config lives in settings** (platform service): Pixel ID, CAPI access token, test-event code for staging. Nothing hardcoded in the frontend.
+- **Verification:** every event is checkable in Meta Events Manager (test events in staging, live in prod); the plan's Phase 5 exit criteria include a verified event for each row of the table.
+- **Deferred, unchanged:** Meta 2FA and any ad spend wait until the owner is ready to run ads.
+
+## 9. Cross-cutting
 
 - **Config:** 12-factor env vars per service; secrets only via Coolify env (never in the repo, never in logs). Required vars documented in each service's README with a `.env.example`.
 - **Logging:** structured JSON logs, `request_id` propagated via header, `service`, `user_id` (when known). No PII in logs.
@@ -181,13 +206,13 @@ Carried over from the current system, made explicit and central:
 - **CI (GitHub Actions):** per-service `go vet` + `gofmt` + `go test` + Docker build on PR; `main` builds and pushes images; Coolify auto-deploys staging on `main`, prod on tag/release.
 - **Observability (Phase 2, not Day 1):** metrics endpoint (request counts/latencies per route) + centralised logs via Coolify; alerts on 5xx rate and gateway latency. No tracing vendor until the second service boundary hurts.
 
-## 9. Build sequence (backend first)
+## 10. Build sequence (backend first)
 
 | Phase | What ships | Done when |
 |---|---|---|
 | **0 — Foundations** | Monorepo layout (`services/*`, `shared/`), Go workspace, CI, docker-compose dev stack, gateway skeleton (routing, JWT verify, rate limit, request-id), shared errors/logging/validation, OpenAPI template | `GET /health` on gateway + one passthrough route; CI green |
 | **1 — Identity** | Full auth workflow (§4.2), grants model, `GET /me`; migrator skeleton | Sign-up → verify → sign-in → refresh → sign-out works end-to-end against the service; tests cover password/refresh/revoke paths |
-| **2 — Catalogue (read)** | Public programme/course/lesson/preview/search reads; content import from Markdown | Homepage + programme page can render from the API alone (no Prisma in the frontend) |
+| **2 — Catalogue (read)** | Public programme/course/lesson/preview/search reads; marketing pages (`/programmes`, `/curriculum`, `/why-ruqqi`, `/faq`, `/about`, `/contact`) served from catalogue + content APIs | Homepage + programme page + the new marketing pages can render from the API alone (no Prisma in the frontend) |
 | **3 — Learning** | Enrolments (from order events), progress, milestones, scores, dashboard, calendar | A test user can enrol (manually seeded order) and complete sessions with scores computed identically to today (probe: 80/70/90/60 → 76, pass) |
 | **4 — Commerce** | Pricing, discount validation, free checkout, idempotent completion, order → enrolment event | Free checkout grants the programme end-to-end through the event chain |
 | **5 — Content + Platform** | Blog, pathways, waitlist, settings, activity log, email dispatch, Meta CAPI events | Blog + waitlist + admin overview live; events flow service → platform → email/webhook |
@@ -195,14 +220,14 @@ Carried over from the current system, made explicit and central:
 
 **Ordering rule:** identity first because everything else hangs off tokens; catalogue-read second because it unblocks the frontend early; commerce before content because enrolment is the product's spine.
 
-## 10. Risks (stated plainly)
+## 11. Risks (stated plainly)
 
 - **Microservices cost is real.** Six services + gateway is six deploys, six logs, six failure modes — for a pre-traction product. Mitigation: few services, one repo, one deploy pipeline, one Postgres cluster; the boundaries are the point (identity and commerce must be independently trustworthy), the count is kept low on purpose.
 - **Distributed consistency.** An order completing and an enrolment appearing are two writes in two services. Mitigation: outbox + idempotent consumers; the UI treats "order complete, enrolment provisioning" as a visible state, never as an error.
 - **Auth complexity is the blast radius.** A bug in identity locks everyone out. Mitigation: identity ships first, is tested hardest, and the old Auth.js path remains as the rollback until Phase 6.
 - **Ops load on one engineer.** Mitigation: Coolify manages the containers; health checks + auto-restart; staging mirrors prod so surprises happen there first.
 
-## 11. Open decisions (need the owner, not the plan)
+## 12. Open decisions (need the owner, not the plan)
 
 1. **Events transport:** outbox + HTTPS to the platform service first (recommended), or NATS from day one? (Recommendation: HTTPS — one less moving part until event volume proves otherwise.)
 2. **File storage for uploads** (avatars, future lesson files): S3-compatible bucket (e.g. Cloudflare R2) vs local volume on the VPS? (Recommendation: R2 — the VPS disk is not a backup strategy.)
@@ -210,7 +235,7 @@ Carried over from the current system, made explicit and central:
 4. **Google OAuth client:** reuse the existing OAuth client (needs the redirect URIs updated to the gateway) — confirm access.
 5. **Rate-limit store:** in-memory per gateway instance to start (single gateway replica) vs Redis now? (Recommendation: in-memory; Redis only when a second gateway replica is needed.)
 
-## 12. What this plan deliberately does NOT include
+## 13. What this plan deliberately does NOT include
 
 - No redesign (design system + freeCodeCamp model carry over — see `REBUILD-FRONTEND-PLAN.md`).
 - No new features (no community, no certificates, no interactive quizzes — those are the post-launch iteration, unchanged).
