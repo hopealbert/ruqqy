@@ -38,11 +38,12 @@ type GoogleClient interface {
 // Server holds the identity service's dependencies. Handlers are methods
 // on *Server (handlers_auth.go, handlers_me.go, handlers_admin.go).
 type Server struct {
-	Store  Store
-	Mailer Mailer
-	Google GoogleClient // nil when Google sign-in is disabled
-	Cfg    Config
-	Log    *slog.Logger
+	Store    Store
+	Mailer   Mailer
+	Google   GoogleClient     // nil when Google sign-in is disabled
+	Learning EnrolmentsClient // nil when learning is not configured (tests); loadEnrolled degrades to []
+	Cfg      Config
+	Log      *slog.Logger
 }
 
 // Handler returns the service's HTTP handler: liveness/readiness plus
@@ -104,7 +105,8 @@ func claimsFromContext(ctx context.Context) (*claims, bool) {
 
 // claims is the authenticated principal for one request.
 type claims struct {
-	UserID string
-	Role   string
-	Staff  bool
+	UserID   string
+	Role     string
+	Staff    bool
+	Enrolled []string // programme slugs from the access JWT enrolled[] claim
 }

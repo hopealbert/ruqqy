@@ -13,6 +13,11 @@ type Config struct {
 	DatabaseURL  string
 	JWTSecret    string
 	CatalogueURL string
+	// InternalServiceToken is the shared bearer <redacted> other services
+	// must present on /internal/* routes (INTERNAL_SERVICE_TOKEN).
+	// No default: when unset, no internal call is accepted (every
+	// /internal/* request answers 401).
+	InternalServiceToken string
 }
 
 // LoadConfig reads the environment. A missing JWT_SECRET falls back to a
@@ -26,9 +31,10 @@ func LoadConfig(log *slog.Logger) Config {
 		log.Warn("JWT_SECRET is not set: using dev-only signing secret; do not run this way in production")
 	}
 	return Config{
-		Port:         config.Get("PORT", "8083"),
-		DatabaseURL:  config.Get("DATABASE_URL", ""),
-		JWTSecret:    secret,
-		CatalogueURL: config.Get("CATALOGUE_URL", "http://localhost:8082"),
+		Port:                 config.Get("PORT", "8083"),
+		DatabaseURL:          config.Get("DATABASE_URL", ""),
+		JWTSecret:            secret,
+		CatalogueURL:         config.Get("CATALOGUE_URL", "http://localhost:8082"),
+		InternalServiceToken: config.Get("INTERNAL_SERVICE_TOKEN", ""),
 	}
 }

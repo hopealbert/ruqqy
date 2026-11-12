@@ -22,6 +22,10 @@ func main() {
 	log := logging.New("learning")
 	cfg := LoadConfig(log)
 
+	if cfg.InternalServiceToken == "" {
+		log.Warn("INTERNAL_SERVICE_TOKEN is not set: /internal/* routes will reject every call with 401")
+	}
+
 	if cfg.DatabaseURL == "" {
 		log.Error("DATABASE_URL is not set; learning cannot run without a database")
 		os.Exit(1)

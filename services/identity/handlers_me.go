@@ -8,9 +8,11 @@ import (
 	"github.com/hopealbert/ruqqiacademy/shared/apierr"
 )
 
-// meResponse is the shape of GET /api/v1/identity/me. Enrolments are
-// owned by the learning service (Phase 3), so the list is empty until
-// then — always an array, never null.
+// meResponse is the shape of GET /api/v1/identity/me.
+// EnrolledProgrammeSlugs comes from the access JWT enrolled[] claim
+// (loaded from learning at signin/refresh — see learning.go), so /me
+// reflects the token's claim, not a second lookup. Always an array,
+// never null.
 type meResponse struct {
 	ID                     string   `json:"id"`
 	Email                  string   `json:"email"`
@@ -40,6 +42,10 @@ func (s *Server) GetMe(w http.ResponseWriter, r *http.Request) {
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
 		return
 	}
+	enrolled := claims.Enrolled
+	if enrolled == nil {
+		enrolled = []string{}
+	}
 	apierr.WriteData(w, http.StatusOK, meResponse{
 		ID:                     user.ID,
 		Email:                  user.Email,
@@ -47,7 +53,7 @@ func (s *Server) GetMe(w http.ResponseWriter, r *http.Request) {
 		Name:                   user.Name,
 		Role:                   user.Role,
 		Access:                 user.Access,
-		EnrolledProgrammeSlugs: []string{},
+		EnrolledProgrammeSlugs: enrolled,
 		Staff:                  staff,
 	})
 }

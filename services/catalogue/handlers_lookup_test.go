@@ -131,6 +131,49 @@ func TestGetCourseByID(t *testing.T) {
 	mustCatalogueStatus(t, rec, 404)
 }
 
+// TestGetProgrammeByID covers GET /api/v1/catalogue/programmes/by-id/{id}:
+// 401 without a token, 200 with the programme for a known id (including
+// an unpublished programme — an enrolment in one is still an
+// enrolment), 404 for an unknown UUID and for a malformed id.
+func TestGetProgrammeByID(t *testing.T) {
+	srv, _ := newCatalogueTestServer()
+	userTok := mintToken(t, "USER", nil, nil)
+
+	// 401 without a token.
+	rec := doCatalogueReq(t, srv, "GET", "/api/v1/catalogue/programmes/by-id/"+progAID, nil, nil)
+	mustCatalogueStatus(t, rec, 401)
+
+	// 200 for a known programme.
+	rec = doCatalogueReq(t, srv, "GET", "/api/v1/catalogue/programmes/by-id/"+progAID, nil, bearer(userTok))
+	env := mustCatalogueStatus(t, rec, 200)
+	var prog Programme
+	if err := json.Unmarshal(env.Data, &prog); err != nil {
+		t.Fatalf("decode Programme: %v", err)
+	}
+	if prog.ID != progAID || prog.Slug != "go-backend-development" || prog.Title != "Go Backend Development" {
+		t.Fatalf("unexpected Programme: %+v", prog)
+	}
+
+	// 200 for an unpublished programme too.
+	rec = doCatalogueReq(t, srv, "GET", "/api/v1/catalogue/programmes/by-id/"+progHiddenID, nil, bearer(userTok))
+	env = mustCatalogueStatus(t, rec, 200)
+	var hidden Programme
+	if err := json.Unmarshal(env.Data, &hidden); err != nil {
+		t.Fatalf("decode hidden Programme: %v", err)
+	}
+	if hidden.Slug != "hidden-programme" {
+		t.Fatalf("unexpected hidden Programme: %+v", hidden)
+	}
+
+	// 404 for an unknown (well-formed) UUID.
+	rec = doCatalogueReq(t, srv, "GET", "/api/v1/catalogue/programmes/by-id/99999999-9999-9999-9999-999999999999", nil, bearer(userTok))
+	mustCatalogueStatus(t, rec, 404)
+
+	// 404 for a malformed id.
+	rec = doCatalogueReq(t, srv, "GET", "/api/v1/catalogue/programmes/by-id/not-a-uuid", nil, bearer(userTok))
+	mustCatalogueStatus(t, rec, 404)
+}
+
 func keysOf(m map[string]any) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {

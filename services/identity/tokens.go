@@ -54,12 +54,13 @@ func NewTokenFamily() (string, error) {
 }
 
 // IssueAccessToken signs a 15-minute access JWT for the user. enrolled is
-// the user's enrolled programme slugs; identity owns no enrolments yet
-// (learning, Phase 3), so callers pass an empty slice until then. grants
-// is the user's staff grants from staff_permissions, loaded at issue
-// time so downstream services can re-check programme-scoped grants
-// (plan §6) without calling identity; nil/empty grants is fine for
-// non-staff users. Token lifetime and the refresh flow are unchanged.
+// the user's enrolled programme slugs, loaded from the learning service
+// by the caller (loadEnrolled in learning.go) — never fail token issue
+// when that lookup fails; pass [] instead. grants is the user's staff
+// grants from staff_permissions, loaded at issue time so downstream
+// services can re-check programme-scoped grants (plan §6) without
+// calling identity; nil/empty grants is fine for non-staff users.
+// Token lifetime and the refresh flow are unchanged.
 func IssueAccessToken(u *User, staff bool, enrolled []string, grants []auth.Grant, secret string) (string, error) {
 	if enrolled == nil {
 		enrolled = []string{}

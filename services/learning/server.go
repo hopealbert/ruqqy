@@ -32,6 +32,8 @@ type Server struct {
 //     handler enforces enrolment on top of auth.
 //   - withAdmin: POST /admin/enrolments — ADMIN only; the gateway
 //     also gates it.
+//   - withInternal: /internal/* — shared service bearer token, no
+//     user JWT; direct service-to-service only, never via the gateway.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
@@ -57,6 +59,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+base+"/scores", s.withAuth(s.ListScores))
 	mux.HandleFunc("GET "+base+"/calendar", s.withAuth(s.GetCalendar))
 	mux.HandleFunc("POST "+base+"/admin/enrolments", s.withAdmin(s.CreateEnrolment))
+
+	// Internal service-to-service enrolment endpoints (Phase 4).
+	// Shared-bearer auth (withInternal), NOT the user JWT, and NOT
+	// proxied by the gateway — direct calls from commerce/identity
+	// only. See handlers_internal.go.
+	mux.HandleFunc("GET "+base+"/internal/enrolments", s.withInternal(s.ListInternalEnrolments))
+	mux.HandleFunc("POST "+base+"/internal/enrolments", s.withInternal(s.CreateInternalEnrolment))
 
 	return mux
 }

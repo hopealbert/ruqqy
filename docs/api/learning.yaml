@@ -283,6 +283,92 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EnrolmentInput'
+  /api/v1/learning/internal/enrolments:
+    get:
+      operationId: listInternalEnrolments
+      summary: A user's enrolments with programme slugs (internal, service-to-service)
+      tags:
+      - enrolments
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InternalEnrolment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Phase 4: identity calls this when issuing access tokens, so enrolled[] carries the
+        user''s programme slugs. Auth is the shared internal bearer token (INTERNAL_SERVICE_TOKEN),
+        NOT a user JWT; the route is not proxied by the gateway. Slugs are resolved via the catalogue;
+        an enrolment whose programme cannot be resolved is omitted with a warning, never failing the
+        whole call.'
+      security:
+      - InternalBearer: []
+      parameters:
+      - name: user_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: createInternalEnrolment
+      summary: Enrol a user in a programme from an order (internal, idempotent)
+      tags:
+      - enrolments
+      responses:
+        '201':
+          description: Enrolment created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Enrolment'
+        '200':
+          description: Enrolment already existed (idempotent retry); the existing enrolment is returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Enrolment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Phase 4: commerce calls this when an order completes. IDEMPOTENT — a duplicate returns
+        the existing enrolment with 200 (same id, no second row), deliberately unlike the admin
+        endpoint''s 409, so commerce retries are safe. A fresh enrolment is 201. granted_by is null:
+        order enrolments are not admin grants. Same shared internal bearer auth as the GET.'
+      security:
+      - InternalBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentInput'
 components:
   securitySchemes:
     BearerAuth:
@@ -291,6 +377,11 @@ components:
       bearerFormat: JWT
       description: 'Access JWT (15 min) issued by the identity service. Browser flows carry it in an httpOnly
         cookie set by identity; API clients send it as `Authorization: Bearer <token>`.'
+    InternalBearer:
+      type: http
+      scheme: bearer
+      description: 'Shared service-to-service bearer token (INTERNAL_SERVICE_TOKEN env var, same value in
+        every service). Used only on /internal/* routes; never a user JWT.'
   schemas:
     Error:
       type: object
@@ -364,6 +455,18 @@ components:
           - 'null'
           format: uuid
           description: Order id when the enrolment comes from an order (Phase 4); omit for manual grants.
+    InternalEnrolment:
+      type: object
+      description: 'One entry of the internal enrolment listing: the programme id plus its slug.'
+      required:
+      - programme_id
+      - programme_slug
+      properties:
+        programme_id:
+          type: string
+          format: uuid
+        programme_slug:
+          type: string
     ResumeTarget:
       type: object
       description: 'The next incomplete lesson: the lesson to continue with, with the frontend route that

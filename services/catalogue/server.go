@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/hopealbert/ruqqiacademy/shared/apierr"
@@ -90,5 +91,17 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT "+base+"/documents/{id}", s.withAuth(s.UpdateDocument))
 	mux.HandleFunc("DELETE "+base+"/documents/{id}", s.withAuth(s.DeleteDocument))
 
-	return mux
+	// GET /api/v1/catalogue/programmes/by-id/{id} (GetProgrammeByID)
+	// is dispatched here, in front of the mux: registering it on the
+	// ServeMux panics, because it overlaps
+	// GET /programmes/{slug}/lessons (both match
+	// /programmes/by-id/lessons) and neither pattern is more
+	// specific. The handler parses the id from the URL path itself.
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, base+"/programmes/by-id/") {
+			s.withAuth(s.GetProgrammeByID)(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }

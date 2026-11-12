@@ -65,6 +65,14 @@ never run production that way.
   (Phase 5).
 - `progress_summary` on a course is always `null` until Phase 3
   (learning owns progress).
+- Service-to-service lookups (`GET /lessons/{id}`,
+  `GET /programmes/{slug}/lessons`, `GET /courses/by-id/{id}`,
+  `GET /programmes/by-id/{id}`) need a Bearer access JWT but enforce
+  no enrolment — the learning service enforces it itself. The
+  programme by-id lookup returns any published state. Routing note:
+  the by-id programme path is dispatched in front of the ServeMux in
+  `server.go` (it overlaps `GET /programmes/{slug}/lessons`); see
+  `handlers_lookup.go`.
 
 ## Events
 

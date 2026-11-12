@@ -108,6 +108,7 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 		{
 			authedCat.GET("/lessons/:id", proxyTo(u.catalogue))
 			authedCat.GET("/programmes/:slug/lessons", proxyTo(u.catalogue))
+			authedCat.GET("/programmes/by-id/:id", proxyTo(u.catalogue))
 			authedCat.GET("/courses/by-id/:id", proxyTo(u.catalogue))
 		}
 		admin := catalogue.Group("", requireAuth, staffRequiredMiddleware(), authed)
@@ -159,12 +160,21 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 			checkout.POST("/checkout/validate", proxyTo(u.commerce))
 			checkout.POST("/checkout/complete", proxyTo(u.commerce))
 		}
-		// Admin orders and discounts.
-		admin := commerce.Group("/admin", requireAuth, requireAdmin, authed)
+		// Admin orders and discounts. The gateway lets ADMIN-or-staff
+		// through (staffRequiredMiddleware); the commerce service
+		// enforces the exact grant (MANAGE_PRICING) — the same
+		// two-layer pattern as the catalogue and identity admin
+		// groups (plan §6). Switched from requireAdmin in Phase 4:
+		// the spec allows ADMIN role OR MANAGE_PRICING grant, and
+		// requireAdmin would have blocked non-ADMIN staff holding
+		// the grant.
+		admin := commerce.Group("/admin", requireAuth, staffRequiredMiddleware(), authed)
 		{
 			admin.GET("/orders", proxyTo(u.commerce))
 			admin.GET("/discounts", proxyTo(u.commerce))
 			admin.POST("/discounts", proxyTo(u.commerce))
+			admin.PUT("/discounts/:id", proxyTo(u.commerce))
+			admin.DELETE("/discounts/:id", proxyTo(u.commerce))
 		}
 	}
 

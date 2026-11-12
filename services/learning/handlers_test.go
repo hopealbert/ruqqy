@@ -208,7 +208,8 @@ func (f *fakeStore) Ping(ctx context.Context) error { return nil }
 type fakeCatalogue struct {
 	mu         sync.Mutex
 	programmes map[string]*ProgrammeRef // by slug
-	lessons    map[string][]*LessonRef  // by programme slug
+	byID       map[uuid.UUID]*ProgrammeRef
+	lessons    map[string][]*LessonRef // by programme slug
 	byLessonID map[uuid.UUID]*LessonRef
 	courses    map[uuid.UUID]*CourseRef
 }
@@ -216,6 +217,7 @@ type fakeCatalogue struct {
 func newFakeCatalogue() *fakeCatalogue {
 	return &fakeCatalogue{
 		programmes: make(map[string]*ProgrammeRef),
+		byID:       make(map[uuid.UUID]*ProgrammeRef),
 		lessons:    make(map[string][]*LessonRef),
 		byLessonID: make(map[uuid.UUID]*LessonRef),
 		courses:    make(map[uuid.UUID]*CourseRef),
@@ -226,6 +228,7 @@ func (c *fakeCatalogue) addProgramme(p *ProgrammeRef, lessons []*LessonRef) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.programmes[p.Slug] = p
+	c.byID[p.ID] = p
 	c.lessons[p.Slug] = lessons
 	for _, l := range lessons {
 		c.byLessonID[l.ID] = l
@@ -276,6 +279,18 @@ func (c *fakeCatalogue) GetCourse(ctx context.Context, courseID uuid.UUID, authH
 		return nil, &CatalogueError{Status: http.StatusNotFound, Message: "course not found"}
 	}
 	return course, nil
+}
+
+// GetProgrammeByID resolves one programme by id (added to
+// CatalogueClient for the Phase 4 internal enrolment listing).
+func (c *fakeCatalogue) GetProgrammeByID(ctx context.Context, programmeID uuid.UUID, authHeader string) (*ProgrammeRef, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	p, ok := c.byID[programmeID]
+	if !ok {
+		return nil, &CatalogueError{Status: http.StatusNotFound, Message: "programme not found"}
+	}
+	return p, nil
 }
 
 // --- HTTP test helpers ------------------------------------------------

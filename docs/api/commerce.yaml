@@ -3,8 +3,9 @@ openapi: 3.1.0
 info:
   title: Ruqqi Academy Commerce API
   version: 0.1.0
-  description: Phase 0 skeleton — endpoints per REBUILD-BACKEND-PLAN.md §4; implementations land in Phases
-    1–5.
+  description: Phase 4 implementation — endpoints per REBUILD-BACKEND-PLAN.md §4.5; idempotency transport
+    and discount update/deactivate routes resolved in Phase 4 (see the completeCheckout and admin/discounts
+    operations).
 servers:
 - url: http://localhost:8080/api/v1
   description: Gateway (local dev)
@@ -85,6 +86,18 @@ paths:
       tags:
       - checkout
       responses:
+        '200':
+          description: Idempotent replay — the original order for this idempotency key, with already_enrolled
+            true; the enrolment is retried, never duplicated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CheckoutCompleteResponse'
         '201':
           description: Order created. Emits order.completed; learning creates the enrolment and platform
             logs the Purchase event.
@@ -96,11 +109,18 @@ paths:
                 - data
                 properties:
                   data:
-                    $ref: '#/components/schemas/Order'
+                    $ref: '#/components/schemas/CheckoutCompleteResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '402':
+          description: The total is positive and online payment is not enabled yet (the processCharge seam).
+            No order is persisted. The error message is the seam message from the current app.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -109,10 +129,25 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+        '502':
+          description: The order was created but the enrolment could not be provisioned in the learning
+            service. error.details carries order_id; retry the completion with the same idempotency key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The already-enrolled check could not run (learning service unreachable). Checkout
+            fails closed rather than risking a duplicate enrolment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       description: 'Charge step is the isolated processCharge() seam (free today; Stripe wires in later
         — payment processing stays deferred until traction, per the owner''s decision). Idempotent: a
         retried completion with the same idempotency key returns the original order, never a second enrolment.
-        Commerce is per programme; one completed order opens the whole programme; modules are never gated
+        Idempotency-Key header is canonical; the body idempotency_key field is a fallback and the header
+        wins when both are present (resolved Phase 4). Commerce is per programme; one completed order opens the whole programme; modules are never gated
         individually. Requires a verified email (identity).'
       security: *id001
       requestBody:
@@ -218,9 +253,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Requires ADMIN role or MANAGE_PRICING grant. TODO (Phase 4): update/deactivate routes
-        for discount codes are not named in the plan; add PUT/DELETE /admin/discounts/{id} in Phase 4
-        if staff need them, or confirm codes are only deactivated via active=false on an update route.'
+      description: 'Requires ADMIN role or MANAGE_PRICING grant. Update and deactivate routes are PUT/DELETE
+        /admin/discounts/{id} (resolved Phase 4).'
       security: *id001
       requestBody:
         required: true
@@ -228,6 +262,87 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DiscountCreateRequest'
+  /api/v1/commerce/admin/discounts/{id}:
+    put:
+      operationId: updateDiscount
+      summary: Update a discount code (pricing staff)
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DiscountCode'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Requires ADMIN role or MANAGE_PRICING grant. Updates the supplied fields, including
+        active. A supplied code is uppercased and trimmed; a collision with another code is 409.'
+      security: *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscountUpdateRequest'
+    delete:
+      operationId: deleteDiscount
+      summary: Deactivate a discount code (pricing staff)
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success — the deactivated code. Never a hard delete.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DiscountCode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Requires ADMIN role or MANAGE_PRICING grant. Deactivates the code (active=false) and
+        returns it — never a hard delete, per the catalogue convention (delete = unpublish).'
+      security: *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
 components:
   securitySchemes:
     BearerAuth:
@@ -437,8 +552,44 @@ components:
           type: string
         idempotency_key:
           type: string
-          description: 'Safe-retry key. Also accepted as the Idempotency-Key header; TODO (Phase 4): confirm
-            which transport is canonical — the plan names the header.'
+          description: 'Safe-retry key. Also accepted as the Idempotency-Key header; the header is canonical
+            and wins when both are present (resolved Phase 4).'
+    CheckoutCompleteResponse:
+      allOf:
+      - $ref: '#/components/schemas/Order'
+      - type: object
+        required:
+        - already_enrolled
+        properties:
+          already_enrolled:
+            type: boolean
+            description: True when the caller was already enrolled, so no new order was created (the Order
+              is the existing completed order — or a zero Order when the enrolment came from elsewhere,
+              e.g. a manual grant, and no commerce order exists).
+    DiscountUpdateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        type:
+          type: string
+          enum:
+          - PERCENT
+          - FIXED
+        value:
+          type: number
+        programme_id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+        max_redemptions:
+          type: integer
+      description: All fields optional; omitted fields leave the stored value unchanged. programme_id cannot
+        be cleared with this route (null leaves it unchanged).
   parameters:
     CursorParam:
       name: cursor

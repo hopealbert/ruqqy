@@ -22,6 +22,10 @@ func main() {
 	log := logging.New("identity")
 	cfg := LoadConfig(log)
 
+	if cfg.InternalServiceToken == "" {
+		log.Warn("INTERNAL_SERVICE_TOKEN is not set: learning enrolment lookups are skipped and tokens are issued with enrolled=[]")
+	}
+
 	if cfg.DatabaseURL == "" {
 		log.Error("DATABASE_URL is not set; identity cannot run without a database")
 		os.Exit(1)
@@ -37,11 +41,12 @@ func main() {
 	defer pool.Close()
 
 	srv := &Server{
-		Store:  NewPGStore(pool),
-		Mailer: NewMailer(cfg, log),
-		Google: NewGoogleClient(cfg),
-		Cfg:    cfg,
-		Log:    log,
+		Store:    NewPGStore(pool),
+		Mailer:   NewMailer(cfg, log),
+		Google:   NewGoogleClient(cfg),
+		Learning: NewLearningClient(cfg.LearningURL, cfg.InternalServiceToken),
+		Cfg:      cfg,
+		Log:      log,
 	}
 
 	log.Info("listening", "addr", ":"+cfg.Port)

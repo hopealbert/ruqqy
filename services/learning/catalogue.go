@@ -89,6 +89,13 @@ type CatalogueClient interface {
 	// and slug to authorise a score write and to fill CourseSlug on
 	// read. It calls GET /api/v1/catalogue/courses/by-id/{id}.
 	GetCourse(ctx context.Context, courseID uuid.UUID, authHeader string) (*CourseRef, error)
+	// GetProgrammeByID resolves one programme by id. Added for the
+	// internal enrolment listing (Phase 4): learning stores
+	// programme_id only, and identity needs slugs. It calls GET
+	// /api/v1/catalogue/programmes/by-id/{id} and decodes the
+	// Programme's id/slug (the catalogue's Programme JSON carries
+	// no modules list; only ID and Slug are used by the caller).
+	GetProgrammeByID(ctx context.Context, programmeID uuid.UUID, authHeader string) (*ProgrammeRef, error)
 }
 
 // httpCatalogueClient is the HTTP implementation of CatalogueClient.
@@ -186,6 +193,17 @@ func (c *httpCatalogueClient) GetCourse(ctx context.Context, courseID uuid.UUID,
 	}
 	if env.Data == nil {
 		return nil, &CatalogueError{Status: http.StatusNotFound, Message: "course not found"}
+	}
+	return env.Data, nil
+}
+
+func (c *httpCatalogueClient) GetProgrammeByID(ctx context.Context, programmeID uuid.UUID, authHeader string) (*ProgrammeRef, error) {
+	var env dataEnvelope[*ProgrammeRef]
+	if err := c.get(ctx, "/api/v1/catalogue/programmes/by-id/"+programmeID.String(), authHeader, &env); err != nil {
+		return nil, err
+	}
+	if env.Data == nil {
+		return nil, &CatalogueError{Status: http.StatusNotFound, Message: "programme not found"}
 	}
 	return env.Data, nil
 }

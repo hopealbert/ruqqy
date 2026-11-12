@@ -28,6 +28,15 @@ type Config struct {
 	FrontendURL   string
 	CookieSecure  bool
 	PublicBaseURL string // base URL used in emailed links (verification, reset)
+
+	// Learning service, for the enrolled[] claim (Phase 4): at signin
+	// and refresh, identity asks learning for the user's enrolments.
+	// Any failure degrades to enrolled=[] (see learning.go).
+	LearningURL string
+	// Shared service-to-service bearer token presented to learning's
+	// /internal/* routes; must match learning's INTERNAL_SERVICE_TOKEN.
+	// When unset, the learning call is skipped (enrolled=[]).
+	InternalServiceToken string
 }
 
 // LoadConfig reads the environment. A missing JWT_SECRET falls back to a
@@ -40,19 +49,21 @@ func LoadConfig(log *slog.Logger) Config {
 	}
 	redirectURI := config.Get("GOOGLE_REDIRECT_URI", "http://localhost:8080/api/v1/identity/auth/google/callback")
 	return Config{
-		Port:               config.Get("PORT", "8081"),
-		DatabaseURL:        config.Get("DATABASE_URL", ""),
-		JWTSecret:          secret,
-		GoogleClientID:     config.Get("GOOGLE_CLIENT_ID", ""),
-		GoogleClientSecret: config.Get("GOOGLE_CLIENT_SECRET", ""),
-		GoogleRedirectURI:  redirectURI,
-		GoogleEnabled:      config.Get("GOOGLE_CLIENT_ID", "") != "" && config.Get("GOOGLE_CLIENT_SECRET", "") != "",
-		ResendAPIKey:       config.Get("RESEND_API_KEY", ""),
-		ResendAPIURL:       config.Get("RESEND_API_URL", "https://api.resend.com"),
-		EmailFrom:          config.Get("EMAIL_FROM", ""),
-		SupportEmail:       config.Get("SUPPORT_EMAIL", ""),
-		FrontendURL:        config.Get("FRONTEND_URL", "http://localhost:3000"),
-		CookieSecure:       config.Get("COOKIE_SECURE", "false") == "true",
-		PublicBaseURL:      config.Get("PUBLIC_BASE_URL", "http://localhost:8080"),
+		Port:                 config.Get("PORT", "8081"),
+		DatabaseURL:          config.Get("DATABASE_URL", ""),
+		JWTSecret:            secret,
+		GoogleClientID:       config.Get("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret:   config.Get("GOOGLE_CLIENT_SECRET", ""),
+		GoogleRedirectURI:    redirectURI,
+		GoogleEnabled:        config.Get("GOOGLE_CLIENT_ID", "") != "" && config.Get("GOOGLE_CLIENT_SECRET", "") != "",
+		ResendAPIKey:         config.Get("RESEND_API_KEY", ""),
+		ResendAPIURL:         config.Get("RESEND_API_URL", "https://api.resend.com"),
+		EmailFrom:            config.Get("EMAIL_FROM", ""),
+		SupportEmail:         config.Get("SUPPORT_EMAIL", ""),
+		FrontendURL:          config.Get("FRONTEND_URL", "http://localhost:3000"),
+		CookieSecure:         config.Get("COOKIE_SECURE", "false") == "true",
+		PublicBaseURL:        config.Get("PUBLIC_BASE_URL", "http://localhost:8080"),
+		LearningURL:          config.Get("LEARNING_URL", "http://localhost:8083"),
+		InternalServiceToken: config.Get("INTERNAL_SERVICE_TOKEN", ""),
 	}
 }

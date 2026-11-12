@@ -784,6 +784,43 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/catalogue/programmes/by-id/{id}:
+    get:
+      operationId: getProgrammeByID
+      summary: One programme by id (authenticated)
+      tags:
+      - programmes
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Programme'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Phase 4 (learning service internal enrolment listing): a programme by UUID, any
+        published state — an enrolment in an unpublished programme is still an enrolment. Authenticated
+        only. A malformed id is 404. Note: the service dispatches this path in front of its ServeMux
+        because `GET /programmes/by-id/{id}` overlaps `GET /programmes/{slug}/lessons`; the path and
+        behaviour are exactly as documented here.'
+      security: *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /api/v1/catalogue/courses/{slug}/documents:
     post:
       operationId: createCourseDocument

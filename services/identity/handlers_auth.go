@@ -78,6 +78,13 @@ type authTokens struct {
 // newSession mints an access token + a fresh refresh-token family for the
 // user, sets the token cookies and returns the body payload. On failure
 // it writes a 500 and returns false.
+//
+// The access token's enrolled[] claim is loaded from the learning
+// service (loadEnrolled): any learning failure degrades to [] and
+// never fails the session — the claim refreshes at the next refresh.
+// Signup does NOT use this path for a fresh user (it issues no tokens);
+// Google callback does, for an existing-or-just-created user, and a
+// just-created Google user has no enrolments, so the call returns [].
 func (s *Server) newSession(ctx context.Context, w http.ResponseWriter, r *http.Request, user *User) (*authTokens, bool) {
 	staff, err := s.Store.UserIsStaff(ctx, user.ID)
 	if err != nil {
@@ -91,7 +98,7 @@ func (s *Server) newSession(ctx context.Context, w http.ResponseWriter, r *http.
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
 		return nil, false
 	}
-	access, err := IssueAccessToken(user, staff, []string{}, grants, s.Cfg.JWTSecret)
+	access, err := IssueAccessToken(user, staff, s.loadEnrolled(ctx, user.ID), grants, s.Cfg.JWTSecret)
 	if err != nil {
 		s.Log.Error("access token issue failed", "error", err, "user", user.ID)
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
@@ -176,7 +183,9 @@ func (s *Server) markVerifiedViaToken(ctx context.Context, userID string) (*User
 }
 
 // Signup creates a user and emails a verification link. Duplicate
-// email/username surfaces as 409 CONFLICT.
+// email/username surfaces as 409 CONFLICT. Signup issues no tokens,
+// so it never calls the learning service: a brand-new user has no
+// enrolments, and enrolled[] is first loaded at signin.
 func (s *Server) Signup(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Email    string  `json:"email"`
@@ -342,7 +351,10 @@ func (s *Server) Refresh(w http.ResponseWriter, r *http.Request) {
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
 		return
 	}
-	access, err := IssueAccessToken(user, staff, []string{}, grants, s.Cfg.JWTSecret)
+	// The enrolled[] claim is reloaded from learning on every refresh,
+	// so a new enrolment (e.g. from a completed checkout) appears in
+	// the claim as soon as the frontend refreshes the token.
+	access, err := IssueAccessToken(user, staff, s.loadEnrolled(r.Context(), user.ID), grants, s.Cfg.JWTSecret)
 	if err != nil {
 		s.Log.Error("access token issue failed", "error", err, "user", user.ID)
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)

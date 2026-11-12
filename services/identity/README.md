@@ -45,7 +45,8 @@ sent (the token appears in the log — dev only, never in a response).
 ## Auth model
 
 - Access JWT: 15 min, HS256, claims `sub`, `role`, `staff`, `enrolled[]`
-  (empty until the learning service exists, Phase 3), `exp`.
+  (programme slugs loaded from the learning service at signin and
+  refresh — see below), `exp`.
 - Refresh tokens: rotating, 30 days, one row per token in `refresh_tokens`
   (only the SHA-256 hash is stored). Reuse of a revoked token revokes the
   whole token family. Sign-out revokes one token; `all_devices` revokes all.
@@ -55,6 +56,32 @@ sent (the token appears in the log — dev only, never in a response).
 - Domain events (`user.created`, `user.verified`, `password.reset`,
   `permissions.changed`) are written to the `outbox` table in the same
   transaction as the state change. No consumers yet (Phase 5).
+
+## Enrolled claim (learning dependency)
+
+Identity owns no enrolments. At signin, refresh and Google callback
+(all via `newSession`, plus the refresh handler's own issue), it calls
+learning `GET /api/v1/learning/internal/enrolments?user_id=<uuid>`
+(`learning.go`, direct call, not via the gateway) with the shared
+internal bearer token and puts the returned programme slugs in the
+access JWT's `enrolled[]` claim. `GET /me` returns the claim from the
+token, so it needs no second lookup.
+
+Failure mode: the learning call times out after 2s, and ANY failure
+(unreachable, non-200, bad payload, `INTERNAL_SERVICE_TOKEN` unset)
+degrades to `enrolled=[]` with a warning log — it never fails signin
+or refresh. The claim refreshes at the next refresh, so a transient
+learning outage self-heals within one token lifetime. Signup never
+calls learning: a brand-new user has no enrolments.
+
+Frontend contract: after checkout completes, the frontend refreshes
+the access token so the new enrolment appears in `enrolled[]`
+immediately — the refresh path is what makes that true. Without a
+refresh, the claim stays stale until the token's 15-minute expiry.
+
+Env: `LEARNING_URL` (default `http://localhost:8083`),
+`INTERNAL_SERVICE_TOKEN` (same value as learning's; unset = skip the
+call, with a startup warning).
 
 ## Tests
 

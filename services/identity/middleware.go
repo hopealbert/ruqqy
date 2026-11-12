@@ -29,9 +29,10 @@ func (s *Server) withAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		ctx := context.WithValue(r.Context(), authContextKey{}, &claims{
-			UserID: verified.Sub,
-			Role:   verified.Role,
-			Staff:  verified.Staff,
+			UserID:   verified.Sub,
+			Role:     verified.Role,
+			Staff:    verified.Staff,
+			Enrolled: verified.Enrolled,
 		})
 		next(w, r.WithContext(ctx))
 	}

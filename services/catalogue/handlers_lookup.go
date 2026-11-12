@@ -23,6 +23,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -73,6 +74,44 @@ func (s *Server) ListProgrammeLessons(w http.ResponseWriter, r *http.Request) {
 		refs = []*LessonRef{}
 	}
 	apierr.WriteData(w, http.StatusOK, refs)
+}
+
+// GetProgrammeByID handles GET /api/v1/catalogue/programmes/by-id/{id}.
+// Added for the learning service's internal enrolment listing (Phase 4,
+// Worker B): identity asks learning for a user's enrolments, and learning
+// stores programme_id only, so it resolves each id to a slug here.
+// Returns the full Programme (any published state — an enrolment in an
+// unpublished programme is still an enrolment). Authenticated-only; a
+// malformed id is 404.
+//
+// Routing note: this path is NOT registered on the ServeMux in
+// server.go — `GET /programmes/by-id/{id}` overlaps
+// `GET /programmes/{slug}/lessons` (both match
+// `/programmes/by-id/lessons`) and neither pattern is more specific,
+// so the ServeMux panics at registration. Handler() dispatches it in
+// front of the mux instead; the id is parsed from the URL path here,
+// not from PathValue.
+func (s *Server) GetProgrammeByID(w http.ResponseWriter, r *http.Request) {
+	claims, ok := s.currentClaims(r)
+	if !ok || claims == nil {
+		apierr.WriteError(w, apierr.CodeUnauthenticated, "authentication required", http.StatusUnauthorized, nil)
+		return
+	}
+	id := strings.TrimPrefix(r.URL.Path, "/api/v1/catalogue/programmes/by-id/")
+	if id == "" || strings.Contains(id, "/") {
+		apierr.WriteError(w, apierr.CodeNotFound, "not found", http.StatusNotFound, nil)
+		return
+	}
+	if _, err := uuid.Parse(id); err != nil {
+		apierr.WriteError(w, apierr.CodeNotFound, "not found", http.StatusNotFound, nil)
+		return
+	}
+	prog, err := s.Store.GetProgrammeByID(r.Context(), id)
+	if err != nil {
+		s.writeStoreError(w, err)
+		return
+	}
+	apierr.WriteData(w, http.StatusOK, prog)
 }
 
 // GetCourseByID handles GET /api/v1/catalogue/courses/by-id/{id}.

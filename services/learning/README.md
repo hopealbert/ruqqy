@@ -39,7 +39,10 @@ See `.env.example`. The only required variable is `DATABASE_URL`.
 `JWT_SECRET` falls back to a dev-only value with a warning when unset —
 never run production that way. `CATALOGUE_URL` defaults to
 `http://localhost:8082` (the catalogue service direct, not the gateway —
-see `catalogue.go`).
+see `catalogue.go`). `INTERNAL_SERVICE_TOKEN` is the shared
+service-to-service bearer <redacted> for `/internal/*`; it has no default and
+must match the value in commerce and identity — when unset, every
+internal call answers 401.
 
 ## Auth model
 
@@ -51,6 +54,19 @@ see `catalogue.go`).
 - Enrolment is checked by the handlers on top of auth: a caller who is
   not enrolled in the programme (and has no admin/owner override) gets
   403 on programme-scoped reads.
+- Internal enrolment endpoints (`GET`/`POST
+  /api/v1/learning/internal/enrolments`, `handlers_internal.go`) are for
+  service-to-service use only: commerce calls POST when an order
+  completes, identity calls GET when issuing access tokens. They take a
+  shared bearer <redacted> (`INTERNAL_SERVICE_TOKEN`, no default) instead of
+  a user JWT, are registered outside the JWT-authenticated group, and
+  are NOT proxied by the gateway. POST is idempotent — a duplicate
+  returns the existing enrolment with 200 (same id, no second row) —
+  which deliberately differs from the admin endpoint's 409, so commerce
+  retries are safe. A fresh internal enrolment is 201, like the admin
+  endpoint. GET resolves programme slugs via the catalogue
+  (`GET /programmes/by-id/{id}`); a programme whose lookup fails is
+  omitted with a warning, never failing the whole call.
 
 ## Scoring
 
@@ -66,7 +82,11 @@ lessons, programmes and programme lesson lists over HTTP via
 `CatalogueClient` (`catalogue.go`), forwarding the caller's
 `Authorization` header. `GetCourse` (course by UUID, via the
 catalogue's `GET /courses/by-id/{id}`) exists for the scores
-handlers, which need a course's programme id and slug. Catalogue
+handlers, which need a course's programme id and slug. `GetProgrammeByID`
+(programme by UUID, via `GET /programmes/by-id/{id}`) exists for the
+internal enrolment listing, which resolves programme slugs from the
+ids it stores; the internal handlers mint a short-lived service JWT
+for that call (see `handlers_internal.go`). Catalogue
 failures surface as a typed `*CatalogueError` carrying the HTTP
 status, so handlers map catalogue-404 → 404 and
 catalogue-unreachable → 503.
