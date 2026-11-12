@@ -49,6 +49,8 @@ The frontend is the academy's face and nothing else: pages, design, and user int
 | `/programme/[slug]/preview/[n]` | Public previews 1–2 | catalogue |
 | `/pathways/[slug]` | Interest pages | content, waitlist |
 | `/blog`, `/blog/[slug]` | Blog index + articles | content |
+| `/board` | General information board (academy-wide announcements, public) | content |
+| `/programme/[slug]/board` | Programme information board (that programme's announcements; enrolled learners or staff) | content, learning (enrolment check via token claim) |
 | `/search` | Title search | catalogue search |
 | `/dashboard` | Continue learning, per-module progress | learning |
 | `/courses/[slug]`, `/courses/[slug]/sessions/[n]` | Module overview, lesson pages (mark complete, next session) | catalogue + learning |

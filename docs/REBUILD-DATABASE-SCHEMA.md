@@ -353,6 +353,19 @@ CREATE TABLE waitlist_signups (
 );
 CREATE INDEX waitlist_programme_idx ON waitlist_signups (programme, created_at);
 
+CREATE TABLE announcements (  -- information boards: programme_id NULL = general board
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  programme_id UUID,                             -- catalogue.programmes.id (NO FK)
+  title        TEXT NOT NULL,
+  body         TEXT NOT NULL,
+  published    BOOLEAN NOT NULL DEFAULT TRUE,
+  published_at TIMESTAMPTZ,
+  ordering     INT NOT NULL DEFAULT 0,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX announcements_board_idx ON announcements (programme_id, published_at DESC);
+
 CREATE TABLE site_pages (  -- marketing-page copy: faq, why-ruqqi, about, contact
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   slug       TEXT NOT NULL UNIQUE,               -- 'faq' | 'why-ruqqi' | 'about' | 'contact'

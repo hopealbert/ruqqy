@@ -122,13 +122,17 @@ Six services + gateway. Each entry: what it owns (tables), its API, the events i
 - **Rule carried over:** commerce is per programme; one completed order opens the whole programme; modules are never gated individually; `User.access` (owner override) lives in identity.
 
 ### 4.6 Content service — `content`
-- **Owns:** `blog_posts`, `waitlist_signups`, `site_pages` (marketing-page copy: FAQ, Why Ruqqi, About, Contact). Pathway pages live in the catalogue service (`pathways` table), not here.
+- **Owns:** `blog_posts`, `waitlist_signups`, `site_pages` (marketing-page copy: FAQ, Why Ruqqi, About, Contact), `announcements` (information boards — see below). Pathway pages live in the catalogue service (`pathways` table), not here.
+- **Information boards (owner requirement, 2026-11-12):** two boards — a **general board** (academy-wide announcements, public) and a **programme board per programme** (announcements for that programme's learners only; enrolment or staff required to read). One `announcements` table, `programme_id` NULL = general board, set = that programme's board. Admin writes: programme boards via MANAGE_COURSES scoped to the programme; the general board via ADMIN or MANAGE_SETTINGS. Boards are announcement lists (title + body + published date), not discussion threads — no replies, no comments.
 - **Migrates from:** Markdown blog files (become rows; files stay the authoring format — publish = import), pathway definitions, `ActivityEvent` rows of type `waitlist_signup` (history stays in platform; new signups write here **and** emit an event).
 - **Blog as a system (first-class, not a bolt-on):** `blog_posts` carries `slug, title, excerpt, body, category, author, status (draft/published), published_at, read_minutes, seo_title, seo_description, cover_image`. Authoring flow: write in Markdown → import as **draft** → review → **publish** (publish sets `published_at` and emits `blog.published`). Drafts are never served publicly. The service also serves `GET /blog/feed` (RSS) and feeds the sitemap.
 - **API (`/api/v1/content`):**
   - `GET /blog`, `GET /blog/:slug` — public, published posts only (title, excerpt, body, category, read minutes).
   - `GET /pathways/:slug` — pathway page data + interest form target.
   - `GET /pages/:slug` — marketing-page copy for `faq`, `why-ruqqi`, `about`, `contact` (title + structured blocks) — the dedicated pages in the frontend plan read from here, not from hardcoded page text.
+  - `GET /boards` — the general board (public, published announcements, newest first).
+  - `GET /boards/:programmeSlug` — that programme's board (enrolled learners or staff; others 403).
+  - Admin: `POST /announcements`, `PUT /announcements/:id`, `DELETE /announcements/:id` (delete = unpublish, per the catalogue convention).
   - `POST /waitlist` — `{email, programme}` → validated, stored, confirmation.
   - Admin: `POST/PUT /blog` (create/edit/publish), `GET /waitlist` (export), `PUT /pages/:slug`.
 - **Emits:** `waitlist.signed_up`, `blog.published`.
@@ -215,7 +219,7 @@ Tracking is a system, not a snippet pasted into the layout. The frontend owns th
 | **2 — Catalogue (read)** | Public programme/course/lesson/preview/search reads; marketing pages (`/programmes`, `/curriculum`, `/why-ruqqi`, `/faq`, `/about`, `/contact`) served from catalogue + content APIs | Homepage + programme page + the new marketing pages can render from the API alone (no Prisma in the frontend) |
 | **3 — Learning** | Enrolments (from order events), progress, milestones, scores, dashboard, calendar | A test user can enrol (manually seeded order) and complete sessions with scores computed identically to today (probe: 80/70/90/60 → 76, pass) |
 | **4 — Commerce** | Pricing, discount validation, free checkout, idempotent completion, order → enrolment event | Free checkout grants the programme end-to-end through the event chain |
-| **5 — Content + Platform** | Blog, pathways, waitlist, settings, activity log, email dispatch, Meta CAPI events | Blog + waitlist + admin overview live; events flow service → platform → email/webhook |
+| **5 — Content + Platform** | Blog, pathways, waitlist, information boards (general + per-programme), settings, activity log, email dispatch, Meta CAPI events | Blog + waitlist + boards + admin overview live; events flow service → platform → email/webhook |
 | **6 — Cutover** | Frontend switches route by route (strangler); data migration runs on a Neon branch and is verified; staging runs the full system; prod cutover with rollback = point the frontend back at the old API routes | Every page's data comes from Go; old Next.js API routes deleted; a full end-to-end pass (signup → enrol → learn → score → admin) succeeds on prod |
 
 **Ordering rule:** identity first because everything else hangs off tokens; catalogue-read second because it unblocks the frontend early; commerce before content because enrolment is the product's spine.
