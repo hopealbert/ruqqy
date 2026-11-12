@@ -319,7 +319,7 @@ CREATE TABLE pricing_settings (  -- one row per key; the global currency lives h
 
 ## 5. Content service — database `ruqqi_content`
 
-Owns blog posts, waitlist signups and marketing-page copy. Blog moves from Markdown files to rows (files remain the authoring format); waitlist moves from `ActivityEvent` rows.
+Owns blog posts, waitlist signups, marketing-page copy and information-board announcements. Blog moves from Markdown files to rows (files remain the authoring format); waitlist moves from `ActivityEvent` rows.
 
 ```sql
 CREATE TYPE post_status AS ENUM ('draft', 'published');
