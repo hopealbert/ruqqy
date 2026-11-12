@@ -26,6 +26,50 @@ func TestSignAndVerifyRoundTrip(t *testing.T) {
 	}
 }
 
+func TestSignAndVerifyRoundTripWithGrants(t *testing.T) {
+	prog := "programme-uuid-1"
+	claims := Claims{
+		Sub:      "staff-1",
+		Role:     "USER",
+		Staff:    true,
+		Enrolled: []string{},
+		Grants: []Grant{
+			{Permission: "MANAGE_COURSES", ProgrammeID: &prog},
+			{Permission: "MANAGE_USERS", ProgrammeID: nil},
+		},
+		Exp: time.Now().Add(15 * time.Minute).Unix(),
+	}
+	token, err := SignHS256(claims, "test-secret")
+	if err != nil {
+		t.Fatalf("SignHS256: %v", err)
+	}
+	got, err := VerifyHS256(token, "test-secret")
+	if err != nil {
+		t.Fatalf("VerifyHS256: %v", err)
+	}
+	if len(got.Grants) != 2 {
+		t.Fatalf("grants mismatch: %+v", got.Grants)
+	}
+	if got.Grants[0].Permission != "MANAGE_COURSES" || got.Grants[0].ProgrammeID == nil || *got.Grants[0].ProgrammeID != prog {
+		t.Fatalf("scoped grant mismatch: %+v", got.Grants[0])
+	}
+	if got.Grants[1].Permission != "MANAGE_USERS" || got.Grants[1].ProgrammeID != nil {
+		t.Fatalf("all-programmes grant mismatch: %+v", got.Grants[1])
+	}
+	// A token issued without grants verifies with a nil/empty grant list.
+	plain, err := SignHS256(Claims{Sub: "u", Exp: time.Now().Add(time.Minute).Unix()}, "test-secret")
+	if err != nil {
+		t.Fatalf("SignHS256: %v", err)
+	}
+	gotPlain, err := VerifyHS256(plain, "test-secret")
+	if err != nil {
+		t.Fatalf("VerifyHS256: %v", err)
+	}
+	if len(gotPlain.Grants) != 0 {
+		t.Fatalf("expected no grants, got %+v", gotPlain.Grants)
+	}
+}
+
 func TestVerifyRejectsWrongSecret(t *testing.T) {
 	token, err := SignHS256(Claims{Sub: "u", Exp: time.Now().Add(time.Minute).Unix()}, "secret-a")
 	if err != nil {

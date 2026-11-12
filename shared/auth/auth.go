@@ -1,7 +1,8 @@
 // Package auth provides JWT helpers shared by the gateway and services.
 // Tokens are HS256 access tokens carrying sub, role, staff, enrolled[]
-// (programme slugs) and exp (see REBUILD-BACKEND-PLAN.md §4.2).
-// Verification uses the standard library only.
+// (programme slugs), grants[] (per-programme staff grants) and exp
+// (see REBUILD-BACKEND-PLAN.md §4.2, §6). Verification uses the
+// standard library only.
 package auth
 
 import (
@@ -15,12 +16,23 @@ import (
 	"time"
 )
 
+// Grant is one staff permission as carried in an access JWT. ProgrammeID
+// is nil for an all-programmes grant (only MANAGE_COURSES may be scoped
+// this way in practice); a non-nil value scopes the permission to that
+// one programme (its UUID). Services re-check grants against the
+// resource being accessed — the claim is the transport, not the policy.
+type Grant struct {
+	Permission  string  `json:"permission"`
+	ProgrammeID *string `json:"programme_id"`
+}
+
 // Claims is the payload of a Ruqqi access JWT.
 type Claims struct {
 	Sub      string   `json:"sub"`
 	Role     string   `json:"role"`
 	Staff    bool     `json:"staff"`
 	Enrolled []string `json:"enrolled"`
+	Grants   []Grant  `json:"grants,omitempty"`
 	Exp      int64    `json:"exp"`
 }
 

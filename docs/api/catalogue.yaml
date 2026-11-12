@@ -102,16 +102,17 @@ paths:
                 - data
                 properties:
                   data:
-                    $ref: '#/components/schemas/Programme'
+                    $ref: '#/components/schemas/ProgrammeDetail'
         '404':
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Public sales-page data. TODO (Phase 2): the module list and capstone summary are part
-        of this response but their exact nested shape is not specified in the plan; refine against the
-        programme-page contract.'
+      description: 'Public sales-page data. Phase 2 decision: the response is a ProgrammeDetail — the
+        programme fields plus modules[] (each course with its lesson_count, ordered by ordering) and capstone
+        (the last module by ordering, with its title/description and lesson count; null when the programme
+        has no modules). Milestone data is Phase 3.'
       parameters:
       - &id002
         name: slug
@@ -160,14 +161,13 @@ paths:
               $ref: '#/components/schemas/ProgrammeInput'
     delete:
       operationId: deleteProgramme
-      summary: Delete a programme (staff)
+      summary: Unpublish a programme (staff)
       tags:
       - programmes
       responses:
         '200':
-          description: 'Deleted programme. TODO (Phase 2): confirm delete semantics — the schema doc says
-            catalogue rows are unpublished, never deleted, so this may become an unpublish instead of
-            a hard delete.'
+          description: 'Unpublished programme (published=false), returned with HTTP 200. Catalogue rows
+            are never hard-deleted (schema doc §0: unpublished, never deleted).'
           content:
             application/json:
               schema:
@@ -364,7 +364,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: Enrolled users get a progress summary inline (progress_summary).
+      description: Enrolled users get a progress summary inline (progress_summary) from Phase 3; in Phase
+        2 progress_summary is always null.
       security: *id001
       parameters:
       - *id002
@@ -409,13 +410,13 @@ paths:
               $ref: '#/components/schemas/CourseInput'
     delete:
       operationId: deleteCourse
-      summary: Delete a module (staff)
+      summary: Unpublish a module (staff)
       tags:
       - courses
       responses:
         '200':
-          description: 'Deleted module. TODO (Phase 2): confirm delete semantics — see deleteProgramme
-            note.'
+          description: 'Unpublished module (published=false), returned with HTTP 200. Catalogue rows are
+            never hard-deleted (schema doc §0).'
           content:
             application/json:
               schema:
@@ -600,13 +601,13 @@ paths:
               $ref: '#/components/schemas/LessonInput'
     delete:
       operationId: deleteLesson
-      summary: Delete a lesson (staff)
+      summary: Unpublish a lesson (staff)
       tags:
       - lessons
       responses:
         '200':
-          description: 'Deleted lesson. TODO (Phase 2): confirm delete semantics — see deleteProgramme
-            note.'
+          description: 'Unpublished lesson (published=false), returned with HTTP 200. Catalogue rows are
+            never hard-deleted (schema doc §0).'
           content:
             application/json:
               schema:
@@ -750,8 +751,8 @@ paths:
           $ref: '#/components/responses/InternalError'
       description: 'Requires ADMIN role or MANAGE_COURSES grant scoped to the programme (programme_id
         = the programme, or null for all programmes). Service re-checks the grant against the resource;
-        the gateway also enforces its route policy. TODO (Phase 2): confirm whether programme documents
-        share this update route or have their own; the plan names only ''/documents''.'
+        the gateway also enforces its route policy. PUT /documents/{id} covers course documents only.
+        Programme documents have NO update route in Phase 2.'
       security: *id001
       parameters:
       - name: id
@@ -768,13 +769,13 @@ paths:
               $ref: '#/components/schemas/DocumentInput'
     delete:
       operationId: deleteDocument
-      summary: Delete a document (staff)
+      summary: Unpublish a document (staff)
       tags:
       - documents
       responses:
         '200':
-          description: 'Deleted document. TODO (Phase 2): confirm delete semantics — see deleteProgramme
-            note.'
+          description: 'Unpublished course document (published=false), returned with HTTP 200. Catalogue
+            rows are never hard-deleted (schema doc §0).'
           content:
             application/json:
               schema:
@@ -825,8 +826,9 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Public. TODO (Phase 2): confirm result grouping, ranking and whether article hits
-        are served from the content service.'
+      description: 'Public. Phase 2 decision: results are grouped by type and ordered by ordering/number
+        within each group (no relevance ranking); articles is always an empty array — blog-article hits
+        belong to the content service (Phase 5).'
       parameters:
       - name: q
         in: query
@@ -837,6 +839,68 @@ paths:
         description: Search string (title search).
       - *id004
       - *id005
+  /api/v1/catalogue/pathways:
+    get:
+      operationId: listPathways
+      summary: List pathways (public)
+      tags:
+      - pathways
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pathway'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Cursor for the next page; null when there is no further page.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Public. Pathways live in the catalogue service (plan §4.6); moved here from the content
+        API in Phase 2. Unpublished pathways are not listed.'
+      parameters:
+      - *id004
+      - *id005
+  /api/v1/catalogue/pathways/{slug}:
+    get:
+      operationId: getPathway
+      summary: Pathway page data (public)
+      tags:
+      - pathways
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Pathway'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Public. Pathway page data + interest form target. Moved here from the content API in
+        Phase 2 (plan §4.6).'
+      parameters:
+      - *id002
 components:
   securitySchemes:
     BearerAuth:
@@ -913,6 +977,71 @@ components:
           type: string
           format: date-time
         updated_at: *id006
+    CapstoneSummary:
+      type: object
+      description: 'Phase 2 decision: the programme page''s capstone summary is the last module by ordering,
+        with its title/description and lesson count. Milestone data is Phase 3 — there is no milestone count
+        in this shape yet.'
+      required:
+      - course_id
+      - code
+      - slug
+      - title
+      - description
+      properties:
+        course_id: *id003
+        code:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        lesson_count:
+          type: integer
+    ProgrammeDetail:
+      type: object
+      description: 'GET /programmes/{slug} response (Phase 2 decision): the programme fields, plus modules[]
+        (each course with its lesson_count, ordered by ordering) and capstone (the last module by ordering,
+        or null when the programme has no modules).'
+      required:
+      - id
+      - slug
+      - title
+      - description
+      - price
+      - published
+      - ordering
+      properties:
+        id: *id003
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          description: NUMERIC(10,2), major units. Currency is a global pricing setting (commerce).
+        published:
+          type: boolean
+        ordering:
+          type: integer
+        module_count:
+          type: integer
+          description: 'Computed: number of courses in the programme.'
+        session_count:
+          type: integer
+          description: 'Computed: number of lessons across its courses.'
+        modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Course'
+        capstone:
+          $ref: '#/components/schemas/CapstoneSummary'
+        created_at: *id006
+        updated_at: *id006
     ProgrammeInput:
       type: object
       required:
@@ -971,8 +1100,9 @@ components:
           type:
           - object
           - 'null'
-          description: 'TODO (Phase 2): exact shape of the inline progress summary for enrolled users
-            (completed/total sessions, percent). Present only for enrolled users; null otherwise.'
+          description: 'Phase 2 decision: always null until Phase 3 (learning owns progress). When populated
+            (Phase 3), the shape is {completed: int, total: int, percent: number} for enrolled users; null
+            otherwise.'
         created_at: *id006
         updated_at: *id006
     CourseInput:
@@ -1170,9 +1300,9 @@ components:
         updated_at: *id006
     SearchResults:
       type: object
-      description: 'TODO (Phase 2): exact grouping of search results is not specified in the plan beyond
-        ''title search across programmes, courses, lessons, pathways, articles''. Shape below is the skeleton;
-        refine when the frontend search page contract is fixed.'
+      description: 'Phase 2 decision: results are grouped by type (programmes, courses, lessons, pathways,
+        articles) and ordered by ordering/number within each group; there is no relevance ranking. Title
+        search (ILIKE) over published rows only; limit caps each group.'
       properties:
         query:
           type: string
@@ -1196,8 +1326,8 @@ components:
           type: array
           items:
             type: object
-          description: 'Blog-article hits. TODO (Phase 2): confirm whether catalogue search reads blog
-            rows directly or calls the content service; cross-service reads go over the API, never SQL.'
+          description: 'Blog-article hits. Always an empty array in Phase 2: articles belong to the content
+            service (Phase 5) and the catalogue never reads blog rows directly.'
     PublishToggleRequest:
       type: object
       required:

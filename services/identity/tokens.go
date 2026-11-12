@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -54,16 +55,43 @@ func NewTokenFamily() (string, error) {
 
 // IssueAccessToken signs a 15-minute access JWT for the user. enrolled is
 // the user's enrolled programme slugs; identity owns no enrolments yet
-// (learning, Phase 3), so callers pass an empty slice until then.
-func IssueAccessToken(u *User, staff bool, enrolled []string, secret string) (string, error) {
+// (learning, Phase 3), so callers pass an empty slice until then. grants
+// is the user's staff grants from staff_permissions, loaded at issue
+// time so downstream services can re-check programme-scoped grants
+// (plan §6) without calling identity; nil/empty grants is fine for
+// non-staff users. Token lifetime and the refresh flow are unchanged.
+func IssueAccessToken(u *User, staff bool, enrolled []string, grants []auth.Grant, secret string) (string, error) {
 	if enrolled == nil {
 		enrolled = []string{}
+	}
+	if grants == nil {
+		grants = []auth.Grant{}
 	}
 	return auth.SignHS256(auth.Claims{
 		Sub:      u.ID,
 		Role:     u.Role,
 		Staff:    staff,
 		Enrolled: enrolled,
+		Grants:   grants,
 		Exp:      time.Now().Add(AccessTokenTTL).Unix(),
 	}, secret)
+}
+
+// loadGrants loads the user's staff grants for inclusion in a fresh
+// access token. It maps Store staff_permissions rows to auth.Grant
+// values (programme_id nil = all programmes). A lookup failure is an
+// error — tokens must never silently drop grants.
+func (s *Server) loadGrants(ctx context.Context, userID string) ([]auth.Grant, error) {
+	perms, err := s.Store.GetPermissions(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	grants := make([]auth.Grant, 0, len(perms))
+	for _, p := range perms {
+		grants = append(grants, auth.Grant{
+			Permission:  p.Permission,
+			ProgrammeID: p.ProgrammeID,
+		})
+	}
+	return grants, nil
 }

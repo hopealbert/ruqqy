@@ -15,8 +15,9 @@ import (
 //     pricing, catalogue search.
 //   - Authenticated (JWT required, 300/min/user): /me, learning,
 //     checkout, platform event ingestion.
-//   - Admin (JWT + role ADMIN): /admin/* write and admin reads. Catalogue
-//     writes are admin even though catalogue reads are public.
+//   - Admin (JWT + role ADMIN): /admin/* write and admin reads, except
+//     catalogue writes, which are ADMIN-or-staff (the service re-checks
+//     the programme-scoped grant per resource — see plan §6).
 //   - Auth endpoints (identity /auth/*): 5/min/IP, burst 10.
 //
 // Every route proxies to its upstream service; an unreachable upstream
@@ -76,8 +77,10 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 	}
 
 	// -- Catalogue ------------------------------------------------------
-	// Reads are public; writes are admin (programme-scoped grants are
-	// re-checked by the service itself — see plan §6).
+	// Reads are public; writes are ADMIN-or-staff (staffRequiredMiddleware)
+	// because programme-scoped grants are re-checked by the service
+	// itself — see plan §6. The gateway only lets ADMIN-or-staff
+	// through; it cannot know which grant a staff user holds.
 	catalogue := v1.Group("/catalogue")
 	{
 		pub := catalogue.Group("", public)
@@ -89,8 +92,15 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 			pub.GET("/courses/:slug", proxyTo(u.catalogue))
 			pub.GET("/courses/:slug/lessons/:n", proxyTo(u.catalogue))
 			pub.GET("/search", proxyTo(u.catalogue))
+			// Pathways live in the catalogue service (pathways table),
+			// not content (plan §4.6) — moved here from the content
+			// group in Phase 2. docs/api/content.yaml still documents
+			// the old /content/pathways/:slug path; Phase 5 owns that
+			// spec and should remove it.
+			pub.GET("/pathways", proxyTo(u.catalogue))
+			pub.GET("/pathways/:slug", proxyTo(u.catalogue))
 		}
-		admin := catalogue.Group("", requireAuth, requireAdmin, authed)
+		admin := catalogue.Group("", requireAuth, staffRequiredMiddleware(), authed)
 		{
 			// Shapes match docs/api/catalogue.yaml exactly (coordinator fix:
 			// lesson/document writes nest under their course; publish
@@ -153,7 +163,6 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 			pub.GET("/blog", proxyTo(u.content))
 			pub.GET("/blog/feed", proxyTo(u.content))
 			pub.GET("/blog/:slug", proxyTo(u.content))
-			pub.GET("/pathways/:slug", proxyTo(u.content))
 			pub.GET("/pages/:slug", proxyTo(u.content))
 			pub.POST("/waitlist", proxyTo(u.content))
 		}

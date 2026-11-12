@@ -85,7 +85,13 @@ func (s *Server) newSession(ctx context.Context, w http.ResponseWriter, r *http.
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
 		return nil, false
 	}
-	access, err := IssueAccessToken(user, staff, []string{}, s.Cfg.JWTSecret)
+	grants, err := s.loadGrants(ctx, user.ID)
+	if err != nil {
+		s.Log.Error("grants lookup failed", "error", err, "user", user.ID)
+		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
+		return nil, false
+	}
+	access, err := IssueAccessToken(user, staff, []string{}, grants, s.Cfg.JWTSecret)
 	if err != nil {
 		s.Log.Error("access token issue failed", "error", err, "user", user.ID)
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
@@ -330,7 +336,13 @@ func (s *Server) Refresh(w http.ResponseWriter, r *http.Request) {
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
 		return
 	}
-	access, err := IssueAccessToken(user, staff, []string{}, s.Cfg.JWTSecret)
+	grants, err := s.loadGrants(r.Context(), user.ID)
+	if err != nil {
+		s.Log.Error("grants lookup failed", "error", err, "user", user.ID)
+		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
+		return
+	}
+	access, err := IssueAccessToken(user, staff, []string{}, grants, s.Cfg.JWTSecret)
 	if err != nil {
 		s.Log.Error("access token issue failed", "error", err, "user", user.ID)
 		apierr.WriteError(w, apierr.CodeInternal, "internal error", http.StatusInternalServerError, nil)
