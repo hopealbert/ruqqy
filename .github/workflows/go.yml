@@ -1,0 +1,65 @@
+# CI for the Go backend rebuild (Phase 0).
+# Runs on push/PR to main when Go sources, the workspace, API specs, or
+# this workflow change. The Next.js app has its own checks; this workflow
+# covers services/, shared/ and go.work only.
+name: Go
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - 'shared/**'
+      - 'go.work'
+      - 'docs/api/**'
+      - '.github/workflows/go.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - 'shared/**'
+      - 'go.work'
+      - 'docs/api/**'
+      - '.github/workflows/go.yml'
+
+jobs:
+  go:
+    name: vet, fmt and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.3'
+      - name: Vet
+        # Per-module: the repo root has no go.mod, so `go vet ./...` from
+        # the root fails ("directory prefix . does not contain modules
+        # listed in go.work"), and `go vet all` also vets dependency test
+        # files (known noise from gin's deps). Loop over the eight modules.
+        run: |
+          for m in shared services/gateway services/identity services/catalogue services/learning services/commerce services/content services/platform; do
+            (cd "$m" && go vet ./...)
+          done
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l services shared)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: Test
+        # go test exits 0 with "[no test files]" for a package with no
+        # tests yet, so this stays green until tests land.
+        run: |
+          for m in shared services/gateway services/identity services/catalogue services/learning services/commerce services/content services/platform; do
+            (cd "$m" && go test ./...)
+          done
+
+  docker:
+    name: docker build smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build gateway image
+        run: docker build -f services/Dockerfile --build-arg SERVICE=gateway -t ruqqi-gateway:ci .
