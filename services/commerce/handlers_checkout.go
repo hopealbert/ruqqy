@@ -105,9 +105,11 @@ func (s *Server) ValidateCheckout(w http.ResponseWriter, r *http.Request) {
 //     re-complete with the same idempotency key retries the
 //     enrolment (step 2).
 //
-// Success is 201 with the order (already_enrolled=false). Events
-// are structured log lines (order.created, order.completed) — the
-// service has no outbox table (see store.go).
+// Success is 201 with the order (already_enrolled=false). The
+// order.completed event is written to the outbox table by
+// Store.CreateOrder, in the same transaction as the order, and
+// relayed to the platform service (see store.go); the structured
+// log lines remain as well.
 func (s *Server) CompleteCheckout(w http.ResponseWriter, r *http.Request) {
 	userID, _, ok := s.currentUserID(w, r)
 	if !ok {

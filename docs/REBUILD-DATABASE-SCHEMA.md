@@ -100,8 +100,8 @@ CREATE TABLE staff_permissions (
 CREATE INDEX staff_permissions_user_idx ON staff_permissions (user_id);
 
 -- Outbox (added Phase 1): domain events written in the same transaction
--- as the state change. Mirrors the platform outbox (§6). No live
--- consumers yet (Phase 5).
+-- as the state change. Mirrors the platform outbox (§6). Relayed to
+-- the platform service by shared/relay (Phase 5).
 CREATE TABLE outbox (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   event_id     UUID NOT NULL UNIQUE,
@@ -205,6 +205,24 @@ CREATE TABLE pathways (  -- future certifications + job-search rows (were code-d
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX pathways_school_idx ON pathways (school, ordering);
+
+-- Outbox (added Phase 5, migration 000002): identical DDL to the
+-- platform outbox (§6); only the aggregate/type comments differ.
+-- programme.updated / lesson.published rows are written in the same
+-- transaction as the change and relayed to the platform service by
+-- shared/relay.
+CREATE TABLE outbox (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id     UUID NOT NULL UNIQUE,             -- dedup key for consumers
+  aggregate    TEXT NOT NULL,                    -- 'programme' | 'lesson'
+  aggregate_id UUID NOT NULL,
+  type         TEXT NOT NULL,                    -- 'programme.updated' |
+                                                 -- 'lesson.published'
+  payload      JSONB NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NULL;
 ```
 
 **Migrates from:** `Programme`/`Course`/`Lesson`/`CourseDocument` → same-named tables (ids remapped to UUIDs; `price` Decimal → `NUMERIC(10,2)`; lesson `videos` JSON → `JSONB`). Programme docs (currently Markdown files read by `catalogue.ts`) → `programme_documents`. Pathway definitions (currently `pathways.ts`) → `pathways` rows.
@@ -263,6 +281,26 @@ CREATE TABLE course_scores (
 );
 CREATE INDEX course_scores_user_idx ON course_scores (user_id);
 CREATE INDEX course_scores_course_idx ON course_scores (course_id);
+
+-- Outbox (added Phase 5, migration 000002): identical DDL to the
+-- platform outbox (§6); only the aggregate/type comments differ.
+-- lesson.completed / milestone.completed / course.passed rows are
+-- written in the same transaction as the change and relayed to the
+-- platform service by shared/relay.
+CREATE TABLE outbox (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id     UUID NOT NULL UNIQUE,             -- dedup key for consumers
+  aggregate    TEXT NOT NULL,                    -- 'lesson' | 'user' |
+                                                 -- 'course'
+  aggregate_id UUID NOT NULL,
+  type         TEXT NOT NULL,                    -- 'lesson.completed' |
+                                                 -- 'milestone.completed' |
+                                                 -- 'course.passed'
+  payload      JSONB NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NULL;
 ```
 
 **Migrates from:** `SessionProgress` → `session_progress`; `MilestoneProgress` → `milestone_progress`; `CourseScore` → `course_scores` (same component maths). `enrolments` is **built** by the migrator from completed `Order` rows (one per `userId + programmeId`) plus `User.access = true` rows (manual grants, `granted_by` NULL, `order_id` NULL). Cross-service ids are stored as UUIDs after the id-mapping step — the learning service never joins to them.
@@ -311,6 +349,22 @@ CREATE TABLE pricing_settings (  -- one row per key; the global currency lives h
   value       TEXT NOT NULL,                     -- 'USD'
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Outbox (added Phase 5, migration 000002): identical DDL to the
+-- platform outbox (§6); only the aggregate/type comments differ.
+-- order.completed rows are written in the same transaction as the
+-- order and relayed to the platform service by shared/relay.
+CREATE TABLE outbox (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id     UUID NOT NULL UNIQUE,             -- dedup key for consumers
+  aggregate    TEXT NOT NULL,                    -- 'order'
+  aggregate_id UUID NOT NULL,
+  type         TEXT NOT NULL,                    -- 'order.completed'
+  payload      JSONB NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NULL;
 ```
 
 **Migrates from:** `Order` → `orders` (Float money columns become `NUMERIC(10,2)`; `idempotency_key` starts NULL); `DiscountCode` → `discount_codes`; `Setting` rows with pricing keys → `pricing_settings`. Charge step stays the isolated `processCharge()` seam — no payment-provider tables until Stripe is wired (deferred until traction).
@@ -374,6 +428,25 @@ CREATE TABLE site_pages (  -- marketing-page copy: faq, why-ruqqi, about, contac
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Outbox (added Phase 5, migration 000002): identical DDL to the
+-- platform outbox (§6); only the aggregate/type comments differ.
+-- blog.published / waitlist.signed_up rows are written in the same
+-- transaction as the change. Relay wiring in the content service is
+-- still open (Worker A owns services/content/ — the relay goroutine
+-- has not been started there yet; see REBUILD-BACKEND-PLAN.md §5).
+CREATE TABLE outbox (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id     UUID NOT NULL UNIQUE,             -- dedup key for consumers
+  aggregate    TEXT NOT NULL,                    -- 'blog_post' | 'waitlist_signup'
+  aggregate_id UUID NOT NULL,
+  type         TEXT NOT NULL,                    -- 'blog.published' |
+                                                 -- 'waitlist.signed_up'
+  payload      JSONB NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NULL;
 ```
 
 **Migrates from:** the three Markdown posts in `content/blog/` → `blog_posts` rows (`status = 'published'`, `published_at` = file date); `ActivityEvent` rows of type `waitlist_signup` → `waitlist_signups` (deduped on email+programme); FAQ/Why/About copy (currently hardcoded in `page.tsx`) → `site_pages` rows.
@@ -394,6 +467,10 @@ CREATE TABLE settings (
 -- Append-only activity log (the feed Hermes reads for student relations).
 CREATE TABLE activity_events (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id   UUID UNIQUE,                        -- envelope event_id (added
+                                                 -- Phase 5, migration 000002):
+                                                 -- the POST /events dedupe key;
+                                                 -- NULL for pre-Phase-5 rows
   user_id    UUID,                               -- identity.users.id (NO FK)
   type       TEXT NOT NULL,                      -- 'waitlist_signup' | 'lesson.completed' | …
   metadata   JSONB,

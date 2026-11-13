@@ -23,13 +23,11 @@ var (
 )
 
 // Events: the plan (§4.5) names order.completed as the commerce
-// event, but migration 000001 has NO outbox table (same deferred
-// decision as the catalogue and learning services). Handlers
-// therefore emit structured log lines for order.created /
-// order.completed instead of writing outbox rows. A commerce outbox
-// table + relay is a schema decision for a later phase (Phase 5,
-// with the platform service); until then, consumers cannot subscribe
-// to commerce events.
+// event. CreateOrder writes it to the outbox table (migration
+// 000002) in the same transaction as the order, and the shared relay
+// (shared/relay, one goroutine in the service process) delivers it
+// to the platform service's POST /events. The handler's structured
+// log lines for order.created / order.completed remain as well.
 
 // Store is the commerce service's data layer.
 //

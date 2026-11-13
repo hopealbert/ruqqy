@@ -55,7 +55,30 @@ sent (the token appears in the log — dev only, never in a response).
   least one letter and one digit.
 - Domain events (`user.created`, `user.verified`, `password.reset`,
   `permissions.changed`) are written to the `outbox` table in the same
-  transaction as the state change. No consumers yet (Phase 5).
+  transaction as the state change, and delivered to the platform
+  service by the outbox relay (see "Outbox relay" below).
+
+## Outbox relay
+
+One relay goroutine (started in `main.go`, `shared/relay`) delivers
+unpublished outbox rows to the platform service's
+`POST /api/v1/platform/events`, oldest first, and marks each row
+published only after the platform answers 2xx. Delivery is
+at-least-once — the platform dedupes by `event_id` — so a failed
+delivery is logged and retried on the next tick, never dropped.
+
+- `PLATFORM_URL` (default `http://localhost:8086`) — the platform
+  service's base URL, called directly, not via the gateway.
+- `INTERNAL_SERVICE_TOKEN` — the bearer token the relay presents to
+  the platform (the same shared service token presented to learning's
+  `/internal/*` routes).
+- `RELAY_TICK_SECONDS` (default `5`), `RELAY_BATCH_SIZE` (default
+  `50`).
+
+When `PLATFORM_URL` or `INTERNAL_SERVICE_TOKEN` is unset the relay
+logs a warning at startup and stays disabled; outbox rows accumulate
+until it is configured. The envelope is fixed (plan §5).
+
 
 ## Enrolled claim (learning dependency)
 

@@ -15,6 +15,15 @@ type Config struct {
 	CatalogueURL         string
 	LearningURL          string
 	InternalServiceToken string
+	// PlatformURL is the platform service's base URL, called directly
+	// (not via the gateway) by the outbox relay.
+	PlatformURL string
+	// RelayTickSeconds is the outbox relay's poll interval
+	// (RELAY_TICK_SECONDS, default 5); RelayBatchSize caps one relay
+	// pass (RELAY_BATCH_SIZE, default 50). See shared/relay and the
+	// README's "Outbox relay" section.
+	RelayTickSeconds int
+	RelayBatchSize   int
 }
 
 // LoadConfig reads the environment. A missing JWT_SECRET falls back
@@ -44,5 +53,8 @@ func LoadConfig(log *slog.Logger) Config {
 		CatalogueURL:         config.Get("CATALOGUE_URL", "http://localhost:8082"),
 		LearningURL:          config.Get("LEARNING_URL", "http://localhost:8083"),
 		InternalServiceToken: token,
+		PlatformURL:          config.Get("PLATFORM_URL", "http://localhost:8086"),
+		RelayTickSeconds:     config.GetInt("RELAY_TICK_SECONDS", 5),
+		RelayBatchSize:       config.GetInt("RELAY_BATCH_SIZE", 50),
 	}
 }

@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/google/uuid"
@@ -59,6 +60,35 @@ func isUniqueViolation(err error) bool {
 		return pgErr.Code == "23505"
 	}
 	return false
+}
+
+// withTx runs fn inside a transaction, rolling back on error.
+func (s *pgStore) withTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// insertOutbox writes one outbox row. event_id is a fresh UUIDv4;
+// payload is marshalled to JSONB. Callers pass the transaction so
+// the event and its state change commit (or roll back) together
+// (plan §5). Same helper shape as the identity service.
+func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string, payload map[string]any) error {
+	payloadJSON, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	_, err = q.Exec(ctx,
+		`INSERT INTO outbox (event_id, aggregate, aggregate_id, type, payload)
+		 VALUES ($1, $2, $3, $4, $5)`,
+		uuid.NewString(), aggregate, aggregateID, typ, payloadJSON)
+	return err
 }
 
 // nullableUUID converts an optional UUID pointer to a pgtype.UUID
@@ -193,28 +223,43 @@ func (s *pgStore) ListEnrolmentsByUser(ctx context.Context, userID uuid.UUID) ([
 // --- session progress ---
 
 func (s *pgStore) CompleteSession(ctx context.Context, userID, lessonID uuid.UUID) (*SessionProgress, error) {
-	p, err := scanSessionProgress(s.pool.QueryRow(ctx,
-		`INSERT INTO session_progress (user_id, lesson_id) VALUES ($1, $2)
-		 ON CONFLICT (user_id, lesson_id) DO NOTHING
-		 RETURNING `+sessionProgressColumns,
-		userID, lessonID))
-	if err == nil {
-		return p, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, err
-	}
-	// Repeat completion: return the existing row.
-	p, err = scanSessionProgress(s.pool.QueryRow(ctx,
-		`SELECT `+sessionProgressColumns+` FROM session_progress WHERE user_id = $1 AND lesson_id = $2`,
-		userID, lessonID))
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
+	var result *SessionProgress
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		p, err := scanSessionProgress(tx.QueryRow(ctx,
+			`INSERT INTO session_progress (user_id, lesson_id) VALUES ($1, $2)
+			 ON CONFLICT (user_id, lesson_id) DO NOTHING
+			 RETURNING `+sessionProgressColumns,
+			userID, lessonID))
+		if err == nil {
+			// Fresh completion: the lesson.completed event rides
+			// in the same transaction as the progress row.
+			result = p
+			return insertOutbox(ctx, tx, "lesson", lessonID.String(), "lesson.completed", map[string]any{
+				"user_id":   userID.String(),
+				"lesson_id": lessonID.String(),
+			})
 		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		// Repeat completion: return the existing row and write no
+		// second event.
+		p, err = scanSessionProgress(tx.QueryRow(ctx,
+			`SELECT `+sessionProgressColumns+` FROM session_progress WHERE user_id = $1 AND lesson_id = $2`,
+			userID, lessonID))
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return err
+		}
+		result = p
+		return nil
+	})
+	if err != nil {
 		return nil, err
 	}
-	return p, nil
+	return result, nil
 }
 
 func (s *pgStore) ListSessionProgress(ctx context.Context, userID uuid.UUID) ([]*SessionProgress, error) {
@@ -242,15 +287,46 @@ func (s *pgStore) ListSessionProgress(ctx context.Context, userID uuid.UUID) ([]
 // --- milestone progress ---
 
 func (s *pgStore) CompleteMilestone(ctx context.Context, userID uuid.UUID, key string) (*MilestoneProgress, error) {
-	m, err := scanMilestoneProgress(s.pool.QueryRow(ctx,
-		`INSERT INTO milestone_progress (user_id, milestone_key, done) VALUES ($1, $2, TRUE)
-		 ON CONFLICT (user_id, milestone_key) DO UPDATE SET done = TRUE
-		 RETURNING `+milestoneProgressColumns,
-		userID, key))
+	var result *MilestoneProgress
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		m, err := scanMilestoneProgress(tx.QueryRow(ctx,
+			`INSERT INTO milestone_progress (user_id, milestone_key, done) VALUES ($1, $2, TRUE)
+			 ON CONFLICT (user_id, milestone_key) DO NOTHING
+			 RETURNING `+milestoneProgressColumns,
+			userID, key))
+		if err == nil {
+			// Fresh completion: the milestone.completed event
+			// rides in the same transaction as the progress row.
+			// The aggregate is the user: a milestone has no UUID
+			// of its own (it is keyed by user + milestone_key).
+			result = m
+			return insertOutbox(ctx, tx, "user", userID.String(), "milestone.completed", map[string]any{
+				"user_id":       userID.String(),
+				"milestone_key": key,
+			})
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		// Repeat completion: return the existing row and write no
+		// second event. (Rows are only ever created with done=TRUE,
+		// so DO NOTHING — not DO UPDATE — is safe here.)
+		m, err = scanMilestoneProgress(tx.QueryRow(ctx,
+			`SELECT `+milestoneProgressColumns+` FROM milestone_progress WHERE user_id = $1 AND milestone_key = $2`,
+			userID, key))
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return err
+		}
+		result = m
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	return m, nil
+	return result, nil
 }
 
 func (s *pgStore) ListMilestones(ctx context.Context, userID uuid.UUID) ([]*MilestoneProgress, error) {
@@ -279,20 +355,49 @@ func (s *pgStore) ListMilestones(ctx context.Context, userID uuid.UUID) ([]*Mile
 
 func (s *pgStore) UpsertScore(ctx context.Context, userID, courseID uuid.UUID, c ScoreComponents) (*CourseScore, error) {
 	weightedTotal, passed := ComputeScore(c)
-	score, err := scanCourseScore(s.pool.QueryRow(ctx,
-		`INSERT INTO course_scores (user_id, course_id, exercises, quizzes, project, exam, weighted_total, passed)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		 ON CONFLICT (user_id, course_id) DO UPDATE SET
-		   exercises = EXCLUDED.exercises, quizzes = EXCLUDED.quizzes,
-		   project = EXCLUDED.project, exam = EXCLUDED.exam,
-		   weighted_total = EXCLUDED.weighted_total, passed = EXCLUDED.passed,
-		   updated_at = now()
-		 RETURNING `+courseScoreColumns,
-		userID, courseID, c.Exercises, c.Quizzes, c.Project, c.Exam, weightedTotal, passed))
+	var result *CourseScore
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		// The previous row decides whether this write is a pass
+		// transition: course.passed fires once, when the stored
+		// result becomes passed — not on every re-grade of an
+		// already-passing score.
+		var wasPassed bool
+		var hadRow bool
+		err := tx.QueryRow(ctx,
+			`SELECT passed FROM course_scores WHERE user_id = $1 AND course_id = $2`,
+			userID, courseID).Scan(&wasPassed)
+		if err == nil {
+			hadRow = true
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		score, err := scanCourseScore(tx.QueryRow(ctx,
+			`INSERT INTO course_scores (user_id, course_id, exercises, quizzes, project, exam, weighted_total, passed)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			 ON CONFLICT (user_id, course_id) DO UPDATE SET
+			   exercises = EXCLUDED.exercises, quizzes = EXCLUDED.quizzes,
+			   project = EXCLUDED.project, exam = EXCLUDED.exam,
+			   weighted_total = EXCLUDED.weighted_total, passed = EXCLUDED.passed,
+			   updated_at = now()
+			 RETURNING `+courseScoreColumns,
+			userID, courseID, c.Exercises, c.Quizzes, c.Project, c.Exam, weightedTotal, passed))
+		if err != nil {
+			return err
+		}
+		result = score
+		if passed && !(hadRow && wasPassed) {
+			return insertOutbox(ctx, tx, "course", courseID.String(), "course.passed", map[string]any{
+				"user_id":        userID.String(),
+				"course_id":      courseID.String(),
+				"weighted_total": weightedTotal,
+			})
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	return score, nil
+	return result, nil
 }
 
 func (s *pgStore) GetScore(ctx context.Context, userID, courseID uuid.UUID) (*CourseScore, error) {

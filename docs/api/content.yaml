@@ -3,8 +3,9 @@ openapi: 3.1.0
 info:
   title: Ruqqi Academy Content API
   version: 0.1.0
-  description: Phase 0 skeleton — endpoints per REBUILD-BACKEND-PLAN.md §4; implementations land in Phases
-    1–5.
+  description: Phase 5 — blog, information boards, waitlist and marketing pages implemented. Hand-maintained
+    since Phase 2 (do not regenerate from scripts/gen_specs.py — hand-applied resolutions would be
+    overwritten, per the Phase 2–4 notes).
 servers:
 - url: http://localhost:8080/api/v1
   description: Gateway (local dev)
@@ -73,10 +74,9 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Requires ADMIN role or MANAGE_COURSES grant (blog/pages are content-admin work; TODO
-        (Phase 5): confirm the exact grant for blog and site-page writes — the plan names the routes as
-        ''Admin'' without fixing the grant). Authoring flow: write in Markdown -> import as draft -> review
-        -> publish.'
+      description: 'ADMIN-only (Phase 5 decision: the plan names these routes ''Admin'' without fixing
+        a grant, and no staff grant covers blog or site-page writes). Authoring flow: write in Markdown
+        -> import as draft -> review -> publish.'
       security: &id001
       - BearerAuth: []
       requestBody:
@@ -100,8 +100,8 @@ paths:
                 type: string
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Feeds the sitemap. TODO (Phase 5): confirm the feed format details (RSS 2.0 assumed;
-        Atom not specified).'
+      description: 'Feeds the sitemap. Format is RSS 2.0 (Phase 5 decision: the spec TODO is resolved to
+        RSS 2.0; Atom is not served). Item links point at the public site (PUBLIC_BASE_URL).'
   /api/v1/content/blog/{slug}:
     get:
       operationId: getBlogPost
@@ -160,10 +160,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Requires ADMIN role or MANAGE_COURSES grant (blog/pages are content-admin work; TODO
-        (Phase 5): confirm the exact grant for blog and site-page writes — the plan names the routes as
-        ''Admin'' without fixing the grant). Publish = set status to published; publish sets published_at
-        and emits blog.published.'
+      description: 'ADMIN-only (Phase 5 decision — see createBlogPost). Publish = set status to published;
+        publish sets published_at and emits blog.published. Publishing an already-published post is a
+        no-op for the transition (200, published_at unchanged, no second event); published -> draft
+        unpublishes and clears published_at.'
       security: *id001
       parameters:
       - name: slug
@@ -177,36 +177,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BlogPostInput'
-  /api/v1/content/pathways/{slug}:
-    get:
-      operationId: getPathwayPage
-      summary: Pathway page data + interest form target (public)
-      tags:
-      - pathways
-      responses:
-        '200':
-          description: Success.
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/PathwayPage'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
-          $ref: '#/components/responses/InternalError'
-      parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
   /api/v1/content/pages/{slug}:
     get:
       operationId: getSitePage
@@ -271,9 +241,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Requires ADMIN role or MANAGE_COURSES grant (blog/pages are content-admin work; TODO
-        (Phase 5): confirm the exact grant for blog and site-page writes — the plan names the routes as
-        ''Admin'' without fixing the grant).'
+      description: 'ADMIN-only (Phase 5 decision — see createBlogPost). Upserts within the four known slugs
+        (faq, why-ruqqi, about, contact); any other slug is 404.'
       security: *id001
       parameters:
       - name: slug
@@ -287,6 +256,201 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SitePageInput'
+  /api/v1/content/boards:
+    get:
+      operationId: getGeneralBoard
+      summary: General board announcements (public)
+      tags:
+      - boards
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Cursor for the next page; null when there is no further page.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: The general (academy-wide) board — published announcements, newest first. Public.
+      parameters: *id002
+  /api/v1/content/boards/{programmeSlug}:
+    get:
+      operationId: getProgrammeBoard
+      summary: Programme board announcements (enrolled learners or staff)
+      tags:
+      - boards
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Cursor for the next page; null when there is no further page.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'That programme''s board — published announcements, newest first. Allowed for enrolled
+        learners (the JWT''s enrolled[] claim), staff with a MANAGE_COURSES grant scoped to the
+        programme (or all programmes), or ADMIN. Everyone else gets 403, including anonymous callers.
+        An unknown programme slug is 404.'
+      security: *id001
+      parameters:
+      - name: programmeSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/CursorParam'
+      - $ref: '#/components/parameters/LimitParam'
+  /api/v1/content/announcements:
+    post:
+      operationId: createAnnouncement
+      summary: Create an announcement (admin or staff)
+      tags:
+      - boards
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'General-board writes (no programme_slug) need ADMIN or MANAGE_SETTINGS; programme-board
+        writes need MANAGE_COURSES scoped to that programme (or all programmes) or ADMIN. The gateway
+        lets ADMIN-or-staff through; the service enforces the exact grant per board.'
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInput'
+  /api/v1/content/announcements/{id}:
+    put:
+      operationId: updateAnnouncement
+      summary: Edit an announcement (admin or staff)
+      tags:
+      - boards
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'The grant is checked against the announcement''s own board (its stored programme_id):
+        general board — ADMIN or MANAGE_SETTINGS; programme board — MANAGE_COURSES scoped to that
+        programme (or all programmes) or ADMIN. The announcement is never moved between boards.'
+      security: *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInput'
+    delete:
+      operationId: deleteAnnouncement
+      summary: Unpublish an announcement (admin or staff)
+      tags:
+      - boards
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Delete = unpublish (published=false, published_at cleared), per the catalogue
+        convention. Same grant rule as updateAnnouncement. Returns the row, HTTP 200.'
+      security: *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /api/v1/content/waitlist:
     post:
       operationId: joinWaitlist
@@ -308,14 +472,13 @@ paths:
                     $ref: '#/components/schemas/WaitlistSignup'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '409':
-          $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
       description: Public. {email, programme} -> validated, stored, confirmation. Duplicate email+programme
-        returns 409 CONFLICT.
+        returns the existing signup with 200, never an error. The pathway interest form submits here
+        with programme = the pathway slug (Phase 5 decision — resolves the old PathwayPage TODO).
       requestBody:
         required: true
         content:
@@ -352,9 +515,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: 'Requires ADMIN role or MANAGE_COURSES grant (blog/pages are content-admin work; TODO
-        (Phase 5): confirm the exact grant for blog and site-page writes — the plan names the routes as
-        ''Admin'' without fixing the grant).'
+      description: 'ADMIN-only (Phase 5 decision — see createBlogPost). Cursor-paginated list, newest first.'
       security: *id001
       parameters: *id002
 components:
@@ -493,30 +654,55 @@ components:
           type: string
         cover_image:
           type: string
-    PathwayPage:
+    Announcement:
       type: object
       required:
       - id
-      - slug
       - title
-      - overview
+      - body
+      - published
       properties:
         id: *id004
-        slug:
-          type: string
+        programme_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Null on the general board; the programme's UUID on a programme board.
         title:
           type: string
-        overview:
+        body:
           type: string
-        outcomes:
-          type: array
-          items:
-            type: string
-        interest_form_target:
+        published:
+          type: boolean
+        published_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ordering:
+          type: integer
+        created_at: *id003
+        updated_at: *id003
+    AnnouncementInput:
+      type: object
+      required:
+      - title
+      - body
+      properties:
+        programme_slug:
           type: string
-          description: 'TODO (Phase 5): confirm what the interest form submits to — the waitlist endpoint
-            (programme = pathway slug) or a separate pathway-interest submission. The plan names the waitlist
-            signup with programme slug OR pathway slug.'
+          description: Empty or absent for the general board; the programme's slug for a programme board.
+            Only read on create — PUT never moves an announcement between boards.
+        title:
+          type: string
+        body:
+          type: string
+        published:
+          type: boolean
+          description: Defaults to true on create.
+        ordering:
+          type: integer
     SitePageBlock:
       type: object
       properties:

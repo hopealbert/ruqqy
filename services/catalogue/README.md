@@ -76,12 +76,34 @@ never run production that way.
 
 ## Events
 
-The plan names `programme.updated` and `lesson.published` as catalogue
-events, but the catalogue schema (migration 000001) has NO outbox
-table. The store therefore logs those events (structured log lines)
-instead of writing outbox rows. A catalogue outbox table + relay is a
-schema decision for a later phase (Phase 5, with the platform
-service); do not add the table silently.
+`programme.updated` and `lesson.published` are written to the outbox
+table (migration 000002) in the same transaction as the change:
+programme updates and publish toggles write `programme.updated`; a
+lesson created or updated published, or toggled to published, writes
+`lesson.published` (unpublishing writes nothing).
+
+## Outbox relay
+
+One relay goroutine (started in `main.go`, `shared/relay`) delivers
+unpublished outbox rows to the platform service's
+`POST /api/v1/platform/events`, oldest first, and marks each row
+published only after the platform answers 2xx. Delivery is
+at-least-once — the platform dedupes by `event_id` — so a failed
+delivery is logged and retried on the next tick, never dropped.
+
+- `PLATFORM_URL` (default `http://localhost:8086`) — the platform
+  service's base URL, called directly, not via the gateway.
+- `INTERNAL_SERVICE_TOKEN` — the bearer token the relay presents to
+  the platform. No default: when unset, the relay stays disabled.
+- `RELAY_TICK_SECONDS` (default `5`), `RELAY_BATCH_SIZE` (default
+  `50`).
+
+When `PLATFORM_URL` or `INTERNAL_SERVICE_TOKEN` is unset the relay
+logs a warning at startup and stays disabled; outbox rows accumulate
+until it is configured. The envelope is fixed (plan §5).
+
+Note: `cmd/import` writes catalogue rows with plain SQL, not through
+the store, so an import writes no outbox rows.
 
 ## Import
 

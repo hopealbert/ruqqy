@@ -65,10 +65,22 @@ func setupTestDB(t *testing.T) Store {
 	if err != nil {
 		t.Fatalf("apply migrations: %v", err)
 	}
-	if len(applied) != 1 {
-		t.Fatalf("applied versions = %v, want [1] on a fresh database", applied)
+	if len(applied) != 2 {
+		t.Fatalf("applied versions = %v, want [1 2] on a fresh database", applied)
 	}
 	return NewPGStore(pool)
+}
+
+// countOutbox returns how many outbox rows of this type exist.
+func countOutbox(t *testing.T, s Store, typ string) int {
+	t.Helper()
+	store := s.(*pgStore)
+	var n int
+	if err := store.pool.QueryRow(context.Background(),
+		`SELECT COUNT(*) FROM outbox WHERE type = $1`, typ).Scan(&n); err != nil {
+		t.Fatalf("count outbox: %v", err)
+	}
+	return n
 }
 
 func boolPtr(b bool) *bool { return &b }
@@ -286,5 +298,56 @@ func TestActiveDiscountsStore(t *testing.T) {
 	pageX, _, err := s.ListDiscounts(ctx, "not-a-cursor", 10)
 	if err != nil || len(pageX) != 6 {
 		t.Fatalf("malformed cursor page = %d rows, %v, want 6", len(pageX), err)
+	}
+}
+
+func TestCreateOrderWritesOneOrderCompletedOutboxRow(t *testing.T) {
+	s := setupTestDB(t)
+	ctx := context.Background()
+	userID, progID := uuid.New(), uuid.New()
+	key := "outbox-key-1"
+
+	order, err := s.CreateOrder(ctx, CreateOrderInput{
+		UserID: userID, ProgrammeID: progID, Subtotal: 0,
+		DiscountAmount: 0, Total: 0, Currency: "USD", IdempotencyKey: &key,
+	})
+	if err != nil {
+		t.Fatalf("CreateOrder: %v", err)
+	}
+	if got := countOutbox(t, s, "order.completed"); got != 1 {
+		t.Fatalf("order.completed outbox rows = %d, want exactly 1", got)
+	}
+
+	// A repeat CreateOrder with the same idempotency key is a
+	// conflict and writes no second event: one order, one event.
+	if _, err := s.CreateOrder(ctx, CreateOrderInput{
+		UserID: userID, ProgrammeID: progID, Subtotal: 0,
+		DiscountAmount: 0, Total: 0, Currency: "USD", IdempotencyKey: &key,
+	}); err != ErrConflict {
+		t.Fatalf("repeat CreateOrder error = %v, want ErrConflict", err)
+	}
+	if got := countOutbox(t, s, "order.completed"); got != 1 {
+		t.Fatalf("order.completed outbox rows after repeat = %d, want still 1", got)
+	}
+
+	// The event row carries the order's ids and is unpublished
+	// (the relay owns published_at).
+	store := s.(*pgStore)
+	var aggregate, aggregateID, payload string
+	var published bool
+	err = store.pool.QueryRow(ctx,
+		`SELECT aggregate, aggregate_id::text, payload::text, published_at IS NOT NULL
+		 FROM outbox WHERE type = 'order.completed'`).Scan(&aggregate, &aggregateID, &payload, &published)
+	if err != nil {
+		t.Fatalf("read outbox row: %v", err)
+	}
+	if aggregate != "order" || aggregateID != order.ID.String() {
+		t.Fatalf("outbox row aggregate = %s/%s, want order/%s", aggregate, aggregateID, order.ID)
+	}
+	if published {
+		t.Fatal("outbox row is already published; only the relay marks rows published")
+	}
+	if !strings.Contains(payload, order.ID.String()) || !strings.Contains(payload, userID.String()) {
+		t.Fatalf("outbox payload = %s, want order_id + user_id", payload)
 	}
 }

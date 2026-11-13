@@ -20,13 +20,15 @@ var (
 
 // Events: the plan (§4.4) names lesson.completed,
 // milestone.completed, course.passed and capstone.graded as learning
-// events, but migration 000001 has NO outbox table (same deferred
-// decision as the catalogue service in Phase 2). This interface must
-// not invent tables. Handlers therefore emit structured log lines
-// for those events instead of writing outbox rows. A learning outbox
-// table + relay is a schema decision for a later phase (Phase 5,
-// with the platform service); until then, consumers cannot subscribe
-// to learning events.
+// events. The first three are written to the outbox table (migration
+// 000002) in the same transaction as the state change, and the shared
+// relay (shared/relay, one goroutine in the service process) delivers
+// them to the platform service's POST /events. lesson.completed and
+// milestone.completed fire once per fresh completion (a repeat call
+// returns the existing row and writes no second event); course.passed
+// fires once per pass transition (a re-grade of an already-passing
+// score writes no second event). capstone.graded has no writer yet:
+// no store method grades a capstone today.
 
 // Store is the learning service's data layer.
 //

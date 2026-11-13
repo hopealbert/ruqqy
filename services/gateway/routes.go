@@ -187,6 +187,8 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 			pub.GET("/blog/feed", proxyTo(u.content))
 			pub.GET("/blog/:slug", proxyTo(u.content))
 			pub.GET("/pages/:slug", proxyTo(u.content))
+			pub.GET("/boards", proxyTo(u.content))
+			pub.GET("/boards/:programmeSlug", proxyTo(u.content))
 			pub.POST("/waitlist", proxyTo(u.content))
 		}
 		admin := content.Group("", requireAuth, requireAdmin, authed)
@@ -195,6 +197,20 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 			admin.PUT("/blog/:slug", proxyTo(u.content))
 			admin.GET("/waitlist", proxyTo(u.content))
 			admin.PUT("/pages/:slug", proxyTo(u.content))
+		}
+		// Announcement writes are ADMIN-or-staff, not ADMIN-only:
+		// programme boards are written by staff holding a
+		// MANAGE_COURSES grant scoped to that programme, and the
+		// general board by ADMIN or MANAGE_SETTINGS. The gateway
+		// lets ADMIN-or-staff through (staffRequiredMiddleware);
+		// the content service enforces the exact grant per board
+		// (plan §6) — the same two-layer pattern as the catalogue
+		// and commerce admin groups.
+		staff := content.Group("", requireAuth, staffRequiredMiddleware(), authed)
+		{
+			staff.POST("/announcements", proxyTo(u.content))
+			staff.PUT("/announcements/:id", proxyTo(u.content))
+			staff.DELETE("/announcements/:id", proxyTo(u.content))
 		}
 	}
 
@@ -205,8 +221,14 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 		platform.POST("/contact", public, proxyTo(u.platform))
 		// Internal event ingestion (authenticated service-to-service).
 		platform.POST("/events", requireAuth, authed, proxyTo(u.platform))
-		// Admin overview, activity log and settings.
-		admin := platform.Group("/admin", requireAuth, requireAdmin, authed)
+		// Admin overview, activity log and settings. The gateway lets
+		// ADMIN-or-staff through (staffRequiredMiddleware); the
+		// platform service enforces the exact grant — MANAGE_SETTINGS
+		// for settings, DEV_BACKEND/DEV_FRONTEND (or ADMIN) for the
+		// overview and activity log — the same two-layer pattern as
+		// the identity/commerce admin groups (plan §6). requireAdmin
+		// would have blocked non-ADMIN staff holding those grants.
+		admin := platform.Group("/admin", requireAuth, staffRequiredMiddleware(), authed)
 		{
 			admin.GET("/overview", proxyTo(u.platform))
 			admin.GET("/activity", proxyTo(u.platform))

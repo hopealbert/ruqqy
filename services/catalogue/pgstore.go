@@ -9,9 +9,11 @@
 // stored value is exact. JSONB columns (videos, outcomes) are
 // marshalled/unmarshalled per row; decoded slices are never nil.
 //
-// Events: the catalogue schema has no outbox table (see store.go), so
-// programme.updated / lesson.published are written to the structured
-// log by the mutating methods (logEvent), not to a table.
+// Events: the catalogue schema has an outbox table (migration
+// 000002). programme.updated / lesson.published are written to it by
+// the mutating methods, in the same transaction as the change (plan
+// §5); the shared relay (shared/relay, one goroutine in the service
+// process) delivers them to the platform service's POST /events.
 package main
 
 import (
@@ -19,10 +21,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -45,16 +47,11 @@ func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 // pgStore is the PostgreSQL implementation of Store.
 type pgStore struct {
 	pool *pgxpool.Pool
-	log  *slog.Logger
 }
 
-// NewPGStore returns a Store backed by pool. log receives the domain
-// event lines (programme.updated, lesson.published); see store.go.
-func NewPGStore(pool *pgxpool.Pool, log *slog.Logger) Store {
-	if log == nil {
-		log = slog.Default()
-	}
-	return &pgStore{pool: pool, log: log}
+// NewPGStore returns a Store backed by pool.
+func NewPGStore(pool *pgxpool.Pool) Store {
+	return &pgStore{pool: pool}
 }
 
 // db is the subset of pgxpool.Pool / pgx.Tx used by the helpers below, so
@@ -65,12 +62,20 @@ type db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// logEvent records a domain event in the structured log. The catalogue
-// has no outbox table yet (store.go); this is the placeholder until a
-// schema decision adds one.
-func (s *pgStore) logEvent(typ, aggregate, aggregateID string) {
-	s.log.Info("catalogue domain event (no outbox table yet)",
-		"type", typ, "aggregate", aggregate, "aggregate_id", aggregateID)
+// insertOutbox writes one outbox row. event_id is a fresh UUIDv4;
+// payload is marshalled to JSONB. Callers pass the transaction so
+// the event and its state change commit (or roll back) together
+// (plan §5). Same helper shape as the identity service.
+func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string, payload map[string]any) error {
+	payloadJSON, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	_, err = q.Exec(ctx,
+		`INSERT INTO outbox (event_id, aggregate, aggregate_id, type, payload)
+		 VALUES ($1, $2, $3, $4, $5)`,
+		uuid.NewString(), aggregate, aggregateID, typ, payloadJSON)
+	return err
 }
 
 func isUniqueViolation(err error) bool {
@@ -356,34 +361,58 @@ func (s *pgStore) UpdateProgramme(ctx context.Context, id string, in ProgrammeIn
 	args = append(args, id)
 	query := fmt.Sprintf(`UPDATE programmes SET %s WHERE id = $%d RETURNING %s`,
 		strings.Join(setClauses, ", "), len(args), programmeSelect(false))
-	p, err := scanProgramme(s.pool.QueryRow(ctx, query, args...))
+	var result *Programme
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		p, err := scanProgramme(tx.QueryRow(ctx, query, args...))
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			if isUniqueViolation(err) {
+				return ErrConflict
+			}
+			return err
+		}
+		result = p
+		return insertOutbox(ctx, tx, "programme", p.ID, "programme.updated", map[string]any{
+			"programme_id": p.ID,
+			"slug":         p.Slug,
+			"title":        p.Title,
+			"published":    p.Published,
+		})
+	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		if isUniqueViolation(err) {
-			return nil, ErrConflict
-		}
 		return nil, err
 	}
-	s.logEvent("programme.updated", "programme", p.ID)
-	return p, nil
+	return result, nil
 }
 
 // unpublishProgramme sets published=false and returns the row; shared
 // by DeleteProgramme and SetProgrammePublished(false).
 func (s *pgStore) setProgrammePublished(ctx context.Context, id string, published bool) (*Programme, error) {
-	p, err := scanProgramme(s.pool.QueryRow(ctx,
-		`UPDATE programmes SET published = $1 WHERE id = $2 RETURNING `+programmeSelect(false),
-		published, id))
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
+	var result *Programme
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		p, err := scanProgramme(tx.QueryRow(ctx,
+			`UPDATE programmes SET published = $1 WHERE id = $2 RETURNING `+programmeSelect(false),
+			published, id))
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return err
 		}
+		result = p
+		return insertOutbox(ctx, tx, "programme", p.ID, "programme.updated", map[string]any{
+			"programme_id": p.ID,
+			"slug":         p.Slug,
+			"title":        p.Title,
+			"published":    p.Published,
+		})
+	})
+	if err != nil {
 		return nil, err
 	}
-	s.logEvent("programme.updated", "programme", p.ID)
-	return p, nil
+	return result, nil
 }
 
 func (s *pgStore) DeleteProgramme(ctx context.Context, id string) (*Programme, error) {
@@ -711,24 +740,37 @@ func (s *pgStore) CreateLesson(ctx context.Context, courseID string, in LessonIn
 	if in.Published != nil {
 		published = *in.Published
 	}
-	l, err := scanLesson(s.pool.QueryRow(ctx,
-		`INSERT INTO lessons (course_id, number, title, body, videos, published)
-		 VALUES ($1, $2, $3, $4, $5, $6)
-		 RETURNING `+lessonColumns,
-		courseID, in.Number, in.Title, in.Body, videosJSON, published))
+	var result *Lesson
+	err = s.withTx(ctx, func(tx pgx.Tx) error {
+		l, err := scanLesson(tx.QueryRow(ctx,
+			`INSERT INTO lessons (course_id, number, title, body, videos, published)
+			 VALUES ($1, $2, $3, $4, $5, $6)
+			 RETURNING `+lessonColumns,
+			courseID, in.Number, in.Title, in.Body, videosJSON, published))
+		if err != nil {
+			if isUniqueViolation(err) {
+				return ErrConflict
+			}
+			if isForeignKeyViolation(err) {
+				return ErrNotFound
+			}
+			return err
+		}
+		result = l
+		if l.Published {
+			return insertOutbox(ctx, tx, "lesson", l.ID, "lesson.published", map[string]any{
+				"lesson_id": l.ID,
+				"course_id": l.CourseID,
+				"number":    l.Number,
+				"title":     l.Title,
+			})
+		}
+		return nil
+	})
 	if err != nil {
-		if isUniqueViolation(err) {
-			return nil, ErrConflict
-		}
-		if isForeignKeyViolation(err) {
-			return nil, ErrNotFound
-		}
 		return nil, err
 	}
-	if l.Published {
-		s.logEvent("lesson.published", "lesson", l.ID)
-	}
-	return l, nil
+	return result, nil
 }
 
 func (s *pgStore) UpdateLesson(ctx context.Context, courseID string, number int, in LessonInput) (*Lesson, error) {
@@ -752,36 +794,62 @@ func (s *pgStore) UpdateLesson(ctx context.Context, courseID string, number int,
 	args = append(args, courseID, number)
 	query := fmt.Sprintf(`UPDATE lessons SET %s WHERE course_id = $%d AND number = $%d RETURNING %s`,
 		strings.Join(setClauses, ", "), len(args)-1, len(args), lessonColumns)
-	l, err := scanLesson(s.pool.QueryRow(ctx, query, args...))
+	var result *Lesson
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		l, err := scanLesson(tx.QueryRow(ctx, query, args...))
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			if isUniqueViolation(err) {
+				return ErrConflict
+			}
+			return err
+		}
+		result = l
+		if l.Published {
+			return insertOutbox(ctx, tx, "lesson", l.ID, "lesson.published", map[string]any{
+				"lesson_id": l.ID,
+				"course_id": l.CourseID,
+				"number":    l.Number,
+				"title":     l.Title,
+			})
+		}
+		return nil
+	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		if isUniqueViolation(err) {
-			return nil, ErrConflict
-		}
 		return nil, err
 	}
-	if l.Published {
-		s.logEvent("lesson.published", "lesson", l.ID)
-	}
-	return l, nil
+	return result, nil
 }
 
 func (s *pgStore) setLessonPublished(ctx context.Context, courseID string, number int, published bool) (*Lesson, error) {
-	l, err := scanLesson(s.pool.QueryRow(ctx,
-		`UPDATE lessons SET published = $1 WHERE course_id = $2 AND number = $3 RETURNING `+lessonColumns,
-		published, courseID, number))
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
+	var result *Lesson
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		l, err := scanLesson(tx.QueryRow(ctx,
+			`UPDATE lessons SET published = $1 WHERE course_id = $2 AND number = $3 RETURNING `+lessonColumns,
+			published, courseID, number))
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return err
 		}
+		result = l
+		if l.Published {
+			return insertOutbox(ctx, tx, "lesson", l.ID, "lesson.published", map[string]any{
+				"lesson_id": l.ID,
+				"course_id": l.CourseID,
+				"number":    l.Number,
+				"title":     l.Title,
+			})
+		}
+		return nil
+	})
+	if err != nil {
 		return nil, err
 	}
-	if l.Published {
-		s.logEvent("lesson.published", "lesson", l.ID)
-	}
-	return l, nil
+	return result, nil
 }
 
 func (s *pgStore) DeleteLesson(ctx context.Context, courseID string, number int) (*Lesson, error) {

@@ -1,7 +1,7 @@
 // Integration tests for pgStore against a real local PostgreSQL.
 // They need TEST_DATABASE_URL (a scratch database on localhost) and
 // skip when it is unset. The setup drops and recreates the database
-// and applies migration 000001, so each run starts clean.
+// and applies migrations, so each run starts clean.
 // NEVER point TEST_DATABASE_URL at Neon or any shared database.
 package main
 
@@ -64,10 +64,22 @@ func setupTestDB(t *testing.T) Store {
 	if err != nil {
 		t.Fatalf("apply migrations: %v", err)
 	}
-	if len(applied) != 1 {
-		t.Fatalf("applied versions = %v, want [1] on a fresh database", applied)
+	if len(applied) != 2 {
+		t.Fatalf("applied versions = %v, want [1 2] on a fresh database", applied)
 	}
 	return NewPGStore(pool)
+}
+
+// countOutbox returns how many outbox rows of this type exist.
+func countOutbox(t *testing.T, s Store, typ string) int {
+	t.Helper()
+	store := s.(*pgStore)
+	var n int
+	if err := store.pool.QueryRow(context.Background(),
+		`SELECT COUNT(*) FROM outbox WHERE type = $1`, typ).Scan(&n); err != nil {
+		t.Fatalf("count outbox: %v", err)
+	}
+	return n
 }
 
 func TestEnrolmentCreateGetList(t *testing.T) {
@@ -252,5 +264,80 @@ func TestScoreUpsertWeightedMaths(t *testing.T) {
 	}
 	if len(rows) != 3 {
 		t.Fatalf("score rows = %d, want 3", len(rows))
+	}
+}
+
+func TestCompleteSessionWritesOneLessonCompletedOutboxRow(t *testing.T) {
+	s := setupTestDB(t)
+	ctx := context.Background()
+	userID, lessonID := uuid.New(), uuid.New()
+
+	if _, err := s.CompleteSession(ctx, userID, lessonID); err != nil {
+		t.Fatalf("CompleteSession: %v", err)
+	}
+	if got := countOutbox(t, s, "lesson.completed"); got != 1 {
+		t.Fatalf("lesson.completed outbox rows = %d, want exactly 1", got)
+	}
+	// Repeat completion returns the existing row and writes no
+	// second event.
+	if _, err := s.CompleteSession(ctx, userID, lessonID); err != nil {
+		t.Fatalf("repeat CompleteSession: %v", err)
+	}
+	if got := countOutbox(t, s, "lesson.completed"); got != 1 {
+		t.Fatalf("lesson.completed outbox rows after repeat = %d, want still 1", got)
+	}
+}
+
+func TestCompleteMilestoneWritesOneMilestoneCompletedOutboxRow(t *testing.T) {
+	s := setupTestDB(t)
+	ctx := context.Background()
+	userID := uuid.New()
+
+	if _, err := s.CompleteMilestone(ctx, userID, "m1-demo"); err != nil {
+		t.Fatalf("CompleteMilestone: %v", err)
+	}
+	if got := countOutbox(t, s, "milestone.completed"); got != 1 {
+		t.Fatalf("milestone.completed outbox rows = %d, want exactly 1", got)
+	}
+	if _, err := s.CompleteMilestone(ctx, userID, "m1-demo"); err != nil {
+		t.Fatalf("repeat CompleteMilestone: %v", err)
+	}
+	if got := countOutbox(t, s, "milestone.completed"); got != 1 {
+		t.Fatalf("milestone.completed outbox rows after repeat = %d, want still 1", got)
+	}
+	// A different milestone is a different event.
+	if _, err := s.CompleteMilestone(ctx, userID, "m2-api"); err != nil {
+		t.Fatalf("second CompleteMilestone: %v", err)
+	}
+	if got := countOutbox(t, s, "milestone.completed"); got != 2 {
+		t.Fatalf("milestone.completed outbox rows after second key = %d, want 2", got)
+	}
+}
+
+func TestUpsertScoreWritesCoursePassedOnlyOnPassTransition(t *testing.T) {
+	s := setupTestDB(t)
+	ctx := context.Background()
+	userID, courseID := uuid.New(), uuid.New()
+
+	// Failing score: no event.
+	if _, err := s.UpsertScore(ctx, userID, courseID, ScoreComponents{50, 50, 50, 50}); err != nil {
+		t.Fatalf("failing UpsertScore: %v", err)
+	}
+	if got := countOutbox(t, s, "course.passed"); got != 0 {
+		t.Fatalf("course.passed outbox rows after fail = %d, want 0", got)
+	}
+	// Fail -> pass transition: exactly one event.
+	if _, err := s.UpsertScore(ctx, userID, courseID, ScoreComponents{80, 70, 90, 60}); err != nil {
+		t.Fatalf("passing UpsertScore: %v", err)
+	}
+	if got := countOutbox(t, s, "course.passed"); got != 1 {
+		t.Fatalf("course.passed outbox rows after pass = %d, want exactly 1", got)
+	}
+	// Re-grade of an already-passing score: no second event.
+	if _, err := s.UpsertScore(ctx, userID, courseID, ScoreComponents{90, 90, 90, 90}); err != nil {
+		t.Fatalf("re-grade UpsertScore: %v", err)
+	}
+	if got := countOutbox(t, s, "course.passed"); got != 1 {
+		t.Fatalf("course.passed outbox rows after re-grade = %d, want still 1", got)
 	}
 }

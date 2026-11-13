@@ -1,7 +1,7 @@
 // Integration tests for pgStore against a real local PostgreSQL.
 // They need TEST_DATABASE_URL (a scratch database on localhost) and
 // skip when it is unset. The setup drops and recreates the database
-// and applies migration 000001, so each run starts clean.
+// and applies migrations, so each run starts clean.
 // NEVER point TEST_DATABASE_URL at Neon or any shared database.
 package main
 
@@ -66,10 +66,21 @@ func setupTestDB(t *testing.T) *pgStore {
 	if err != nil {
 		t.Fatalf("apply migrations: %v", err)
 	}
-	if len(applied) != 1 {
-		t.Fatalf("applied versions = %v, want [1] on a fresh database", applied)
+	if len(applied) != 2 {
+		t.Fatalf("applied versions = %v, want [1 2] on a fresh database", applied)
 	}
-	return NewPGStore(pool, slog.Default()).(*pgStore)
+	return NewPGStore(pool).(*pgStore)
+}
+
+// countOutbox returns how many outbox rows of this type exist.
+func countOutbox(t *testing.T, s *pgStore, typ string) int {
+	t.Helper()
+	var n int
+	if err := s.pool.QueryRow(context.Background(),
+		`SELECT COUNT(*) FROM outbox WHERE type = $1`, typ).Scan(&n); err != nil {
+		t.Fatalf("count outbox: %v", err)
+	}
+	return n
 }
 
 func strptr(s string) *string     { return &s }
@@ -562,5 +573,82 @@ func TestServerWiring(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("PUT programme document = %d, want 405", rec.Code)
+	}
+}
+
+func TestProgrammeUpdatedOutbox(t *testing.T) {
+	s := setupTestDB(t)
+	ctx := context.Background()
+
+	// Create writes no event: programme.updated is an update, not a
+	// create.
+	p := mustProgramme(t, s, "go-backend-development", 1)
+	if got := countOutbox(t, s, "programme.updated"); got != 0 {
+		t.Fatalf("programme.updated outbox rows after create = %d, want 0", got)
+	}
+	if _, err := s.UpdateProgramme(ctx, p.ID, ProgrammeInput{
+		Slug: p.Slug, Title: "Go Backend Development", Price: floatptr(0),
+	}); err != nil {
+		t.Fatalf("UpdateProgramme: %v", err)
+	}
+	if got := countOutbox(t, s, "programme.updated"); got != 1 {
+		t.Fatalf("programme.updated outbox rows after update = %d, want 1", got)
+	}
+	// A publish toggle is a programme update too.
+	if _, err := s.SetProgrammePublished(ctx, p.ID, false); err != nil {
+		t.Fatalf("SetProgrammePublished: %v", err)
+	}
+	if got := countOutbox(t, s, "programme.updated"); got != 2 {
+		t.Fatalf("programme.updated outbox rows after toggle = %d, want 2", got)
+	}
+}
+
+func TestLessonPublishedOutbox(t *testing.T) {
+	s := setupTestDB(t)
+	ctx := context.Background()
+	p := mustProgramme(t, s, "go-backend-development", 1)
+	c, err := s.CreateCourse(ctx, CourseInput{
+		ProgrammeID: p.ID, Code: "GO101", Slug: "go101", Title: "Foundations",
+	})
+	if err != nil {
+		t.Fatalf("CreateCourse: %v", err)
+	}
+
+	// Created published: one lesson.published.
+	if _, err := s.CreateLesson(ctx, c.ID, LessonInput{Number: 1, Title: "L1", Body: "body"}); err != nil {
+		t.Fatalf("CreateLesson published: %v", err)
+	}
+	if got := countOutbox(t, s, "lesson.published"); got != 1 {
+		t.Fatalf("lesson.published outbox rows after create = %d, want 1", got)
+	}
+	// Created unpublished: no event.
+	if _, err := s.CreateLesson(ctx, c.ID, LessonInput{
+		Number: 2, Title: "L2", Body: "body", Published: boolptr(false),
+	}); err != nil {
+		t.Fatalf("CreateLesson unpublished: %v", err)
+	}
+	if got := countOutbox(t, s, "lesson.published"); got != 1 {
+		t.Fatalf("lesson.published outbox rows after unpublished create = %d, want still 1", got)
+	}
+	// Publishing the second lesson: one more event.
+	if _, err := s.SetLessonPublished(ctx, c.ID, 2, true); err != nil {
+		t.Fatalf("SetLessonPublished true: %v", err)
+	}
+	if got := countOutbox(t, s, "lesson.published"); got != 2 {
+		t.Fatalf("lesson.published outbox rows after publish toggle = %d, want 2", got)
+	}
+	// Unpublishing writes no event.
+	if _, err := s.SetLessonPublished(ctx, c.ID, 2, false); err != nil {
+		t.Fatalf("SetLessonPublished false: %v", err)
+	}
+	if got := countOutbox(t, s, "lesson.published"); got != 2 {
+		t.Fatalf("lesson.published outbox rows after unpublish = %d, want still 2", got)
+	}
+	// Updating a published lesson writes another lesson.published.
+	if _, err := s.UpdateLesson(ctx, c.ID, 1, LessonInput{Number: 1, Title: "L1 revised", Body: "body"}); err != nil {
+		t.Fatalf("UpdateLesson: %v", err)
+	}
+	if got := countOutbox(t, s, "lesson.published"); got != 3 {
+		t.Fatalf("lesson.published outbox rows after update = %d, want 3", got)
 	}
 }

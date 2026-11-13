@@ -20,6 +20,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
@@ -83,6 +84,22 @@ func (s *pgStore) withTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// insertOutbox writes one outbox row. event_id is a fresh UUIDv4;
+// payload is marshalled to JSONB. Callers pass the transaction so
+// the event and its state change commit (or roll back) together
+// (plan §5). Same helper shape as the identity service.
+func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string, payload map[string]any) error {
+	payloadJSON, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	_, err = q.Exec(ctx,
+		`INSERT INTO outbox (event_id, aggregate, aggregate_id, type, payload)
+		 VALUES ($1, $2, $3, $4, $5)`,
+		uuid.NewString(), aggregate, aggregateID, typ, payloadJSON)
+	return err
 }
 
 // nullableUUID converts an optional UUID pointer to a pgtype.UUID
@@ -435,7 +452,17 @@ func (s *pgStore) CreateOrder(ctx context.Context, in CreateOrderInput) (*Order,
 				return ErrDiscountExhausted
 			}
 		}
-		return nil
+		// order.completed, in the same transaction as the order:
+		// CreateOrder is called exactly once per order (the handler
+		// returns the existing order on an idempotent replay), so
+		// exactly one event is written per order.
+		return insertOutbox(ctx, tx, "order", o.ID.String(), "order.completed", map[string]any{
+			"order_id":     o.ID.String(),
+			"user_id":      o.UserID.String(),
+			"programme_id": o.ProgrammeID.String(),
+			"total":        o.Total,
+			"currency":     o.Currency,
+		})
 	})
 	if err != nil {
 		return nil, err

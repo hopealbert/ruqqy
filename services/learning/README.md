@@ -93,14 +93,34 @@ catalogue-unreachable → 503.
 
 ## Events
 
-The plan names `lesson.completed`, `milestone.completed`,
-`course.passed` and `capstone.graded` as learning events, but
-migration 000001 has NO outbox table (same deferred decision as the
-catalogue service in Phase 2). Handlers emit structured log lines for
-those events instead of writing outbox rows. A learning outbox table +
-relay is a schema decision for a later phase (Phase 5, with the
-platform service); until then, consumers cannot subscribe to learning
-events.
+`lesson.completed`, `milestone.completed` and `course.passed` are
+written to the outbox table (migration 000002) in the same
+transaction as the state change that earns them. A repeat completion
+returns the existing row and writes no second event; `course.passed`
+fires once per pass transition. `capstone.graded` has no writer yet:
+no store method grades a capstone today. The handler log lines for
+these events remain as well.
+
+## Outbox relay
+
+One relay goroutine (started in `main.go`, `shared/relay`) delivers
+unpublished outbox rows to the platform service's
+`POST /api/v1/platform/events`, oldest first, and marks each row
+published only after the platform answers 2xx. Delivery is
+at-least-once — the platform dedupes by `event_id` — so a failed
+delivery is logged and retried on the next tick, never dropped.
+
+- `PLATFORM_URL` (default `http://localhost:8086`) — the platform
+  service's base URL, called directly, not via the gateway.
+- `INTERNAL_SERVICE_TOKEN` — the bearer token the relay presents to
+  the platform (the same shared service token the `/internal/*`
+  routes expect).
+- `RELAY_TICK_SECONDS` (default `5`), `RELAY_BATCH_SIZE` (default
+  `50`).
+
+When `PLATFORM_URL` or `INTERNAL_SERVICE_TOKEN` is unset the relay
+logs a warning at startup and stays disabled; outbox rows accumulate
+until it is configured. The envelope is fixed (plan §5).
 
 ## Tests
 

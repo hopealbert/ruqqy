@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/hopealbert/ruqqiacademy/shared/logging"
+	"github.com/hopealbert/ruqqiacademy/shared/relay"
 )
 
 func main() {
@@ -35,6 +36,20 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
+
+	// Outbox relay (plan §5): one goroutine delivers unpublished
+	// order.completed rows to the platform service. It logs a
+	// warning and stays disabled when PLATFORM_URL or
+	// INTERNAL_SERVICE_TOKEN is unset.
+	relayCtx, stopRelay := context.WithCancel(context.Background())
+	defer stopRelay()
+	go relay.Run(relayCtx, pool, relay.Config{
+		PlatformURL: cfg.PlatformURL,
+		Token:       cfg.InternalServiceToken,
+		Tick:        time.Duration(cfg.RelayTickSeconds) * time.Second,
+		BatchSize:   cfg.RelayBatchSize,
+		Log:         log,
+	})
 
 	srv := &Server{
 		Store:     NewPGStore(pool),

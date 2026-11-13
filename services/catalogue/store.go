@@ -22,13 +22,11 @@ var (
 // explicitly reviewed addition, not a flag on these methods.
 
 // Events: the plan (§4.3) names programme.updated and lesson.published
-// as catalogue events, but the catalogue schema (migration 000001) has
-// NO outbox table, and this interface must not invent tables. The pgx
-// implementation therefore LOGS those events (structured log lines
-// with type/aggregate/aggregate_id) instead of writing outbox rows.
-// A catalogue outbox table + relay is a schema decision for a later
-// phase (Phase 5, with the platform service); until then, consumers
-// cannot subscribe to catalogue events.
+// as catalogue events. The pgx implementation writes them to the
+// outbox table (migration 000002) in the same transaction as the
+// change, and the shared relay (shared/relay, one goroutine in the
+// service process) delivers them to the platform service's
+// POST /events.
 
 // Store is the catalogue service's data layer.
 //
@@ -115,8 +113,8 @@ type Store interface {
 	// published (the handler enforces enrolment/preview visibility).
 	GetLesson(ctx context.Context, courseID string, number int) (*Lesson, error)
 	// CreateLesson inserts a lesson. Videos nil becomes []. Published
-	// nil defaults to true. A lesson created published logs a
-	// lesson.published event (see the Events note above).
+	// nil defaults to true. A lesson created published writes a
+	// lesson.published outbox row (see the Events note above).
 	CreateLesson(ctx context.Context, courseID string, in LessonInput) (*Lesson, error)
 	// UpdateLesson applies the input: number/title/body are set as
 	// given, videos replaced only when non-nil, published only when

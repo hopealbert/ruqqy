@@ -150,13 +150,34 @@ fails closed with 503 — never risking a duplicate enrolment.
 
 ## Events
 
-The plan names `order.completed` as the commerce event, but migration
-000001 has NO outbox table (same deferred decision as the catalogue and
-learning services). Handlers emit structured log lines for
-`order.created` / `order.completed` instead of writing outbox rows. A
-commerce outbox table + relay is a schema decision for a later phase
-(Phase 5, with the platform service); until then, consumers cannot
-subscribe to commerce events.
+`Store.CreateOrder` writes one `order.completed` row to the outbox
+table (migration 000002) in the same transaction as the order, so
+exactly one event exists per order — an idempotent checkout replay
+returns the existing order and never calls `CreateOrder` again.
+
+## Outbox relay
+
+One relay goroutine (started in `main.go`, `shared/relay`) delivers
+unpublished outbox rows to the platform service's
+`POST /api/v1/platform/events`, oldest first, and marks each row
+published only after the platform answers 2xx. Delivery is
+at-least-once — the platform dedupes by `event_id` — so a failed
+delivery is logged and retried on the next tick, never dropped.
+
+- `PLATFORM_URL` (default `http://localhost:8086`) — the platform
+  service's base URL, called directly, not via the gateway.
+- `INTERNAL_SERVICE_TOKEN` — the bearer token the relay presents to
+  the platform (the same shared service token used for the learning
+  internal calls).
+- `RELAY_TICK_SECONDS` (default `5`), `RELAY_BATCH_SIZE` (default
+  `50`).
+
+When `PLATFORM_URL` or `INTERNAL_SERVICE_TOKEN` is unset the relay
+logs a warning at startup and stays disabled; outbox rows accumulate
+until it is configured. The envelope is fixed (plan §5):
+`event_id`, `type`, `aggregate`, `aggregate_id`, `user_id` (from the
+stored payload, else null), `payload`, `occurred_at` (RFC3339),
+`consent` (from the stored payload, else false).
 
 ## Tests
 
