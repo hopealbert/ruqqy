@@ -878,3 +878,65 @@ func TestContactValidation(t *testing.T) {
 		t.Fatalf("contact submission = %+v, want the posted fields", sub)
 	}
 }
+
+func TestContactNotifiesSupport(t *testing.T) {
+	store := newFakeStore()
+	srv := newTestServer(store)
+	resend := &stubResend{t: t}
+	resendSrv := httptest.NewServer(http.HandlerFunc(resend.handler))
+	defer resendSrv.Close()
+	srv.Cfg.ResendAPIKey = "re_fake_key"
+	srv.Cfg.ResendBaseURL = resendSrv.URL
+	srv.Cfg.EmailFrom = "noreply@example.com"
+	srv.Cfg.SupportEmail = "support@example.com"
+
+	body := map[string]any{"name": "N", "email": "n@example.com", "message": "hello there"}
+	rec := doReq(t, srv, "POST", "/api/v1/platform/contact", body, nil)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("contact notify: status %d, want 201 (body %s)", rec.Code, rec.Body.String())
+	}
+	resend.mu.Lock()
+	defer resend.mu.Unlock()
+	if resend.hits != 1 {
+		t.Fatalf("resend hits = %d, want 1", resend.hits)
+	}
+	sent := resend.bodies[0]
+	to, _ := sent["to"].([]any)
+	if len(to) != 1 || to[0] != "support@example.com" {
+		t.Fatalf("resend body to = %v, want [support@example.com]", sent["to"])
+	}
+	text, _ := sent["text"].(string)
+	if !strings.Contains(text, "n@example.com") || !strings.Contains(text, "hello there") {
+		t.Fatalf("resend body text = %q, want sender email and message", text)
+	}
+	if len(store.contacts) != 1 {
+		t.Fatalf("stored submissions = %d, want 1", len(store.contacts))
+	}
+}
+
+func TestContactStoredWithoutEmailConfig(t *testing.T) {
+	// Support address set but no Resend key: the submission is still
+	// stored and the 201 stands; nothing is sent.
+	store := newFakeStore()
+	srv := newTestServer(store)
+	resend := &stubResend{t: t}
+	resendSrv := httptest.NewServer(http.HandlerFunc(resend.handler))
+	defer resendSrv.Close()
+	srv.Cfg.ResendBaseURL = resendSrv.URL
+	srv.Cfg.EmailFrom = "noreply@example.com"
+	srv.Cfg.SupportEmail = "support@example.com"
+
+	body := map[string]any{"name": "N", "email": "n@example.com", "message": "hello there"}
+	rec := doReq(t, srv, "POST", "/api/v1/platform/contact", body, nil)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("contact unconfigured: status %d, want 201 (body %s)", rec.Code, rec.Body.String())
+	}
+	resend.mu.Lock()
+	defer resend.mu.Unlock()
+	if resend.hits != 0 {
+		t.Fatalf("resend hits = %d, want 0 (no key configured)", resend.hits)
+	}
+	if len(store.contacts) != 1 {
+		t.Fatalf("stored submissions = %d, want 1", len(store.contacts))
+	}
+}

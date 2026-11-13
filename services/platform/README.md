@@ -153,18 +153,20 @@ admin callers and never written to logs.
 ## Contact (`POST /contact`)
 
 Validates name/email/message, stores the row in
-`contact_submissions`, returns 201. No email is sent from this
-endpoint in this phase.
+`contact_submissions`, returns 201. The submission is then notified
+to the support address (`support_email` setting, else
+`SUPPORT_EMAIL` env — currently the owner's Yahoo address,
+megaman9237@yahoo.com, until a domain email is settled) via the
+Resend dispatch. Notification is best-effort: when email is
+unconfigured or the send fails, the failure is logged and the 201
+still stands — the submission is never lost.
 
 ## Gaps / Phase 6 notes
 
 - `GET /admin/contact` (admin list of contact submissions) is NOT in
   the spec and was not added. If the admin UI needs to read
   submissions, that endpoint belongs in Phase 6.
-- `POST /contact` does not notify anyone: the spec's "routed to email
-  dispatch" needs a decision about the notification recipient
-  (`support_email`) before it is wired. Submissions are never lost —
-  they are in the table.
+
 - The outbox table exists (migration 000001) but no relay runs in
   this phase: the platform service is the ingestion target, and the
   outbox-relay decision was deferred to Phase 5's content/platform

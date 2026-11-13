@@ -21,11 +21,15 @@ package main
 //     src/app/page.tsx.
 //   - contact: NO live copy exists. The live site has no contact
 //     page — only a mailto: link to SUPPORT_EMAIL (src/lib/email.ts;
-//     unset in .env.example, value "") in the footer/menu. The page
-//     is seeded with its title and empty blocks so GET /pages/contact
-//     answers 200 with the shape the frontend expects; the owner
-//     supplies the copy (or the support address) before the page is
-//     linked anywhere. Do not invent an address here.
+//     unset in .env.example, value "") in the footer/menu. The owner
+//     supplied the support address on 2026-11-13
+//     (megaman9237@yahoo.com — the email they signed up for Muse
+//     with, NOT their GitHub address) as a stopgap until they settle
+//     a domain name and domain email, so the page is seeded with one
+//     block carrying that address. When the domain email is ready,
+//     change the block here AND the support_email setting
+//     (PUT /admin/settings) — the settings row wins over the env
+//     fallback for notifications.
 type seedBlock struct {
 	Heading string `json:"heading"`
 	Body    string `json:"body"`
@@ -101,8 +105,13 @@ var seedPages = []seedPage{
 		},
 	},
 	{
-		Slug:   "contact",
-		Title:  "Contact",
-		Blocks: []seedBlock{},
+		Slug:  "contact",
+		Title: "Contact",
+		Blocks: []seedBlock{
+			{
+				Heading: "Email us",
+				Body:    "You can reach Ruqqi Academy at megaman9237@yahoo.com — we read every message.",
+			},
+		},
 	},
 }

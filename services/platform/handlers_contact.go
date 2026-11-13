@@ -1,14 +1,20 @@
-// POST /contact — public contact-form submission (Phase 5).
+// POST /contact — public contact-form submission (Phase 5, wired
+// 2026-11-13).
 //
 // Validates name/email/message, stores the row in
-// contact_submissions and returns 201. No email is sent from this
-// endpoint in this phase: the spec's "routed to email dispatch"
-// needs a decision about the notification recipient (support_email)
-// and is noted as a Phase 6 gap in the README — the submission
-// itself is never lost, it is in the table.
+// contact_submissions and returns 201. The submission is then
+// notified to the support address (settings key support_email,
+// else SUPPORT_EMAIL env — currently the owner's Yahoo address,
+// megaman9237@yahoo.com, until a domain email is settled) via the
+// Resend dispatch in email.go. Notification is best-effort: when
+// email is unconfigured or the send fails, the failure is logged
+// and the 201 still stands — the submission itself is never lost,
+// it is in the table.
 package main
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -45,5 +51,32 @@ func (s *Server) SubmitContact(w http.ResponseWriter, r *http.Request) {
 		s.writeStoreError(w, err)
 		return
 	}
+	// Best-effort notification to the support address. Never fails
+	// the request: the submission is stored and the 201 stands
+	// whether or not the email went out.
+	s.notifyContactSubmission(r.Context(), sub)
 	apierr.WriteData(w, http.StatusCreated, sub)
+}
+
+// notifyContactSubmission sends the submission to the support
+// address (support_email setting, else SUPPORT_EMAIL env). It
+// returns nothing: unconfigured email and send failures are
+// logged, never surfaced — the submission is already stored.
+func (s *Server) notifyContactSubmission(ctx context.Context, sub *ContactSubmission) {
+	cfg := s.resolveResendConfig(ctx)
+	if cfg.SupportEmail == "" {
+		s.Log.Warn("contact notification skipped: no support_email configured")
+		return
+	}
+	if !cfg.configured() {
+		s.Log.Warn("contact notification skipped: email not configured (no Resend key)", "submission_id", sub.ID)
+		return
+	}
+	subject := fmt.Sprintf("New contact message from %s", sub.Name)
+	text := fmt.Sprintf("Name: %s\nEmail: %s\n\n%s\n", sub.Name, sub.Email, sub.Message)
+	if _, err := s.sendResendEmail(ctx, cfg, cfg.SupportEmail, subject, text, ""); err != nil {
+		s.Log.Error("contact notification failed", "submission_id", sub.ID, "error", err)
+		return
+	}
+	s.Log.Info("contact notification sent", "submission_id", sub.ID)
 }
