@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getAllPosts } from '@/lib/blog';
 import { PATHWAYS, pathwayTitle } from '@/lib/pathways';
+import { apiEnabled } from '@/lib/api/flags';
+import { getProgramme, listProgrammes, searchCatalogue } from '@/lib/api/catalogue';
+import { pathwayTitle as apiPathwayTitle, schoolLabel as apiSchoolLabel } from '@/lib/api/mapping';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +26,148 @@ interface Result {
 
 const MAX_LESSONS = 25;
 
+// --- New path: catalogue search (API_SEARCH) --------------------------------
+// Lessons arrive as full Lesson rows carrying only course_id — the course
+// slug/code for the lesson link is NOT in the search response, and the
+// course-by-id lookup is authenticated-only (401 anonymous). Resolve it
+// from the public programme details instead: every programme's module
+// list carries id + slug + code.
+async function apiSearch(query: string): Promise<{ label: string; results: Result[] }[]> {
+  const res = await searchCatalogue(query);
+  const programmes = await listProgrammes();
+  const details = await Promise.all(programmes.map((p) => getProgramme(p.slug)));
+  const byId = new Map<string, { slug: string; code: string; title: string }>();
+  for (const d of details) {
+    if (!d) continue;
+    for (const m of d.modules) byId.set(m.id, { slug: m.slug, code: m.code, title: m.title });
+  }
+
+  const lessonResults: Result[] = res.lessons.slice(0, MAX_LESSONS).map((l) => {
+    const course = byId.get(l.course_id);
+    return {
+      key: `lesson-${l.course_id}-${l.number}`,
+      type: 'Lesson',
+      title: l.title,
+      sub: course ? `${course.code} · ${course.title} · Session ${l.number}` : `Session ${l.number}`,
+      href: course ? `/courses/${course.slug}/sessions/${l.number}` : `/search?q=${encodeURIComponent(query)}`,
+    };
+  });
+
+  return [
+    {
+      label: 'Programmes',
+      results: res.programmes.map((p) => ({ key: `prog-${p.slug}`, type: 'Programme', title: p.title, href: `/programme/${p.slug}` })),
+    },
+    {
+      label: 'Modules',
+      results: res.courses.map((c) => ({
+        key: `course-${c.slug}`,
+        type: 'Module',
+        title: c.title,
+        sub: c.code,
+        href: `/courses/${c.slug}`,
+      })),
+    },
+    { label: 'Lessons', results: lessonResults },
+    {
+      label: 'Pathways',
+      results: res.pathways.map((p) => ({
+        key: `pathway-${p.slug}`,
+        type: 'Pathway',
+        title: apiPathwayTitle(p),
+        sub: apiSchoolLabel(p.school),
+        href: `/pathways/${p.slug}`,
+      })),
+    },
+  ].filter((g) => g.results.length > 0);
+}
+
+// --- Old path: Prisma + files (rollback) ------------------------------------
+async function oldSearch(query: string): Promise<{ label: string; results: Result[] }[]> {
+  const contains = { contains: query, mode: 'insensitive' as const };
+  const [programmes, courses, lessons] = await Promise.all([
+    prisma.programme.findMany({
+      where: { published: true, title: contains },
+      select: { slug: true, title: true },
+      orderBy: { ordering: 'asc' },
+    }),
+    prisma.course.findMany({
+      where: { published: true, title: contains },
+      select: { slug: true, code: true, title: true, programme: { select: { title: true } } },
+      orderBy: { ordering: 'asc' },
+    }),
+    prisma.lesson.findMany({
+      where: { published: true, title: contains, course: { published: true } },
+      select: {
+        number: true,
+        title: true,
+        course: { select: { slug: true, code: true, title: true } },
+      },
+      orderBy: [{ course: { ordering: 'asc' } }, { number: 'asc' }],
+      take: MAX_LESSONS,
+    }),
+  ]);
+
+  const ql = query.toLowerCase();
+  const pathwayResults: Result[] = PATHWAYS.filter(
+    (p) => p.name.toLowerCase().includes(ql) || p.school.toLowerCase().includes(ql),
+  ).map((p) => ({
+    key: `pathway-${p.slug}`,
+    type: 'Pathway',
+    title: pathwayTitle(p),
+    sub: p.school,
+    href: `/pathways/${p.slug}`,
+  }));
+  const blogResults: Result[] = getAllPosts()
+    .filter(
+      (p) =>
+        p.title.toLowerCase().includes(ql) ||
+        p.excerpt.toLowerCase().includes(ql) ||
+        p.category.toLowerCase().includes(ql),
+    )
+    .map((p) => ({
+      key: `blog-${p.slug}`,
+      type: 'Article',
+      title: p.title,
+      sub: p.category,
+      href: `/blog/${p.slug}`,
+    }));
+
+  return [
+    {
+      label: 'Programmes',
+      results: programmes.map((p) => ({
+        key: `prog-${p.slug}`,
+        type: 'Programme',
+        title: p.title,
+        href: `/programme/${p.slug}`,
+      })),
+    },
+    {
+      label: 'Modules',
+      results: courses.map((c) => ({
+        key: `course-${c.slug}`,
+        type: 'Module',
+        title: c.title,
+        sub: `${c.code} · ${c.programme.title}`,
+        href: `/courses/${c.slug}`,
+      })),
+    },
+    {
+      label: 'Lessons',
+      results: lessons.map((l) => ({
+        key: `lesson-${l.course.slug}-${l.number}`,
+        type: 'Lesson',
+        title: l.title,
+        sub: `${l.course.code} · ${l.course.title} · Session ${l.number}`,
+        href: `/courses/${l.course.slug}/sessions/${l.number}`,
+      })),
+    },
+    { label: 'Pathways', results: pathwayResults },
+    { label: 'Articles', results: blogResults },
+  ].filter((g) => g.results.length > 0);
+}
+
 export default async function SearchPage({
   searchParams,
 }: {
@@ -33,88 +178,7 @@ export default async function SearchPage({
 
   let groups: { label: string; results: Result[] }[] = [];
   if (query.length >= 2) {
-    const contains = { contains: query, mode: 'insensitive' as const };
-    const [programmes, courses, lessons] = await Promise.all([
-      prisma.programme.findMany({
-        where: { published: true, title: contains },
-        select: { slug: true, title: true },
-        orderBy: { ordering: 'asc' },
-      }),
-      prisma.course.findMany({
-        where: { published: true, title: contains },
-        select: { slug: true, code: true, title: true, programme: { select: { title: true } } },
-        orderBy: { ordering: 'asc' },
-      }),
-      prisma.lesson.findMany({
-        where: { published: true, title: contains, course: { published: true } },
-        select: {
-          number: true,
-          title: true,
-          course: { select: { slug: true, code: true, title: true } },
-        },
-        orderBy: [{ course: { ordering: 'asc' } }, { number: 'asc' }],
-        take: MAX_LESSONS,
-      }),
-    ]);
-
-    const ql = query.toLowerCase();
-    const pathwayResults: Result[] = PATHWAYS.filter(
-      (p) => p.name.toLowerCase().includes(ql) || p.school.toLowerCase().includes(ql),
-    ).map((p) => ({
-      key: `pathway-${p.slug}`,
-      type: 'Pathway',
-      title: pathwayTitle(p),
-      sub: p.school,
-      href: `/pathways/${p.slug}`,
-    }));
-    const blogResults: Result[] = getAllPosts()
-      .filter(
-        (p) =>
-          p.title.toLowerCase().includes(ql) ||
-          p.excerpt.toLowerCase().includes(ql) ||
-          p.category.toLowerCase().includes(ql),
-      )
-      .map((p) => ({
-        key: `blog-${p.slug}`,
-        type: 'Article',
-        title: p.title,
-        sub: p.category,
-        href: `/blog/${p.slug}`,
-      }));
-
-    groups = [
-      {
-        label: 'Programmes',
-        results: programmes.map((p) => ({
-          key: `prog-${p.slug}`,
-          type: 'Programme',
-          title: p.title,
-          href: `/programme/${p.slug}`,
-        })),
-      },
-      {
-        label: 'Modules',
-        results: courses.map((c) => ({
-          key: `course-${c.slug}`,
-          type: 'Module',
-          title: c.title,
-          sub: `${c.code} · ${c.programme.title}`,
-          href: `/courses/${c.slug}`,
-        })),
-      },
-      {
-        label: 'Lessons',
-        results: lessons.map((l) => ({
-          key: `lesson-${l.course.slug}-${l.number}`,
-          type: 'Lesson',
-          title: l.title,
-          sub: `${l.course.code} · ${l.course.title} · Session ${l.number}`,
-          href: `/courses/${l.course.slug}/sessions/${l.number}`,
-        })),
-      },
-      { label: 'Pathways', results: pathwayResults },
-      { label: 'Articles', results: blogResults },
-    ].filter((g) => g.results.length > 0);
+    groups = apiEnabled('SEARCH') ? await apiSearch(query) : await oldSearch(query);
   }
 
   const total = groups.reduce((n, g) => n + g.results.length, 0);

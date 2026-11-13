@@ -13,10 +13,80 @@ import {
   hasAnyProgrammeScope,
   summariseGrants,
 } from '@/lib/permissions';
+import { apiEnabled } from '@/lib/api/flags';
+import { getGoViewer } from '@/lib/api/viewer';
+import { getAdminOverview, listSettings } from '@/lib/api/learning';
+import { listProgrammes } from '@/lib/api/catalogue';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminOverviewPage() {
+  if (apiEnabled('ADMIN')) return <GoAdminOverviewPage />;
+  return <LegacyAdminOverviewPage />;
+}
+
+// --- New path: platform overview + settings presence + catalogue counts -----
+// Settings values are never displayed — only whether each integration key
+// is set. Exact registered-user and completed-order totals have no API
+// (list endpoints are cursor-paginated without totals), so the overview
+// shows what the platform overview provides plus catalogue counts.
+async function GoAdminOverviewPage() {
+  const viewer = await getGoViewer();
+  if (!viewer) redirect('/signin');
+  const areas: { href: string; label: string; show: boolean }[] = [
+    { href: '/admin/users', label: 'Users — learners, access and progress', show: canManageUsers(viewer) },
+    { href: '/admin/content', label: 'Content — programmes, modules, lessons and documents', show: hasAnyProgrammeScope(viewer) },
+    { href: '/admin/pricing', label: 'Pricing & discounts — per-programme prices, codes, orders', show: canManagePricing(viewer) },
+    { href: '/admin/system', label: 'System — build, integrations and activity', show: canAccessSystem(viewer) },
+  ];
+  const [overview, settings, programmes] = await Promise.all([
+    getAdminOverview(),
+    listSettings(),
+    listProgrammes(),
+  ]);
+  const settingSet = new Set(settings.map((s) => s.key));
+  const pixelOn = settingSet.has('meta_pixel_id');
+  const capiOn = settingSet.has('meta_pixel_id') && settingSet.has('meta_capi_token');
+  const emailOn = settingSet.has('resend_api_key');
+  const modules = programmes.reduce((n, p) => n + (p.module_count ?? 0), 0);
+  const lessons = programmes.reduce((n, p) => n + (p.session_count ?? 0), 0);
+  return (
+    <>
+      <p className="form-note">
+        Signed in as {viewer.superAdmin ? 'super admin (full control)' : `staff — ${summariseGrants(viewer.grants).join(', ') || 'no grants'}`}.
+      </p>
+      <h2>Your areas</h2>
+      <ul className="plain-list">
+        {areas.filter((a) => a.show).map((a) => (
+          <li key={a.href}><Link href={a.href}>{a.label}</Link></li>
+        ))}
+      </ul>
+
+      <div className="stat-row">
+        <div className="stat"><strong>{overview.counts.activity_events}</strong><span>activity events recorded</span></div>
+        <div className="stat"><strong>{overview.counts.waitlist_signups}</strong><span>waitlist signups</span></div>
+        <div className="stat"><strong>{overview.counts.contact_submissions}</strong><span>contact submissions</span></div>
+        <div className="stat"><strong>{overview.counts.at_risk_students}</strong><span>at-risk students</span></div>
+        <div className="stat"><strong>{programmes.length} programmes · {modules} courses · {lessons}</strong><span>lessons in the catalogue</span></div>
+      </div>
+
+      {canManageSettings(viewer) && (
+        <>
+          <h2>Integrations</h2>
+          <dl className="totals">
+            <div><dt>Browser pixel</dt><dd>{pixelOn ? 'Configured (meta_pixel_id is set)' : 'Not configured'}</dd></div>
+            <div><dt>Conversions API</dt><dd>{capiOn ? 'Configured (pixel ID + access token set)' : 'Not configured'}</dd></div>
+            <div><dt>Transactional email</dt><dd>{emailOn ? 'Configured (Resend API key is set)' : 'Not configured — email flows complete but sends are skipped'}</dd></div>
+          </dl>
+          <p>Configuration comes from the platform settings only — see /admin/system. Secret values are never shown here.</p>
+        </>
+      )}
+    </>
+  );
+}
+
+// --- Old path: Auth.js session + Prisma (rollback) --------------------------
+async function LegacyAdminOverviewPage() {
   const session = await auth();
   if (!session?.user) redirect('/signin');
   const viewer = (await getViewer(session.user))!;

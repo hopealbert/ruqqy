@@ -579,9 +579,15 @@ func (s *Server) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		s.writeStoreError(w, err)
 		return
 	}
-	tokens, ok := s.newSession(ctx, w, r, user)
-	if !ok {
+	if _, ok := s.newSession(ctx, w, r, user); !ok {
 		return
 	}
-	apierr.WriteData(w, http.StatusOK, tokens)
+	// Browser flow: Google redirected the user's browser here, so finish
+	// with a redirect to the frontend (which reads the session from the
+	// httpOnly cookies set above) instead of a JSON body — a 200 JSON page
+	// would strand the user on the gateway origin. In local development
+	// the frontend and gateway share the localhost host, so the cookies
+	// set here reach the frontend; in production the frontend must share
+	// the gateway's parent domain (see docs/CUTOVER-RUNBOOK.md §5).
+	http.Redirect(w, r, s.Cfg.FrontendURL+"/dashboard", http.StatusFound)
 }

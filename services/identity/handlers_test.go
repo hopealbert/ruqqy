@@ -47,6 +47,7 @@ type fakeStore struct {
 	verif    map[string]*fakeVerifToken // keyed by token hash
 	refresh  map[string]*fakeRefreshToken
 	perms    map[string][]*StaffPermission
+	oauth    map[string]string // provider|providerAccountID -> userID
 	outbox   []*OutboxEvent
 	lastRaw  map[string]string // identifier|kind -> raw token (tests only)
 }
@@ -59,6 +60,7 @@ func newFakeStore() *fakeStore {
 		verif:    make(map[string]*fakeVerifToken),
 		refresh:  make(map[string]*fakeRefreshToken),
 		perms:    make(map[string][]*StaffPermission),
+		oauth:    make(map[string]string),
 		lastRaw:  make(map[string]string),
 	}
 }
@@ -386,11 +388,24 @@ func (f *fakeStore) RevokeAllRefreshTokens(ctx context.Context, userID string) e
 }
 
 func (f *fakeStore) LinkOAuthAccount(ctx context.Context, userID, provider, providerAccountID string, accessToken, refreshToken *string, expiresAt *time.Time) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.oauth[provider+"|"+providerAccountID] = userID
 	return nil
 }
 
 func (f *fakeStore) GetUserByOAuthAccount(ctx context.Context, provider, providerAccountID string) (*User, error) {
-	return nil, ErrNotFound
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	userID, ok := f.oauth[provider+"|"+providerAccountID]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	user, ok := f.users[userID]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return user, nil
 }
 
 func (f *fakeStore) GetPermissions(ctx context.Context, userID string) ([]*StaffPermission, error) {
@@ -476,7 +491,7 @@ func newTestServer() (*Server, *fakeStore) {
 		Store:  store,
 		Mailer: nil, // verification links are not sent in tests
 		Google: nil, // Google disabled in tests
-		Cfg:    Config{JWTSecret: "test-secret"},
+		Cfg:    Config{JWTSecret: "test-secret", FrontendURL: "http://localhost:3000"},
 		Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	return srv, store
@@ -819,6 +834,62 @@ func TestGoogleNotConfigured(t *testing.T) {
 	// Callback without a state cookie is rejected before config matters.
 	rec = doReq(t, srv, "GET", "/api/v1/identity/auth/google/callback?code=x&state=y", nil, nil)
 	mustStatus(t, rec, http.StatusBadRequest)
+}
+
+// fakeGoogleClient stubs the Google OAuth2 code flow for callback tests.
+type fakeGoogleClient struct {
+	profile *GoogleUser
+	err     error
+}
+
+func (f *fakeGoogleClient) AuthURL(state string) string {
+	return "https://accounts.google.com/o/oauth2/v2/auth?state=" + state
+}
+
+func (f *fakeGoogleClient) ExchangeCode(ctx context.Context, code string) (*GoogleUser, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.profile, nil
+}
+
+func TestGoogleCallbackRedirectsToFrontend(t *testing.T) {
+	srv, store := newTestServer()
+	srv.Google = &fakeGoogleClient{profile: &GoogleUser{
+		Sub: "google-123", Email: "guser@example.com", Name: "G User",
+	}}
+	rec := doReq(t, srv, "GET", "/api/v1/identity/auth/google/callback?code=code123&state=state123", nil,
+		map[string]string{"Cookie": "oauth_state=state123"})
+	if rec.Code != http.StatusFound {
+		t.Fatalf("status = %d, want %d; body = %s", rec.Code, http.StatusFound, rec.Body.String())
+	}
+	if loc := rec.Header().Get("Location"); loc != "http://localhost:3000/dashboard" {
+		t.Fatalf("Location = %q, want %q", loc, "http://localhost:3000/dashboard")
+	}
+	var gotAccess, gotRefresh bool
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == AccessCookieName && c.Value != "" {
+			gotAccess = true
+		}
+		if c.Name == RefreshCookieName && c.Value != "" {
+			gotRefresh = true
+		}
+	}
+	if !gotAccess || !gotRefresh {
+		t.Fatalf("token cookies set: access=%v refresh=%v", gotAccess, gotRefresh)
+	}
+	// The brand-new Google user exists, is verified (Google proves the
+	// email) and has the Google account linked.
+	user, err := store.GetUserByIdentifier(context.Background(), "guser@example.com")
+	if err != nil {
+		t.Fatalf("GetUserByIdentifier: %v", err)
+	}
+	if user.EmailVerifiedAt == nil {
+		t.Fatal("google user is not verified")
+	}
+	if _, err := store.GetUserByOAuthAccount(context.Background(), "google", "google-123"); err != nil {
+		t.Fatalf("GetUserByOAuthAccount: %v", err)
+	}
 }
 
 func TestForgotAndResetPassword(t *testing.T) {

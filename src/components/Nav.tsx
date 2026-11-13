@@ -20,8 +20,11 @@ interface AdminItem {
 }
 
 interface MeData {
+  signedIn?: boolean;
   resumeUrl: string | null;
   admin: AdminItem[] | null;
+  name?: string | null;
+  email?: string | null;
 }
 
 interface MenuLink {
@@ -63,35 +66,41 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
     };
   }, [open ]);
 
-  // Role-specific menu data for signed-in users.
+  // Role-specific menu data. /api/me is flag-gated (API_ME): under the
+  // new path it reads the identity token pair, so it is also the signal
+  // that a BFF-signed-in user exists (next-auth knows nothing about that
+  // session). Fetched on mount, not only for next-auth sessions.
   useEffect(() => {
-    if (status !== 'authenticated') {
-      setMe(null);
-      return;
-    }
     let cancelled = false;
     fetch('/api/me')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!cancelled && data?.signedIn) {
-          setMe({ resumeUrl: data.resumeUrl ?? null, admin: data.admin ?? null });
+        if (!cancelled && data) {
+          setMe({
+            resumeUrl: data.resumeUrl ?? null,
+            admin: data.admin ?? null,
+            signedIn: data.signedIn === true,
+            name: data.name ?? null,
+            email: data.email ?? null,
+          });
         }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [status]);
+  }, [status, pathname]);
 
-  const signedIn = status === 'authenticated' && !!user;
+  const signedIn = me?.signedIn === true || (status === 'authenticated' && !!user);
+  const displayName = me?.name || me?.email || user?.name || user?.email || '';
 
   const visitorLinks: MenuLink[] = [
-    { href: '/#curriculum', label: 'All Programmes' },
-    { href: '/#curriculum', label: 'Curriculum' },
-    { href: '/#why-ruqqi', label: 'Why Ruqqi' },
+    { href: '/programmes', label: 'All Programmes' },
+    { href: '/curriculum', label: 'Curriculum' },
+    { href: '/why-ruqqi', label: 'Why Ruqqi' },
     { href: '/blog', label: 'Blog' },
-    { href: '/#faq', label: 'FAQ' },
-    ...(supportEmail ? [{ href: `mailto:${supportEmail}`, label: 'Contact' }] : []),
+    { href: '/faq', label: 'FAQ' },
+    { href: '/contact', label: 'Contact' },
   ];
 
   const studentLinks: MenuLink[] = [
@@ -101,13 +110,13 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
     { href: '/scores', label: 'My Scores' },
     { href: '/calendar', label: 'Study Calendar' },
     { href: '/blog', label: 'Blog' },
-    { href: '/#faq', label: 'FAQ' },
+    { href: '/faq', label: 'FAQ' },
     { href: '/account', label: 'Settings' },
   ];
 
   const links = signedIn ? studentLinks : visitorLinks;
   const adminItems = signedIn ? me?.admin : null;
-  const initial = (user?.name || user?.email || 'R').trim().charAt(0).toUpperCase();
+  const initial = displayName.trim().charAt(0).toUpperCase() || 'R';
 
   // Current-page detection for the active highlighting: home anchors are
   // "current" on the homepage itself, Blog covers its articles, the Admin
@@ -208,7 +217,14 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
                     type="button"
                     className="menu-item"
                     role="menuitem"
-                    onClick={() => signOut({ callbackUrl: '/' })}
+                    onClick={async () => {
+                      // Clear the BFF token pair first (no-op on the old
+                      // path), then the next-auth session.
+                      try {
+                        await fetch('/api/auth/signout', { method: 'POST' });
+                      } catch {}
+                      await signOut({ callbackUrl: '/' });
+                    }}
                   >
                     Sign out
                   </button>

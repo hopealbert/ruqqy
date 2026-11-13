@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { fbqTrack } from './MetaPixel';
@@ -22,6 +22,10 @@ const fmt = (n: number, currency: string) =>
 export default function CheckoutForm({ programme, initial }: { programme: ProgrammeInfo; initial: Totals }) {
   const router = useRouter();
   const { update } = useSession();
+  // One idempotency key per checkout attempt, stable across retries of
+  // the same attempt (double-clicks, network retries) so commerce never
+  // creates a second order or enrolment.
+  const idempotencyKey = useRef<string>(crypto.randomUUID());
   const [code, setCode] = useState('');
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [totals, setTotals] = useState<Totals>(initial);
@@ -53,7 +57,7 @@ export default function CheckoutForm({ programme, initial }: { programme: Progra
     const res = await fetch('/api/checkout/complete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ programmeSlug: programme.slug, code: appliedCode || '' }),
+      body: JSON.stringify({ programmeSlug: programme.slug, code: appliedCode || '', idempotencyKey: idempotencyKey.current }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -61,6 +65,11 @@ export default function CheckoutForm({ programme, initial }: { programme: Progra
       setBusy(false);
       return;
     }
+    // Browser Pixel fires only when the BFF returns deduplication event
+    // ids (legacy path). In the Go path the platform service fires the
+    // server-side CompleteRegistration/Purchase from the order.completed
+    // event, so no browser fire here — firing without a shared event_id
+    // would double-count the conversion.
     if (!data.alreadyEnrolled) {
       if (data.registrationEventId) fbqTrack('CompleteRegistration', {}, data.registrationEventId);
       if (data.purchaseEventId)
@@ -77,8 +86,12 @@ export default function CheckoutForm({ programme, initial }: { programme: Progra
         );
     }
     // Refresh the session token so the enrolment granted by this order is in
-    // the cookie before any content route is requested.
-    await update();
+    // the cookie before any content route is requested. The Go BFF already
+    // rotates and sets the fresh pair on its response; the legacy path
+    // needs the Auth.js session refresh. Either way this is best-effort.
+    try {
+      await update();
+    } catch {}
     router.push('/dashboard?enrolled=1');
     router.refresh();
   }

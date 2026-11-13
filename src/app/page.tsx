@@ -6,6 +6,17 @@ import { getPublishedProgrammes } from '@/lib/catalogue';
 import { getEnrolledProgrammeIds, hasPlatformOverride } from '@/lib/payments';
 import { PATHWAYS, SCHOOL_ORDER, pathwayTitle, type Pathway } from '@/lib/pathways';
 import { getUserProgress } from '@/lib/progress';
+import { apiEnabled } from '@/lib/api/flags';
+import { listProgrammes } from '@/lib/api/catalogue';
+import { listBlogPosts } from '@/lib/api/content';
+import { listPathways } from '@/lib/api/catalogue';
+import { getCurrentUser, getResumeUrl } from '@/lib/api/auth';
+import {
+  SCHOOL_ORDER as API_SCHOOL_ORDER,
+  pathwayMark as apiPathwayMark,
+  pathwayTitle as apiPathwayTitle,
+  schoolLabel as apiSchoolLabel,
+} from '@/lib/api/mapping';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,44 +73,83 @@ function CurriculumRow({ mark, title, href }: { mark: string; title: string; hre
   );
 }
 
-export default async function LandingPage() {
-  const session = await auth();
-  const user = session?.user;
-  const posts = getAllPosts().slice(0, 3);
-
-  // Signed-in hero action: the learner's next incomplete session, exactly
-  // as the dashboard computes it.
-  let resumeUrl: string | null = null;
-  if (user?.id) {
-    const programmes = await getPublishedProgrammes();
-    const enrolledIds = hasPlatformOverride(user)
-      ? new Set(programmes.map((p) => p.id))
-      : await getEnrolledProgrammeIds(user.id);
-    if (enrolledIds.size > 0) {
-      const progress = await getUserProgress(user.id);
-      outer: for (const p of programmes) {
-        if (!enrolledIds.has(p.id)) continue;
-        for (const c of p.courses) {
-          const lesson = c.lessons.find((l) => !progress.completedLessonIds.has(l.id));
-          if (lesson) {
-            resumeUrl = `/courses/${c.slug}/sessions/${lesson.number}`;
-            break outer;
-          }
-        }
-      }
+// Old-path resume logic (rollback): the learner's next incomplete session,
+// exactly as the dashboard computes it.
+async function oldResumeUrl(user: Parameters<typeof hasPlatformOverride>[0] | null | undefined): Promise<string | null> {
+  if (!user?.id) return null;
+  const programmes = await getPublishedProgrammes();
+  const enrolledIds = hasPlatformOverride(user)
+    ? new Set(programmes.map((p) => p.id))
+    : await getEnrolledProgrammeIds(user.id);
+  if (enrolledIds.size === 0) return null;
+  const progress = await getUserProgress(user.id);
+  for (const p of programmes) {
+    if (!enrolledIds.has(p.id)) continue;
+    for (const c of p.courses) {
+      const lesson = c.lessons.find((l) => !progress.completedLessonIds.has(l.id));
+      if (lesson) return `/courses/${c.slug}/sessions/${lesson.number}`;
     }
+  }
+  return null;
+}
+
+export default async function LandingPage() {
+  // New path (API_HOMEPAGE): catalogue programmes + pathways and the latest
+  // content-service blog posts; the resume URL comes from the learning
+  // dashboard. Old path (rollback): the file/Prisma reads below.
+  let posts: { slug: string; title: string; excerpt: string; category: string; date: string; readMinutes: number }[];
+  let pathways: Pathway[];
+  let schoolOrder: readonly string[];
+  let resumeUrl: string | null = null;
+  let signedIn = false;
+
+  if (apiEnabled('HOMEPAGE')) {
+    const [, apiPosts, apiPathways] = await Promise.all([
+      listProgrammes(),
+      listBlogPosts(),
+      listPathways(),
+    ]);
+    posts = apiPosts.slice(0, 3).map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      excerpt: p.excerpt,
+      category: p.category,
+      date: (p.published_at ?? p.created_at ?? '').slice(0, 10),
+      readMinutes: p.read_minutes,
+    }));
+    pathways = apiPathways.map((p) => ({
+      slug: p.slug,
+      name: p.title,
+      school: apiSchoolLabel(p.school),
+      mark: apiPathwayMark(p),
+      certification: p.school !== 'Career',
+      overview: p.overview,
+      outcomes: p.outcomes,
+    }));
+    schoolOrder = API_SCHOOL_ORDER;
+    const me = await getCurrentUser();
+    signedIn = !!me;
+    if (me) resumeUrl = await getResumeUrl();
+  } else {
+    const session = await auth();
+    const user = session?.user;
+    signedIn = !!user;
+    posts = getAllPosts().slice(0, 3);
+    pathways = PATHWAYS;
+    schoolOrder = SCHOOL_ORDER;
+    resumeUrl = await oldResumeUrl(user);
   }
 
   const primaryCta = resumeUrl ? (
     <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
-  ) : user ? (
+  ) : signedIn ? (
     <a href="#curriculum" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</a>
   ) : (
     <Link href="/signup" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</Link>
   );
 
-  const pathwaysBySchool = (school: string): Pathway[] => PATHWAYS.filter((p) => p.school === school);
-  const jobSearch = PATHWAYS.filter((p) => p.school === 'Job search');
+  const pathwaysBySchool = (school: string): Pathway[] => pathways.filter((p) => p.school === school);
+  const jobSearch = pathways.filter((p) => p.school === 'Job search');
 
   return (
     <>
@@ -156,7 +206,7 @@ export default async function LandingPage() {
           <div className="lp-ctas" style={{ marginTop: 30 }}>
             {resumeUrl ? (
               <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
-            ) : user ? (
+            ) : signedIn ? (
               <a href="#curriculum" className="btn btn-primary btn-lg">Start Learning Now (it&rsquo;s free)</a>
             ) : (
               <Link href="/signup" className="btn btn-primary btn-lg">Start Learning Now (it&rsquo;s free)</Link>
@@ -178,7 +228,7 @@ export default async function LandingPage() {
           <div className="lp-ctas" style={{ marginTop: 30 }}>
             {resumeUrl ? (
               <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
-            ) : user ? (
+            ) : signedIn ? (
               <a href="#curriculum" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</a>
             ) : (
               <Link href="/signup" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</Link>
@@ -217,7 +267,7 @@ export default async function LandingPage() {
         <div className="container">
           <h2 className="curr-heading">Recommended curriculum:</h2>
 
-          {SCHOOL_ORDER.map((school) => (
+          {schoolOrder.map((school) => (
             <div key={school} className="curr-group">
               <h3>{school}</h3>
               <ul className="curr-rows">
@@ -264,7 +314,7 @@ export default async function LandingPage() {
             <div className="lp-ctas">
               {resumeUrl ? (
                 <Link href={resumeUrl} className="btn btn-primary btn-lg">Continue learning</Link>
-              ) : user ? (
+              ) : signedIn ? (
                 <a href="#curriculum" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</a>
               ) : (
                 <Link href="/signup" className="btn btn-primary btn-lg">Get started (it&rsquo;s free)</Link>

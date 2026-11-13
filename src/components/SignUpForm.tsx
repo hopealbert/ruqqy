@@ -5,7 +5,15 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { fbqTrack } from './MetaPixel';
 
-export default function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
+interface SignUpFormProps {
+  googleEnabled: boolean;
+  /** Gateway Google entry point (new path) — null when Google is not configured. */
+  googleUrl?: string | null;
+  /** New path: sign up through the identity BFF instead of the old route. */
+  useApiAuth?: boolean;
+}
+
+export default function SignUpForm({ googleEnabled, googleUrl, useApiAuth }: SignUpFormProps) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -13,6 +21,7 @@ export default function SignUpForm({ googleEnabled }: { googleEnabled: boolean }
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,6 +40,14 @@ export default function SignUpForm({ googleEnabled }: { googleEnabled: boolean }
     }
     // Browser CompleteRegistration sharing the server's event_id (dedupe).
     if (data.registrationEventId) fbqTrack('CompleteRegistration', {}, data.registrationEventId);
+    if (useApiAuth) {
+      // The identity service creates the account UNVERIFIED and issues no
+      // tokens: sign-in refuses unverified emails, so there is no automatic
+      // sign-in here — the user verifies first, then signs in.
+      setCreated(true);
+      setBusy(false);
+      return;
+    }
     const login = await signIn('credentials', { identifier: email, password, redirect: false });
     if (login?.error) {
       router.push('/signin');
@@ -38,6 +55,25 @@ export default function SignUpForm({ googleEnabled }: { googleEnabled: boolean }
     }
     router.push('/dashboard');
     router.refresh();
+  }
+
+  function googleSignIn() {
+    if (useApiAuth && googleUrl) {
+      window.location.href = googleUrl;
+      return;
+    }
+    signIn('google', { callbackUrl: '/dashboard' });
+  }
+
+  if (created) {
+    return (
+      <div className="auth-box">
+        <p className="form-status" role="status">
+          Your account is created. We sent a verification link to <strong>{email}</strong> —
+          open it, then <Link href="/signin">sign in</Link>.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -71,7 +107,7 @@ export default function SignUpForm({ googleEnabled }: { googleEnabled: boolean }
       {googleEnabled && (
         <>
           <div className="auth-divider"><span>or</span></div>
-          <button type="button" className="btn btn-secondary btn-block" onClick={() => signIn('google', { callbackUrl: '/dashboard' })}>
+          <button type="button" className="btn btn-secondary btn-block" onClick={googleSignIn}>
             Continue with Google
           </button>
         </>

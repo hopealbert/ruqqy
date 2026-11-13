@@ -1,10 +1,44 @@
+// BFF: mark a session complete. New path (Go): learning POST
+// /sessions/:lessonId/complete (idempotent, enrolment-checked by the
+// service, emits lesson.completed).
+//
+// Known gap: the learning API has NO un-complete endpoint, so
+// completed=false is refused with 501 rather than faked. The session
+// toggle in the Go path only offers "mark complete".
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { userEnrolledInCourse } from '@/lib/payments';
 import { recordEvent, EVENT } from '@/lib/events';
+import { apiEnabled } from '@/lib/api/flags';
+import { ApiError, gatewayFetch } from '@/lib/api/client';
 
 export async function POST(req: Request) {
+  if (!apiEnabled('COURSES')) return oldSession(req);
+  const { lessonId, completed } = await req.json().catch(() => ({}));
+  if (typeof lessonId !== 'string' || !lessonId) {
+    return NextResponse.json({ error: 'lessonId required' }, { status: 400 });
+  }
+  if (!completed) {
+    return NextResponse.json(
+      { error: 'Un-marking a session is not supported yet — the learning API only records completions.' },
+      { status: 501 },
+    );
+  }
+  try {
+    await gatewayFetch(`/api/v1/learning/sessions/${encodeURIComponent(lessonId)}/complete`, {
+      method: 'POST',
+      body: {},
+    });
+    return NextResponse.json({ ok: true, completed: true });
+  } catch (e) {
+    const err = e as ApiError;
+    return NextResponse.json({ error: err.message || 'Could not save your progress.' }, { status: err.status || 500 });
+  }
+}
+
+// --- Old path: Auth.js session + Prisma (rollback) --------------------------
+async function oldSession(req: Request) {
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
   const { lessonId, completed } = await req.json().catch(() => ({}));

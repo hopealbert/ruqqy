@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAllPosts, formatPostDate } from '@/lib/blog';
+import { apiEnabled } from '@/lib/api/flags';
+import { listBlogPosts } from '@/lib/api/content';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Blog',
@@ -8,8 +12,17 @@ export const metadata: Metadata = {
     'Practical articles from Ruqqi Academy across Engineering, Content Creation, Marketing and Business — the academy\u2019s guides, in the open.',
 };
 
-export default function BlogIndexPage() {
-  const posts = getAllPosts();
+export default async function BlogIndexPage() {
+  const posts = apiEnabled('BLOG')
+    ? (await listBlogPosts()).map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        category: p.category,
+        excerpt: p.excerpt,
+        date: (p.published_at ?? p.created_at ?? '').slice(0, 10),
+        readMinutes: p.read_minutes,
+      }))
+    : getAllPosts();
   return (
     <div className="container page">
       <div className="page-head">

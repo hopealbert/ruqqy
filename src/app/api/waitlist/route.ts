@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { recordEvent, EVENT } from '@/lib/events';
+import { apiEnabled } from '@/lib/api/flags';
+import { errorJson } from '@/lib/api/bff';
+import { joinWaitlist } from '@/lib/api/content';
 
-// Notify-me signups for announced-but-unlaunched programmes. Stored as
-// ActivityEvent rows (type "waitlist_signup") rather than a dedicated table:
-// the email and programme slug ride in the event metadata, which keeps the
-// log the single place future student-relations tooling reads.
+// Notify-me signups for announced-but-unlaunched programmes. New path:
+// stored by the content service (POST /waitlist), which emits
+// waitlist.signed_up. Old path (rollback): stored as ActivityEvent rows
+// (type "waitlist_signup").
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9-]{1,64}$/;
@@ -19,6 +22,19 @@ export async function POST(req: Request) {
   }
   if (!SLUG_RE.test(programme)) {
     return NextResponse.json({ error: 'Unknown programme.' }, { status: 400 });
+  }
+
+  if (apiEnabled('WAITLIST')) {
+    try {
+      await joinWaitlist(email, programme);
+    } catch (e) {
+      const status = (e as { status?: number })?.status ?? 500;
+      // A duplicate signup is a success to the caller (the content
+      // service answers 200 with the same id).
+      if (status >= 500) return errorJson('Something went wrong — please try again.', 502);
+      return errorJson((e as Error)?.message || 'Something went wrong — please try again.', status);
+    }
+    return NextResponse.json({ ok: true });
   }
 
   await recordEvent(null, EVENT.WAITLIST_SIGNUP, { email, programme });

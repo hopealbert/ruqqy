@@ -302,24 +302,20 @@ paths:
       tags:
       - auth
       responses:
-        '200':
-          description: Google account linked or user created; same token pair as sign-in.
-          content:
-            application/json:
+        '302':
+          description: Google account linked or user created; the browser is redirected to the frontend dashboard with the session in httpOnly cookies (Phase 6 fix — the callback runs as a browser navigation, so a 200 JSON body would strand the user on the gateway origin).
+          headers:
+            Location:
               schema:
-                type: object
-                required:
-                - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/AuthTokens'
+                type: string
+                example: http://localhost:3000/dashboard
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
-      description: Links or creates the user; Google accounts are verified by definition.
+      description: Links or creates the user; Google accounts are verified by definition. Sets the access + refresh token cookies, then redirects to FRONTEND_URL + /dashboard.
       parameters:
       - name: code
         in: query

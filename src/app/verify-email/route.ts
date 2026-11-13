@@ -2,12 +2,20 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { consumeToken } from '@/lib/tokens';
 import { recordEvent, EVENT } from '@/lib/events';
+import { apiEnabled } from '@/lib/api/flags';
+import { gatewayPost } from '@/lib/api/bff';
 
-// GET /api/auth/verify-email?token=… — marks the account's email verified and
+// GET /verify-email?token=<token> — marks the account's email verified and
 // redirects into the account page with a status flag.
-export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const token = url.searchParams.get('token') || '';
+async function newVerify(url: URL, token: string) {
+  const base = process.env.NEXTAUTH_URL || url.origin;
+  if (!token) return NextResponse.redirect(`${base}/account?verify=invalid`);
+  const res = await gatewayPost('/api/v1/identity/auth/verify-email', { token });
+  if (!res.ok) return NextResponse.redirect(`${base}/account?verify=invalid`);
+  return NextResponse.redirect(`${base}/account?verify=done`);
+}
+
+async function oldVerify(url: URL, token: string) {
   const base = process.env.NEXTAUTH_URL || url.origin;
   const userId = await consumeToken('verify', token);
   if (!userId) {
@@ -19,4 +27,11 @@ export async function GET(req: Request) {
     await recordEvent(userId, EVENT.EMAIL_VERIFIED);
   }
   return NextResponse.redirect(`${base}/account?verify=done`);
+}
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const token = url.searchParams.get('token') || '';
+  if (apiEnabled('AUTH')) return newVerify(url, token);
+  return oldVerify(url, token);
 }
