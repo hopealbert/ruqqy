@@ -369,8 +369,10 @@ rollback if the deploy fails.
   `tail -20 /home/ubuntu/auto-deploy.log`. The SHA the stack is
   actually running is recorded in
   `~/.auto-deploy-deployed-sha` (written on every successful
-  deploy or rollback) — that is the answer to "what is live?", not
-  `git rev-parse HEAD`.
+  deploy or rollback, and on up-to-date runs too — a run that starts
+  on a pre-marker copy of the script otherwise never writes it, as
+  on the 2026-11-14 e192ae4 deploy) — that is the answer to "what is
+  live?", not `git rev-parse HEAD`.
 - **Never `git pull` on the box by hand before running this
   script.** The script pulls itself; a manual pull first makes it
   see nothing to deploy (that is exactly how the first proof run

@@ -52,6 +52,13 @@ LOCAL="$(git rev-parse HEAD)"
 REMOTE="$(git rev-parse origin/main)"
 if [ "$LOCAL" = "$REMOTE" ]; then
   log "OK: up to date at ${LOCAL:0:7}"
+  # Record the live SHA even when nothing deployed this run. The
+  # marker answers "what is live", and without this a run that starts
+  # on a pre-marker copy of this script (bash buffers the file before
+  # git pull swaps it) would never write it — as happened on the
+  # 2026-11-14 e192ae4 deploy. Local == remote only because a prior
+  # auto-deploy succeeded for this SHA (never pull by hand on the box).
+  echo "$LOCAL" > "$HOME/.auto-deploy-deployed-sha"
   exit 0
 fi
 if [ -f "$BLOCKED_FILE" ] && [ "$(cat "$BLOCKED_FILE")" = "$REMOTE" ]; then
