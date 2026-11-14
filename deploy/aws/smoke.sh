@@ -7,7 +7,8 @@
 #       legacy Prisma/Auth.js paths (all 23 API_* flags are false).
 #       Homepage / signin / blog / programmes render from ruqqy_legacy;
 #       /dashboard redirects an anonymous visitor to /signin; /api/me
-#       answers 401. Optional: with SMOKE_ADMIN_USER/SMOKE_ADMIN_PASSWORD
+#       answers 200 {"signedIn":false} by design. Optional: with
+#       SMOKE_ADMIN_USER/SMOKE_ADMIN_PASSWORD
 #       set, a full legacy credentials sign-in is exercised (Auth.js
 #       csrf flow) against the migrated admin user.
 #   (b) GATEWAY, on the box only at http://127.0.0.1:8080 (it is
@@ -15,7 +16,8 @@
 #       fresh throwaway user: signup -> verify (token taken from the
 #       identity container logs — Resend is deferred, so the devMailer
 #       logs the link) -> signin -> refresh -> me -> pricing -> free
-#       checkout -> dashboard -> lesson complete -> score probe
+#       checkout -> signin again (fresh enrolled[] claim for the board)
+#       -> dashboard -> lesson complete -> score probe
 #       (80/70/90/60 -> 76, pass) -> waitlist -> contact -> blog/boards.
 # Auth endpoints are rate-limited to 5/min/IP (burst 10) at the
 # gateway, so this script does NOT retry auth calls in a tight loop.
@@ -72,7 +74,8 @@ step "programme page" 200 "$FRONTEND/programme/go-backend-development" >/dev/nul
 # Anonymous dashboard redirects to sign-in (307 or 303 or 302).
 CODE="$(curl -s -o /dev/null -w '%{http_code}' "$FRONTEND/dashboard")"
 case "$CODE" in 301|302|303|307|308) echo "PASS [dashboard anon] HTTP $CODE (redirect to signin)" >&2 ;; *) die "dashboard anon" "expected a redirect, got HTTP $CODE" ;; esac
-step "legacy /api/me anon" 401 "$FRONTEND/api/me" >/dev/null
+BODY="$(step "legacy /api/me anon" 200 "$FRONTEND/api/me")"
+echo "$BODY" | grep -q '"signedIn":false' || die "legacy /api/me anon" "expected signedIn:false in body"
 
 if [ "${SMOKE_ADMIN_USER:-}" != "" ] && [ "${SMOKE_ADMIN_PASSWORD:-}" != "" ]; then
   echo "== (a2) frontend legacy credentials sign-in (admin) ==" >&2
@@ -105,7 +108,7 @@ step "page faq" 200 "$BASE/api/v1/content/pages/faq" >/dev/null
 step "boards" 200 "$BASE/api/v1/content/boards" >/dev/null
 
 echo "== auth journey ==" >&2
-step "signup" 200 -X POST "$BASE/api/v1/identity/auth/signup" \
+step "signup" 201 -X POST "$BASE/api/v1/identity/auth/signup" \
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"name\":\"Smoke Test\",\"password\":\"$PASS\"}" >/dev/null
 # Verification link is logged by the identity devMailer (no Resend yet).
@@ -138,21 +141,33 @@ BODY="$(step "me" 200 "${AUTH[@]}" "$BASE/api/v1/identity/me")"
 echo "$BODY" | grep -q "$EMAIL" || die "me" "email not in response"
 
 echo "== free checkout + learning ==" >&2
-step "pricing" 200 "$BASE/api/v1/commerce/programmes/go-backend-development/pricing" >/dev/null
+BODY="$(step "pricing" 200 "$BASE/api/v1/commerce/programmes/go-backend-development/pricing")"
+echo "$BODY" | grep -q '"price":0' || die "pricing" "expected price 0 in body"
 BODY="$(step "checkout" 201 -X POST "$BASE/api/v1/commerce/checkout/complete" \
   "${AUTH[@]}" -H "Idempotency-Key: smoke-$TS" -H 'Content-Type: application/json' \
   -d '{"programme_slug":"go-backend-development"}')"
 echo "$BODY" | grep -q '"total":0' || echo "note: checkout body did not contain \"total\":0 verbatim — check $LOG" >&2
+# The programme board gates on the JWT enrolled[] claim, which identity
+# loads at signin/refresh — the access token issued before checkout does
+# not know about the enrolment yet. Sign in again so the new token
+# carries the programme; without this the board check below returns 403
+# for a user who demonstrably just enrolled.
+BODY="$(step "signin post-checkout" 200 -X POST "$BASE/api/v1/identity/auth/signin" \
+  -H 'Content-Type: application/json' \
+  -d "{\"identifier\":\"$EMAIL\",\"password\":\"$PASS\"}")"
+ACCESS="$(J "$BODY" '.data.access_token // .access_token')"
+[ -n "$ACCESS" ] && [ "$ACCESS" != "null" ] || die "signin post-checkout" "no access token in response"
+AUTH=(-H "Authorization: Bearer $ACCESS")
 step "dashboard" 200 "${AUTH[@]}" "$BASE/api/v1/learning/dashboard" >/dev/null
 BODY="$(step "lesson 1" 200 "${AUTH[@]}" "$BASE/api/v1/catalogue/courses/go101/lessons/1")"
 LESSON_ID="$(J "$BODY" '.data.id // .data.lesson.id // .data.lesson_id // .id // empty')"
 [ -n "$LESSON_ID" ] || { echo "$BODY" | tail -c 400 >&2; die "lesson 1" "could not extract lesson id"; }
 echo "PASS [lesson 1] id $LESSON_ID" >&2
-step "complete lesson" 200 -X POST "${AUTH[@]}" "$BASE/api/v1/learning/sessions/$LESSON_ID/complete" >/dev/null
+step "complete lesson" 201 -X POST "${AUTH[@]}" "$BASE/api/v1/learning/sessions/$LESSON_ID/complete" >/dev/null
 BODY="$(step "course go101" 200 "${AUTH[@]}" "$BASE/api/v1/catalogue/courses/go101")"
 COURSE_ID="$(J "$BODY" '.data.id // .id // empty')"
 [ -n "$COURSE_ID" ] || { echo "$BODY" | tail -c 400 >&2; die "course go101" "could not extract course id"; }
-BODY="$(step "score probe" 200 -X POST "${AUTH[@]}" "$BASE/api/v1/learning/scores" \
+BODY="$(step "score probe" 201 -X POST "${AUTH[@]}" "$BASE/api/v1/learning/scores" \
   -H 'Content-Type: application/json' \
   -d "{\"course_id\":\"$COURSE_ID\",\"exercises\":80,\"quizzes\":70,\"project\":90,\"exam\":60}")"
 echo "$BODY" | grep -qE '"weighted_?[Tt]otal": ?76(\.0+)?' || die "score probe" "weightedTotal 76 not in response: $BODY"
@@ -160,7 +175,7 @@ echo "$BODY" | grep -qE '"passed": ?true' || die "score probe" "passed:true not 
 echo "PASS [score probe] 80/70/90/60 -> 76, pass" >&2
 
 echo "== content + platform ==" >&2
-step "waitlist" 200 -X POST "$BASE/api/v1/content/waitlist" \
+step "waitlist" 201 -X POST "$BASE/api/v1/content/waitlist" \
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"programme\":\"go-backend-development\"}" >/dev/null
 step "contact" 201 -X POST "$BASE/api/v1/platform/contact" \
