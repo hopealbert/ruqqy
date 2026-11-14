@@ -257,12 +257,19 @@ def main():
         if u["role"] not in ("USER", "ADMIN"):
             report["notes"].append(f"user {u['id']}: unknown role {u['role']!r}, skipped")
             continue
+        # Migrated users keep the access they had on the legacy system.
+        # The legacy sign-in never gated on email verification, and a
+        # credentials-created account carries no emailVerified stamp —
+        # copying NULL would make identity sign-in 403 them with "email
+        # not verified" (identity checks EmailVerifiedAt on sign-in).
+        # So a user with no legacy stamp is verified at migration time.
+        verified = lit(u["emailVerified"]) if u["emailVerified"] is not None else "now()"
         stmts.append(
             "INSERT INTO users (id, email, username, name, password_hash, role,"
             " access, email_verified_at, image, created_at, updated_at) VALUES ("
             f"{lit(user_map[u['id']])}, {lit(u['email'])}, {lit(u['username'])},"
             f" {lit(u['name'])}, {lit(u['passwordHash'])}, {lit(u['role'])},"
-            f" {lit(bool(u['access']))}, {lit(u['emailVerified'])}, {lit(u['image'])},"
+            f" {lit(bool(u['access']))}, {verified}, {lit(u['image'])},"
             f" {lit(u['createdAt'])}, {lit(u['updatedAt'])})"
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["identity"], stmts, "users")
