@@ -267,13 +267,13 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       # Legacy Prisma database (the pg_dump copy of the Neon branch's
-      # neondb, restored by deploy.sh). CUTOVER group 1 (2026-11-14):
-      # the 9 public flags are TRUE — homepage, programmes, programme,
-      # preview, search, blog, pages, boards and pathways are served
-      # by the Go backend. The remaining 14 stay FALSE (auth, authed,
-      # checkout, admin) until their groups are verified. Roll back a
-      # public route by flipping its flag back to "false" and
-      # recreating the frontend (README §5).
+      # neondb, restored by deploy.sh). CUTOVER groups 1–2 (2026-11-14):
+      # the 9 public flags AND the 3 auth flags are TRUE — public pages
+      # plus sign-in, sign-up, /api/me and waitlist are served by the
+      # Go backend. The remaining 11 stay FALSE (authed, checkout,
+      # admin) until their groups are verified. Roll back a route by
+      # flipping its flag back to "false" and recreating the
+      # frontend (README §5).
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_legacy
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in deploy/aws/.env}
       NEXTAUTH_URL: https://${GATEWAY_HOST:?GATEWAY_HOST must be set in deploy/aws/.env}
@@ -298,9 +298,9 @@ services:
       API_PAGES: "true"
       API_BOARDS: "true"
       API_PATHWAYS: "true"
-      API_AUTH: "false"
-      API_WAITLIST: "false"
-      API_ME: "false"
+      API_AUTH: "true"
+      API_WAITLIST: "true"
+      API_ME: "true"
       API_DASHBOARD: "false"
       API_COURSES: "false"
       API_SCORES: "false"
