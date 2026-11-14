@@ -2,24 +2,36 @@
 """Verify a Phase 6 migration dry run.
 
 Checks, against the source and the six target databases:
-  1. Row counts per table match the expected counts — from
+  1. Row counts per table are at least the expected counts — from
      reports/expected-counts.json in a dry run, or derived from the
      migration report migrate.py just wrote in a production deploy
      (source rows minus rows skipped by rule; see load_expected).
-  2. Spot check 1 — bcrypt: every user's password_hash in the target is
-     byte-identical to the source passwordHash.
-  3. Spot check 2 — scores: every course_scores row recomputes identically
-     under the learning service's maths (services/learning/scores.go:
+     Counts are a FLOOR, not an exact match: rows created after the
+     migration (smoke-test users, live sign-ups, orders, scores) make
+     the target larger than the source, and that is normal on any
+     re-run after the first deploy. A count BELOW the expected number
+     still fails (a migrated row was lost). The surplus is reported
+     so it stays visible.
+  2. Spot check 1 — bcrypt: every MIGRATED user's password_hash in
+     the target is byte-identical to the source passwordHash, and
+     every source user is present in the target. Target-only users
+     (created after the migration) are skipped, not failed.
+  3. Spot check 2 — scores: every SOURCE course_scores row is present
+     in the target and recomputes identically under the learning
+     service's maths (services/learning/scores.go:
      weighted = (ex*20 + qu*15 + pr*35 + exm*30)/100, rounded to 2dp;
      pass is judged on the UNROUNDED total, so 69.996 rounds to 70.00
      but does not pass), and the stored values equal the source values.
+     Target-only scores are skipped, not failed.
   4. Spot check 3 — enrolments resolve: every enrolment's user_id exists
      in identity.users and programme_id in catalogue.programmes; same
      resolution check for session_progress (lesson), course_scores
      (course) and orders (user, programme).
-  5. Idempotency snapshot: --snapshot writes per-table counts + content
-     hashes; --compare re-reads them and fails on any difference (used
-     by run_dry_run.sh between migrate run 1 and run 2).
+  5. Idempotency snapshot: --snapshot writes per-table counts + a
+     per-row hash set; --compare re-reads them and fails only if a row
+     was LOST or CHANGED by the second run. Rows ADDED between the two
+     runs (live writes while the site is up) are reported and tolerated,
+     so a deploy is not failed by a sign-up landing mid-migration.
 
 Usage:
     python3 verify.py [--source postgres|neon] [--snapshot FILE] [--compare FILE]
@@ -79,6 +91,10 @@ def load_expected(report_path):
     the stage-4 imports rather than the migrator) are NOT checked here
     — they are covered by the snapshot/compare step instead — and are
     listed when skipped so the gap is visible, not silent.
+    The returned numbers are a FLOOR: the count check requires the
+    target to hold at least `expected` rows (see the module docstring),
+    because rows created after the migration legitimately grow the
+    target beyond the source.
     Returns (expected_dict, source_label).
     """
     manifest_path = os.path.join(HERE, "reports", "expected-counts.json")
@@ -163,10 +179,15 @@ def main():
 
     expected, source_label = load_expected(args.report)
     print(f"== counts (source: {source_label}) ==")
+    print("== (floor: target must hold at least the expected rows; "
+          "rows created after migration are tolerated) ==")
     for key, want in sorted(expected.items()):
         svc, table = key.split(".", 1)
         got = count(TARGETS[svc], table)
-        check(f"count {key}", got == want, f"(got {got}, want {want})")
+        detail = f"(got {got}, want at least {want})"
+        if got > want:
+            detail += f" [+{got - want} row(s) created after migration]"
+        check(f"count {key}", got >= want, detail)
 
     # -- Source reads (for the spot checks) --------------------------------
     if args.source == "neon":
@@ -185,14 +206,27 @@ def main():
     tgt_users = rows(TARGETS["identity"],
                      "SELECT email, password_hash FROM users ORDER BY email")
     src_by_email = {u["email"]: u for u in src_users.values()}
+    tgt_by_email = {t["email"]: t for t in tgt_users}
     ok = True
-    for t in tgt_users:
-        s = src_by_email.get(t["email"])
-        if s is None:
-            print(f"  target user {t['email']} has no source row"); ok = False
+    compared, skipped = 0, 0
+    # Every MIGRATED user must be present with an identical hash.
+    for email, s in src_by_email.items():
+        t = tgt_by_email.get(email)
+        if t is None:
+            print(f"  source user {email} missing from target"); ok = False
         elif (s["passwordHash"] or None) != t["password_hash"]:
-            print(f"  hash mismatch for {t['email']}"); ok = False
-    check("bcrypt round-trip (all users)", ok, f"({len(tgt_users)} users compared)")
+            print(f"  hash mismatch for {email}"); ok = False
+        else:
+            compared += 1
+    # Target-only users were created after the migration (smoke tests,
+    # live sign-ups) — skip them, do not fail on them.
+    for t in tgt_users:
+        if t["email"] not in src_by_email:
+            print(f"  target-only user {t['email']} "
+                  "(created after migration — skipped)")
+            skipped += 1
+    check("bcrypt round-trip (migrated users)", ok,
+          f"({compared} compared, {skipped} newer skipped)")
 
     print("== spot check 2: scores recompute under learning maths ==")
     tgt_scores = rows(TARGETS["learning"],
@@ -200,20 +234,29 @@ def main():
     # Map target course uuid -> source code, via the catalogue service DB.
     cat_courses = {r["id"]: r["code"] for r in
                    rows(TARGETS["catalogue"], "SELECT id, code FROM courses")}
-    src_score_by_key = {}
-    for s in src_scores:
-        src_score_by_key[(s["userId"], src_courses[s["courseId"]]["code"])] = s
+    code_to_cat_id = {code: cid for cid, code in cat_courses.items()}
     tgt_users_by_id = {r["id"]: r["email"] for r in
                        rows(TARGETS["identity"], "SELECT id, email FROM users")}
-    src_user_by_email = {u["email"]: u for u in src_users.values()}
+    tgt_user_id_by_email = {email: uid for uid, email in tgt_users_by_id.items()}
+    tgt_by_key = {(r["user_id"], r["course_id"]): r for r in tgt_scores}
     ok = True
-    for t in tgt_scores:
-        email = tgt_users_by_id.get(t["user_id"])
-        code = cat_courses.get(t["course_id"])
-        s = src_score_by_key.get((src_user_by_email[email]["id"], code)) if email else None
-        if s is None:
-            print(f"  target score {email}/{code} has no source row"); ok = False
+    compared, skipped = 0, 0
+    # Every SOURCE score must be present in the target and match.
+    for s in src_scores:
+        src_user = src_users.get(s["userId"])
+        src_course = src_courses.get(s["courseId"])
+        if src_user is None or src_course is None:
+            print(f"  source score references unknown user/course "
+                  f"{s.get('userId')}/{s.get('courseId')}"); ok = False
             continue
+        email, code = src_user["email"], src_course["code"]
+        tid = tgt_user_id_by_email.get(email)
+        cid = code_to_cat_id.get(code)
+        t = tgt_by_key.get((tid, cid)) if tid and cid else None
+        if t is None:
+            print(f"  source score {email}/{code} missing from target"); ok = False
+            continue
+        compared += 1
         if (t["exercises"], t["quizzes"], t["project"], t["exam"]) != \
            (s["exercises"], s["quizzes"], s["project"], s["exam"]):
             print(f"  components differ for {email}/{code}"); ok = False
@@ -229,11 +272,23 @@ def main():
             print(f"  {email}/{code}: {t['exercises']}/{t['quizzes']}/"
                   f"{t['project']}/{t['exam']} -> {t['weighted_total']} "
                   f"passed={t['passed']} (recomputed identically)")
+    # Target-only scores were created after the migration (smoke tests,
+    # live scores) — skip them, do not fail (or crash) on them.
+    src_keys = {(src_users[s["userId"]]["email"],
+                 src_courses[s["courseId"]]["code"])
+                for s in src_scores
+                if s["userId"] in src_users and s["courseId"] in src_courses}
+    for t in tgt_scores:
+        email = tgt_users_by_id.get(t["user_id"])
+        code = cat_courses.get(t["course_id"])
+        if (email, code) not in src_keys:
+            print(f"  target-only score {email}/{code} "
+                  "(created after migration — skipped)")
+            skipped += 1
     # The two named probes, explicitly.
-    probe = {(r["user_id"], r["course_id"]): r for r in tgt_scores}
-    check("score probes present", len(tgt_scores) == len(src_scores),
-          f"({len(tgt_scores)} target scores)")
-    check("spot check 2 overall", ok)
+    check("score probes present", len(tgt_scores) >= len(src_scores),
+          f"({len(tgt_scores)} target scores, {len(src_scores)} source scores)")
+    check("spot check 2 overall", ok, f"({compared} compared, {skipped} newer skipped)")
 
     print("== spot check 3: enrolments / progress / scores resolve ==")
     id_users = {r["id"] for r in rows(TARGETS["identity"], "SELECT id FROM users")}
@@ -266,21 +321,46 @@ def main():
           all(o["id"] not in enrol_by_order for o in pending))
 
     # -- Snapshot / compare (idempotency) -----------------------------------
+    # A snapshot is a per-row hash set per table. --compare fails only
+    # when a row present at snapshot time is LOST or CHANGED afterwards;
+    # rows ADDED in between (live writes while the site is up — a
+    # sign-up landing between the two runs, for example) are reported
+    # and tolerated. A row changed between snapshot and compare still
+    # fails the run: its old hash is missing from the new set, so it
+    # reads as lost. That is a safe abort (deploy.sh stops before the
+    # stack starts); retry on the next push.
     snap = {}
     for svc, tables in TABLES.items():
         for t in tables:
             rs = rows(TARGETS[svc], f"SELECT * FROM {t} ORDER BY 1")
-            blob = "\n".join(json.dumps(r, sort_keys=True, default=str) for r in rs)
-            snap[f"{svc}.{t}"] = {"count": len(rs),
-                                  "md5": hashlib.md5(blob.encode()).hexdigest()}
+            hashes = sorted(hashlib.md5(
+                json.dumps(r, sort_keys=True, default=str).encode()).hexdigest()
+                for r in rs)
+            snap[f"{svc}.{t}"] = {"count": len(rs), "rows": hashes}
     if args.snapshot:
         json.dump(snap, open(args.snapshot, "w"), indent=2)
         print(f"snapshot written: {args.snapshot}")
     if args.compare:
         old = json.load(open(args.compare))
-        diffs = [k for k in snap if snap[k] != old.get(k)]
-        check("idempotency: snapshot identical after 2nd run", not diffs,
-              f"(diffs: {diffs})" if diffs else f"({len(snap)} tables unchanged)")
+        lost, added_notes = [], []
+        for k, cur in snap.items():
+            prev = old.get(k)
+            if prev is None or "rows" not in prev:
+                lost.append(f"{k} (no usable prior snapshot — rerun --snapshot)")
+                continue
+            prev_rows, cur_rows = set(prev["rows"]), set(cur["rows"])
+            n_lost = len(prev_rows - cur_rows)
+            n_added = len(cur_rows - prev_rows)
+            if n_lost:
+                lost.append(f"{k}: {n_lost} row(s) lost or changed")
+            if n_added:
+                added_notes.append(f"{k}: +{n_added} row(s) added after migration")
+        check("idempotency: no migrated row lost or changed by 2nd run",
+              not lost,
+              ("; ".join(lost) if lost else
+               f"({len(snap)} tables checked"
+               + (f"; {'; '.join(added_notes)}" if added_notes else
+                  ", no additions") + ")"))
 
     print(f"\n{len(passes)} passed, {len(failures)} failed")
     if failures:
