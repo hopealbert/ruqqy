@@ -205,7 +205,14 @@ h3 { font-size: 1.2rem; }
 .faq details p { color: var(--muted); margin-bottom: 4px; }
 
 /* ---------- app pages ---------- */
-.page { padding: 36px 0 10px; }
+/* The side padding matters: .container gives 20px each side, and this
+   rule must NOT zero it — .page sits on the same div as .container
+   (div.container.page) and this rule comes later in the file, so at
+   equal specificity it wins. With sides at 0 the blog (and every other
+   .page page: search, scores, programmes, contact, curriculum, board)
+   touched both viewport edges, which put the blog cards' 1px borders
+   and the post's 3px blockquote border exactly on the screen edges. */
+.page { padding: 36px 20px 10px; }
 .page-head { margin-bottom: 22px; }
 .page-head p { color: var(--muted); margin-top: 0; }
 .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; margin: 0 0 6px; }
