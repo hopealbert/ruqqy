@@ -1,7 +1,7 @@
 # Caddy reverse proxy for the Ruqqy all-in-one box on EC2.
 #
 # {$GATEWAY_HOST} comes from deploy/aws/.env. For now it is the EC2
-# public DNS name (ec2-16-170-222-67.eu-north-1.compute.amazonaws.com)
+# public DNS name (ec2-16-192-218-208.eu-north-1.compute.amazonaws.com)
 # and it routes to the FRONTEND (frontend:3000) — the whole site, with
 # the old Prisma/Auth.js paths. The gateway is INTERNAL-ONLY: it is
 # reachable from the box on loopback 127.0.0.1:8080 and from the Next.js

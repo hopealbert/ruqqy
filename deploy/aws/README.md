@@ -6,9 +6,9 @@ Next.js frontend + one local Postgres 17 (all service databases AND
 the legacy Prisma database). No Vercel frontend, no Neon for the live
 database. Owner decision 2026-11-14.
 
-Instance (already launched): `i-0280809a52300a5ab`, public IP
-`16.170.222.67`, public DNS
-`ec2-16-170-222-67.eu-north-1.compute.amazonaws.com`, Ubuntu 24.04,
+Instance (already launched): `i-093a25410136210bf`, public IP
+`16.192.218.208`, public DNS
+`ec2-16-192-218-208.eu-north-1.compute.amazonaws.com`, Ubuntu 24.04,
 30 GB gp3, security group 22/80/443 only. Run-rate ≈ $15–17/mo
 (compute) + $2.40/mo (disk) ≈ **$18–20/mo**, ≈ $108–118 over the
 6-month $100 credit + starter credits; after 14 May 2027 the account
@@ -31,21 +31,29 @@ touches the box happens in the EC2 Instance Connect browser terminal
 ### A. GitHub repo access (the repo is PRIVATE)
 
 `git clone https://github.com/hopealbert/ruqqy.git` will 404
-without credentials. The parent must create a **fine-grained
-personal access token** in the browser (GitHub → Settings →
-Developer settings → Personal access tokens → Fine-grained tokens):
-contents **read-only**, this repository only, no other permissions.
-Then, in the Instance Connect terminal, clone with it:
+without credentials. The repo is cloned over SSH with a **read-only
+deploy key** generated ON the server (the private key never leaves
+the box):
 
 ```sh
-git clone https://<TOKEN>@github.com/hopealbert/ruqqy.git ~/ruqqy/repo
+# On the server (Instance Connect terminal):
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/ruqqy-deploy -C "ruqqy-deploy"
+cat ~/.ssh/ruqqy-deploy.pub
+ssh-keyscan github.com >> ~/.ssh/known_hosts
 ```
 
-Revoke the token immediately after cloning (GitHub → same page →
-Delete). The token is used once, for the clone, and must never be
-pasted into chat or any file. If the token is ever pasted into a
-shell command, it lands in the shell history — run `history -c`
-afterwards, and still revoke it.
+Add the printed public key as a deploy key on the repo (GitHub →
+repo Settings → Deploy keys → Add deploy key, read-only, no write
+access). Then clone:
+
+```sh
+GIT_SSH_COMMAND="ssh -i ~/.ssh/ruqqy-deploy" git clone git@github.com:hopealbert/ruqqy.git ~/ruqqy/repo
+```
+
+The key is read-only and scoped to this one repo. A password-based
+token (fine-grained PAT) was tried first and is NOT the route: the
+GitHub password needed for sudo-mode confirmation was rejected
+repeatedly, so the deploy key replaces it.
 
 ### B. The deploy/aws files (uncommitted in the coordinator's tree)
 
@@ -173,7 +181,7 @@ Verify afterwards that each key appears exactly once with a value:
 `INTERNAL_SERVICE_TOKEN` and `AUTH_SECRET` itself
 (`openssl rand -hex 32`) when they are empty in `.env`. Check
 `GATEWAY_HOST`, `FRONTEND_URL` and `CORS_ORIGIN` still hold the EC2
-public DNS name (`ec2-16-170-222-67.eu-north-1.compute.amazonaws.com`).
+public DNS name (`ec2-16-192-218-208.eu-north-1.compute.amazonaws.com`).
 
 ## 3. Deploy
 
@@ -213,7 +221,7 @@ legacy restore and the migrator all no-op when already applied).
 
 ## 4. What the smoke test checks
 
-- Frontend, public (`https://ec2-16-170-222-67.eu-north-1.compute.amazonaws.com`):
+- Frontend, public (`https://ec2-16-192-218-208.eu-north-1.compute.amazonaws.com`):
   homepage / signin / blog / programmes / programme pages render
   from `ruqqy_legacy` (all 23 `API_*` flags `false` — the old
   Prisma/Auth.js paths); anonymous `/dashboard` redirects to
@@ -231,8 +239,8 @@ legacy restore and the migrator all no-op when already applied).
 
 | Host | Type | Value | TTL |
 |---|---|---|---|
-| `ruqqy.com` | A | `16.170.222.67` | 300 |
-| `api.ruqqy.com` | A | `16.170.222.67` | 300 |
+| `ruqqy.com` | A | `16.192.218.208` | 300 |
+| `api.ruqqy.com` | A | `16.192.218.208` | 300 |
 
 Once both resolve, on the server:
 
