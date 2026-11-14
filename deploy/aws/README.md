@@ -343,3 +343,46 @@ so it must be done together with the Vercel edit, in one sitting.
   cutover, take one: `docker compose exec -T postgres pg_dump -U
   postgres -d postgres` … (per database, or `pg_dumpall`). This is
   an open item for the cutover step, not for this deploy.
+
+## 9. Continuous deployment (auto-deploy)
+
+Every push to `main` deploys itself to this box, with an automatic
+rollback if the deploy fails.
+
+- **How it works:** `deploy/aws/auto-deploy.sh` runs from the
+  `ubuntu` user's crontab every 10 minutes. It fetches `origin/main`
+  (deploy key); if HEAD moved it pulls (`--ff-only`) and runs
+  `deploy.sh`. `deploy.sh`'s exit code is the gate — 0 means the
+  stack is up *and* the smoke test passed.
+- **Rollback:** if the deploy fails, the script records the broken
+  SHA in `~/.auto-deploy-blocked-sha`, resets `main` to the previous
+  HEAD, and re-runs `deploy.sh` on that. The broken SHA is never
+  retried; the next *newer* commit deploys normally. If the rollback
+  itself fails, the log says so loudly and a human must recover
+  (see §8). A build failure never touches the running containers
+  (`deploy.sh` builds before it starts anything).
+- **What it never does:** touch `.env`, flip any `API_*` flag, run
+  `db:seed`, or `down -v`. It deploys code only; the cutover (flag
+  flips) stays a separate, human decision.
+- **Logs:** `/home/ubuntu/auto-deploy.log` (one line per run, plus
+  the full `deploy.sh` output for deploys). Check it after any push:
+  `tail -20 /home/ubuntu/auto-deploy.log`.
+- **Pause / disable:** comment out the cron line (`crontab -e`),
+  or `crontab -r` to remove the whole crontab. The box then only
+  deploys when someone runs `deploy.sh` by hand.
+- **Install (once):** pull the repo, then add the cron line —
+  `*/10 * * * * /bin/bash /home/ubuntu/ruqqy/repo/deploy/aws/auto-deploy.sh`
+  — with `crontab -l` read first so an existing crontab is kept.
+  Verify with `crontab -l` and a manual no-op run:
+  `bash deploy/aws/auto-deploy.sh` (it should log `OK: up to date`).
+- **Known limit — no CI gate:** the script does not wait for the
+  GitHub CI workflows (`go.yml`, `security.yml`) before deploying.
+  The box has no credential that can read CI status for the private
+  repo. The smoke test + rollback is the operative gate, and a
+  commit whose tests fail but whose smoke test passes will still go
+  live. To add a CI gate, the owner must provide a credential the
+  box (or an Actions runner with SSH access to the box) can use to
+  check the commit's check-runs — a trust decision, not yet taken.
+- **Possible refinement (not done):** skip deploys whose diff touches
+  only docs (`docs/**`, `*.md`) — today every push rebuilds the
+  stack, which costs a few minutes of box CPU per docs-only push.
