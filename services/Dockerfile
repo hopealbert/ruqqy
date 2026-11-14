@@ -15,7 +15,7 @@ ARG SERVICE=gateway
 ARG PORT=8080
 
 # ---- Build ----------------------------------------------------------------
-FROM golang:1.27.3-bookworm AS builder
+FROM golang:1.27.4-bookworm AS builder
 ARG SERVICE
 WORKDIR /src
 # Copy the whole workspace: go.work lists all eight modules, and the go

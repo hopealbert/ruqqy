@@ -142,7 +142,7 @@ cd ~/ruqqy/repo
 bash deploy/aws/setup-server.sh
 ```
 
-Installs Docker + compose, Go 1.27.3, **postgresql-client-18**
+Installs Docker + compose, Go 1.27.4, **postgresql-client-18**
 (from PGDG — Neon is PostgreSQL 18 and Ubuntu 24.04 ships client 16,
 which cannot dump a PG 18 server), python3, git, curl, jq, and a
 2 GB swap file (the t3.small has 2 GB RAM; the Next.js build spikes

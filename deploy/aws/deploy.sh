@@ -3,7 +3,7 @@
 # Run on the server, from the repo root, as the `ubuntu` user:
 #   bash deploy/aws/deploy.sh
 # Prerequisites (see deploy/aws/README.md):
-#   - setup-server.sh has run (Docker, Go 1.27.3, pg_dump/psql 18,
+#   - setup-server.sh has run (Docker, Go 1.27.4, pg_dump/psql 18,
 #     python3, jq, 2 GB swap).
 #   - deploy/aws/.env exists (0600) with GATEWAY_HOST, FRONTEND_URL,
 #     CORS_ORIGIN and the Neon branch source (NEON_SQL_HOST, NEON_CONN).

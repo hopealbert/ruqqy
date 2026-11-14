@@ -15,7 +15,7 @@ The live platform grew page by page — homepage, checkout, admin, permissions, 
 3. **Auth is a service, not a library call.** Identity owns users, credentials, sessions and grants; every other service trusts its tokens and enforces its own policy.
 4. **Few services, sharp boundaries.** Six services plus a gateway — enough for real isolation, few enough for one engineer to operate. A service earns its existence by owning data nobody else may write.
 5. **Contracts before code.** Each service ships an OpenAPI spec; the frontend is generated/typed against it. A breaking change is a new version, never a silent edit.
-6. **Boring technology, chosen once.** Go 1.27.3 (pinned — same as the curriculum), Gin, `pgx` + `sqlc`, `golang-migrate`, Docker. Nothing exotic until a measured need appears.
+6. **Boring technology, chosen once.** Go 1.27.4 (pinned — same as the curriculum), Gin, `pgx` + `sqlc`, `golang-migrate`, Docker. Nothing exotic until a measured need appears.
 7. **The monolith is the migration path, not the enemy.** The current Next.js app keeps serving while services come up one by one (strangler pattern). No big-bang cutover, no dark launch window.
 
 ## 2. Where we are (honest inventory, 2026-11-12)

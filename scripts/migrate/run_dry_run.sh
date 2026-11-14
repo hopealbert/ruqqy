@@ -19,7 +19,7 @@
 # Usage (from the repo root):
 #     bash scripts/migrate/run_dry_run.sh
 # Requires: local Postgres on 127.0.0.1:5433 (see any service README),
-# Go 1.27.3 at ~/workspace/tools/go/bin/go, node (bcryptjs in repo).
+# Go 1.27.4 at ~/workspace/tools/go/bin/go, node (bcryptjs in repo).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

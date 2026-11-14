@@ -99,7 +99,7 @@ touched (Phase 2–5 verification data lives there).
    `neondb` after the branch is taken are NOT migrated — freeze or
    accept the delta).
 
-**Steps (run from the repo root, on a machine with `psql`, Go 1.27.3,
+**Steps (run from the repo root, on a machine with `psql`, Go 1.27.4,
 and the Neon branch credentials in the environment — never in files):**
 1. `NEON_SQL_HOST=<branch host> NEON_CONN=<branch conn string>` — the
    migrator reads the source **from the branch, not from production
