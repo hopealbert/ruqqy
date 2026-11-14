@@ -1,0 +1,58 @@
+# Security scanning for the Ruqqy platform (added 2026-11-14).
+# Runs on every push/PR to main. It only SCANS — it never deploys
+# and never touches the live site or the EC2 box.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  govulncheck:
+    name: Go vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.3'
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: Scan all modules
+        # Same module loop as .github/workflows/go.yml (the repo root
+        # has no go.mod, so ./... from the root does not work).
+        run: |
+          for m in shared services/gateway services/identity services/catalogue services/learning services/commerce services/content services/platform; do
+            (cd "$m" && govulncheck ./...)
+          done
+
+  secrets:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Reads .gitleaks.toml from the repo root. The only allowlisted
+      # paths are planted teaching examples in content/courses/
+      # (see .gitleaks.toml) — everything else fails the build.
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  npm-audit:
+    name: npm audit (report-only)
+    runs-on: ubuntu-latest
+    # Report-only for now: it shows advisories without failing the
+    # build. Tighten it (remove continue-on-error) once the
+    # advisories it reports have been triaged and fixed.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Audit (high and above)
+        run: npm audit --audit-level=high

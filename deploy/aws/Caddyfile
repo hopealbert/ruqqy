@@ -10,14 +10,50 @@
 #
 # AFTER DNS is set (see deploy/aws/README.md §5) this file becomes:
 #   ruqqy.com {
+#       header {
+#           Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+#           X-Content-Type-Options "nosniff"
+#           X-Frame-Options "DENY"
+#           Referrer-Policy "strict-origin-when-cross-origin"
+#           Permissions-Policy "camera=(), microphone=(), geolocation=()"
+#           Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://connect.facebook.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+#           -Server
+#       }
 #       reverse_proxy frontend:3000
 #   }
 #   api.ruqqy.com {
+#       header {
+#           Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+#           X-Content-Type-Options "nosniff"
+#           X-Frame-Options "DENY"
+#           Referrer-Policy "strict-origin-when-cross-origin"
+#           -Server
+#       }
 #       reverse_proxy gateway:8080
 #   }
 # and GATEWAY_HOST becomes ruqqy.com (the frontend's host), while
 # NEXTAUTH_URL follows it and the frontend is rebuilt with
 # NEXT_PUBLIC_GATEWAY_URL=https://api.ruqqy.com.
+#
+# Security headers (added 2026-11-14): the header block below is the
+# same set as in the two-host form above, minus includeSubDomains /
+# preload on HSTS — those are only correct once the site runs on
+# ruqqy.com (the EC2 public DNS sits under a public suffix, where
+# includeSubDomains is ignored). The Content-Security-Policy allows
+# 'unsafe-inline' scripts/styles because Next.js hydration needs
+# inline scripts, and connect.facebook.net because the Meta Pixel
+# (when configured) sends events there. Nothing else external is
+# allowed to run. At cutover, copy this block into both hosts and
+# switch HSTS to the includeSubDomains form.
 {$GATEWAY_HOST} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://connect.facebook.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
 	reverse_proxy frontend:3000
 }

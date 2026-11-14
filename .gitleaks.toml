@@ -1,0 +1,19 @@
+# Gitleaks allowlist for the Go curriculum (content/courses/).
+#
+# The three findings below are PLANTED TEACHING EXAMPLES, not real
+# credentials — that is the point of the lessons:
+# - GO202/session-10.md: an example JWT (issuer "go202-shop") used to
+#   teach JWT structure.
+# - GO202/session-18.md: a deliberately "planted secret" lab — the
+#   session teaches secret scanning by committing a fake secret and
+#   then removing it. Gitleaks SHOULD find it in the lesson; it must
+#   not fail CI.
+# - GO206/session-10.md: an example API key in an observability lab.
+# Everything outside content/courses/ is still scanned with no
+# exceptions. If a real secret is ever committed, gitleaks fails CI.
+[allowlist]
+paths = [
+  '''content/courses/GO202/session-10.md''',
+  '''content/courses/GO202/session-18.md''',
+  '''content/courses/GO206/session-10.md''',
+]
