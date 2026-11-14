@@ -3,7 +3,7 @@ title: "From Hello World to HTTP Server: Your First Week of Go"
 slug: your-first-week-of-go
 date: 2026-11-11
 category: Engineering
-excerpt: "Seven days, one small program a day — a standalone taster that ends with a working HTTP server. Ruqqi's Go programme reaches the same destination by a deeper, graded route."
+excerpt: "Seven days, one small program a day — a standalone taster that ends with a working HTTP server. Ruqqy's Go programme reaches the same destination by a deeper, graded route."
 readMinutes: 6
 ---
 
@@ -11,7 +11,7 @@ readMinutes: 6
 
 The best first week with a new language is not the one where you read the most. It is the one where you finish something small every day, so that each morning starts from working code instead of good intentions. For Go, a realistic goal for week one is modest and satisfying: a tiny HTTP server, written by you, that answers requests in JSON. Everything you need is in the standard library — and the habits you build getting there matter more than the server itself.
 
-> A note on where this sits: this is a standalone taster week, not Ruqqi's Go Backend Development programme. The programme's Week 1 builds the foundations this week assumes — toolchain, types and strings, ending in a checkpoint quiz — and reaches HTTP in GO106 (Weeks 9–12), after structs in Week 3. The week below is still a sound way to taste Go in seven days; it just isn't the programme's first week.
+> A note on where this sits: this is a standalone taster week, not Ruqqy's Go Backend Development programme. The programme's Week 1 builds the foundations this week assumes — toolchain, types and strings, ending in a checkpoint quiz — and reaches HTTP in GO106 (Weeks 9–12), after structs in Week 3. The week below is still a sound way to taste Go in seven days; it just isn't the programme's first week.
 
 ## Day 1: The toolchain and your first build
 

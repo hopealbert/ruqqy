@@ -97,7 +97,7 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
   const visitorLinks: MenuLink[] = [
     { href: '/programmes', label: 'All Programmes' },
     { href: '/curriculum', label: 'Curriculum' },
-    { href: '/why-ruqqi', label: 'Why Ruqqi' },
+    { href: '/why-ruqqi', label: 'Why Ruqqy' },
     { href: '/blog', label: 'Blog' },
     { href: '/faq', label: 'FAQ' },
     { href: '/contact', label: 'Contact' },
@@ -145,10 +145,10 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
         />
       </form>
 
-      <Link href="/" className="brand brand-header" aria-label="Ruqqi Academy — home">
+      <Link href="/" className="brand brand-header" aria-label="Ruqqy — home">
         <span className="brand-mark">R</span>
         <span className="brand-wordmark">
-          Ruqqi <span>Academy</span>
+          Ruqqy
         </span>
       </Link>
 

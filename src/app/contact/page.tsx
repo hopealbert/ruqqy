@@ -16,7 +16,7 @@ export default async function ContactPage() {
   const page = apiEnabled('PAGES') ? await getSitePage('contact') : null;
   if (apiEnabled('PAGES') && !page) notFound();
   const email = supportEmail();
-  const blocks = page?.blocks ?? [{ heading: 'Email us', body: email ? `You can reach Ruqqi Academy at ${email} — we read every message.` : 'We read every message.' }];
+  const blocks = page?.blocks ?? [{ heading: 'Email us', body: email ? `You can reach Ruqqy at ${email} — we read every message.` : 'We read every message.' }];
 
   return (
     <div className="container page">

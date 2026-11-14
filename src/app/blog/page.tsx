@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Blog',
   description:
-    'Practical articles from Ruqqi Academy across Engineering, Content Creation, Marketing and Business — the academy\u2019s guides, in the open.',
+    'Practical articles from Ruqqy across Engineering, Content Creation, Marketing and Business — the academy\u2019s guides, in the open.',
 };
 
 export default async function BlogIndexPage() {
@@ -26,7 +26,7 @@ export default async function BlogIndexPage() {
   return (
     <div className="container page">
       <div className="page-head">
-        <p className="eyebrow">The Ruqqi Blog</p>
+        <p className="eyebrow">The Ruqqy Blog</p>
         <h1>Guides and thinking from the academy</h1>
         <p>
           Practical articles from across the four schools — Engineering, Content Creation, Marketing

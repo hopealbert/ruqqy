@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   capstones, and verifiable certifications across Engineering, Content Creation,
                   Marketing, and Business.
                 </p>
-                <p>Ruqqi Academy is independently run and student-supported.</p>
+                <p>Ruqqy is independently run and student-supported.</p>
               </div>
               <nav className="footer-col" aria-label="Popular pathways">
                 <h3>Popular Pathways</h3>

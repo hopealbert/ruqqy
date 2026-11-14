@@ -1,2 +1,2 @@
-# ruqqiacademy
+# ruqqy
 my online academy

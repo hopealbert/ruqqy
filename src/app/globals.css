@@ -1,5 +1,5 @@
 :root {
-  /* Ruqqi Academy design tokens (approved design, 2026-11): ink navy, warm
+  /* Ruqqy design tokens (approved design, 2026-11): ink navy, warm
      amber, paper. Amber is a fill colour — it always carries ink text. */
   --ink: #0a2540;
   --amber: #ffb224;
@@ -525,7 +525,7 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 .programme-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
 .programme-price { font-size: 1.1rem; }
 
-/* ---------- Ruqqi Academy public pages (homepage + programme sales page) --- */
+/* ---------- Ruqqy public pages (homepage + programme sales page) --- */
 
 .band { padding: 64px 0; }
 .band-paper { background: var(--paper); }

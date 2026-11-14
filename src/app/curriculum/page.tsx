@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Curriculum',
   description:
-    'How the Ruqqi curriculum works: pathway structure, grading, the capstone, and the full certification list.',
+    'How the Ruqqy curriculum works: pathway structure, grading, the capstone, and the full certification list.',
 };
 
 // NOTE (spec gap): the content service has no "curriculum" site page
@@ -68,7 +68,7 @@ export default async function CurriculumPage() {
         <p className="eyebrow">Curriculum</p>
         <h1>How the curriculum works</h1>
         <p>
-          Every Ruqqi programme is a guided path: sessions you work through in order, graded
+          Every Ruqqy programme is a guided path: sessions you work through in order, graded
           projects and exams along the way, and a production capstone at the end. Pass the
           programme at {PASS_MARK}% or above — and the capstone at 75% — and the certificate is
           issued to your account.

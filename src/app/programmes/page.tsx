@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Programmes',
   description:
-    'Every programme and certification at Ruqqi Academy, across Engineering, Content Creation, Marketing and Business.',
+    'Every programme and certification at Ruqqy, across Engineering, Content Creation, Marketing and Business.',
 };
 
 const SCHOOLS = ['Engineering', 'Content Creation', 'Marketing', 'Business'] as const;

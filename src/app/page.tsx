@@ -48,11 +48,11 @@ const PRINCIPLES: { title: string; body: string }[] = [
 
 const FAQS: { q: string; a: string }[] = [
   {
-    q: 'How do I earn a Ruqqi certification?',
+    q: 'How do I earn a Ruqqy certification?',
     a: "For each certification, you complete the programme's guided sessions, pass its graded projects and exams, and defend a final capstone project. Pass the programme at 70% or above — and the capstone at 75% — and the certificate is issued to your account, verifiable by anyone with the link.",
   },
   {
-    q: 'Is Ruqqi Academy really free to start?',
+    q: 'Is Ruqqy really free to start?',
     a: 'Yes. You can create an account and start learning free, including full preview lessons from every school. Some programmes are free entirely while the academy builds its first cohorts.',
   },
   {
@@ -181,7 +181,7 @@ export default async function LandingPage() {
 
       <section className="proof-strip" aria-label="Graduate roles">
         <div className="container">
-          <p className="proof-line">Ruqqi graduates put their skills to work in roles such as</p>
+          <p className="proof-line">Ruqqy graduates put their skills to work in roles such as</p>
           <ul className="proof-roles">
             {ROLES.map((r) => (
               <li key={r}>{r}</li>
@@ -193,7 +193,7 @@ export default async function LandingPage() {
       <section id="why-ruqqi" className="band band-ink">
         <div className="container">
           <div className="band-head">
-            <h2>Why learn with Ruqqi Academy:</h2>
+            <h2>Why learn with Ruqqy:</h2>
           </div>
           <div className="why-grid">
             {PRINCIPLES.map((p) => (
@@ -220,7 +220,7 @@ export default async function LandingPage() {
           <div className="band-head">
             <h2>The first cohort is learning now</h2>
             <p>
-              Ruqqi Academy opened in November 2026. The first cohort of Go Backend
+              Ruqqy opened in November 2026. The first cohort of Go Backend
               Development learners is working through the programme right now — alumni
               stories will appear here as they graduate.
             </p>
@@ -241,7 +241,7 @@ export default async function LandingPage() {
         <div className="container">
           <div className="band-head">
             <p className="eyebrow-amber">The Blog</p>
-            <h2>From the Ruqqi Blog</h2>
+            <h2>From the Ruqqy Blog</h2>
           </div>
           <div className="grid grid-3">
             {posts.map((p) => (

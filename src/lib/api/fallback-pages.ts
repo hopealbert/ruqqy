@@ -9,11 +9,11 @@ export const FALLBACK_BLOCKS: Record<string, { title: string; blocks: SitePageBl
     title: 'Frequently asked questions',
     blocks: [
       {
-        heading: 'How do I earn a Ruqqi certification?',
+        heading: 'How do I earn a Ruqqy certification?',
         body: "For each certification, you complete the programme's guided sessions, pass its graded projects and exams, and defend a final capstone project. Pass the programme at 70% or above — and the capstone at 75% — and the certificate is issued to your account, verifiable by anyone with the link.",
       },
       {
-        heading: 'Is Ruqqi Academy really free to start?',
+        heading: 'Is Ruqqy really free to start?',
         body: 'Yes. You can create an account and start learning free, including full preview lessons from every school. Some programmes are free entirely while the academy builds its first cohorts.',
       },
       {
@@ -24,7 +24,7 @@ export const FALLBACK_BLOCKS: Record<string, { title: string; blocks: SitePageBl
     ],
   },
   'why-ruqqi': {
-    title: 'Why learn with Ruqqi Academy',
+    title: 'Why learn with Ruqqy',
     blocks: [
       { heading: 'Project-Based Curriculum', body: 'You learn by shipping real projects, graded against clear standards — never by passively watching videos.' },
       { heading: 'Verifiable Certifications', body: 'Every pathway ends in a capstone and a certificate any employer can verify in one click.' },
@@ -33,16 +33,16 @@ export const FALLBACK_BLOCKS: Record<string, { title: string; blocks: SitePageBl
     ],
   },
   about: {
-    title: 'About Ruqqi Academy',
+    title: 'About Ruqqy',
     blocks: [
       {
         heading: '',
-        body: 'Ruqqi Academy is an online academy built on a simple belief: serious, career-changing education should be structured, practical, and within everyone\u2019s reach. We accomplish this with project-based programmes, graded capstones, and verifiable certifications across Engineering, Content Creation, Marketing, and Business.',
+        body: 'Ruqqy is an online academy built on a simple belief: serious, career-changing education should be structured, practical, and within everyone\u2019s reach. We accomplish this with project-based programmes, graded capstones, and verifiable certifications across Engineering, Content Creation, Marketing, and Business.',
       },
-      { heading: '', body: 'Ruqqi Academy is independently run and student-supported.' },
+      { heading: '', body: 'Ruqqy is independently run and student-supported.' },
       {
         heading: 'The first cohort is learning now',
-        body: 'Ruqqi Academy opened in November 2026. The first cohort of Go Backend Development learners is working through the programme right now — alumni stories will appear here as they graduate.',
+        body: 'Ruqqy opened in November 2026. The first cohort of Go Backend Development learners is working through the programme right now — alumni stories will appear here as they graduate.',
       },
     ],
   },

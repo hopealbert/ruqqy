@@ -7,7 +7,7 @@ import { FALLBACK_BLOCKS } from '@/lib/api/fallback-pages';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: 'Why Ruqqi' };
+export const metadata: Metadata = { title: 'Why Ruqqy' };
 
 export default async function WhyRuqqiPage() {
   if (apiEnabled('PAGES')) {

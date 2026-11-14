@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Information Board',
-  description: 'Announcements from Ruqqi Academy.',
+  description: 'Announcements from Ruqqy.',
 };
 
 // General (academy-wide) information board — public announcements, newest
@@ -21,7 +21,7 @@ export default async function BoardPage() {
       <div className="page-head">
         <p className="eyebrow">Information board</p>
         <h1>Announcements</h1>
-        <p>Academy-wide announcements from Ruqqi Academy.</p>
+        <p>Academy-wide announcements from Ruqqy.</p>
       </div>
       {announcements.length === 0 ? (
         <p>No announcements yet — please check back soon.</p>
