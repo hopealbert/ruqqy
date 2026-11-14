@@ -2,9 +2,10 @@
 """Verify a Phase 6 migration dry run.
 
 Checks, against the source and the six target databases:
-  1. Row counts per table match reports/expected-counts.json
-     (source counts and the expected target counts after documented
-     skips/dedups).
+  1. Row counts per table match the expected counts — from
+     reports/expected-counts.json in a dry run, or derived from the
+     migration report migrate.py just wrote in a production deploy
+     (source rows minus rows skipped by rule; see load_expected).
   2. Spot check 1 — bcrypt: every user's password_hash in the target is
      byte-identical to the source passwordHash.
   3. Spot check 2 — scores: every course_scores row recomputes identically
@@ -22,6 +23,9 @@ Checks, against the source and the six target databases:
 
 Usage:
     python3 verify.py [--source postgres|neon] [--snapshot FILE] [--compare FILE]
+                      [--report FILE]
+    --report defaults to reports/migration-report-prod.json and is only
+    read when reports/expected-counts.json is absent (production).
 Exit code 0 only when every check passes.
 """
 import argparse
@@ -55,6 +59,69 @@ TABLES = {
 }
 
 
+def load_expected(report_path):
+    """Expected target row counts for the count check.
+
+    Preferred source: reports/expected-counts.json, written by the
+    synthetic dry-run source (synthetic_source.py) — a dry run keeps
+    using it unchanged.
+
+    Production fallback: the migration report migrate.py just wrote.
+    migrate.py records, per migrated table, `expected` = source rows
+    minus rows skipped by rule. Unlike `inserted` (this run's delta,
+    0 on an idempotent re-run), `expected` is the same on the first
+    run and on re-runs, so both verify invocations in deploy.sh read
+    the first run's report. Catalogue tables and blog posts are
+    reconcile-only, so their expected counts come from the report's
+    reconcile sections (legacy source counts / blog file list).
+    Tables with no expected count in either place (catalogue.pathways,
+    catalogue.programme_documents and content.site_pages, populated by
+    the stage-4 imports rather than the migrator) are NOT checked here
+    — they are covered by the snapshot/compare step instead — and are
+    listed when skipped so the gap is visible, not silent.
+    Returns (expected_dict, source_label).
+    """
+    manifest_path = os.path.join(HERE, "reports", "expected-counts.json")
+    if os.path.exists(manifest_path):
+        manifest = json.load(open(manifest_path))
+        return dict(manifest["expected_target"]), str(manifest["source"])
+    if not os.path.exists(report_path):
+        raise SystemExit(
+            "FAIL: no reports/expected-counts.json and no migration report "
+            f"at {report_path} — run migrate.py first (or synthetic_source.py "
+            "for a dry run).")
+    rep = json.load(open(report_path))
+    expected, no_expected = {}, []
+    for k, v in rep.get("tables", {}).items():
+        if "expected" in v:
+            expected[k] = v["expected"]
+        else:
+            no_expected.append(k)
+    recon = rep.get("catalogue_reconcile") or {}
+    src = recon.get("source") or {}
+    for src_key, table in (("programmes", "catalogue.programmes"),
+                           ("courses", "catalogue.courses"),
+                           ("lessons", "catalogue.lessons"),
+                           ("documents", "catalogue.course_documents")):
+        if src_key in src:
+            expected[table] = src[src_key]
+    blog = rep.get("blog_reconcile") or {}
+    if isinstance(blog.get("files"), list):
+        expected["content.blog_posts"] = len(blog["files"])
+    skipped_tables = [f"{svc}.{t}" for svc, tables in TABLES.items()
+                      for t in tables if f"{svc}.{t}" not in expected]
+    if no_expected:
+        print(f"  NOTE {len(no_expected)} report table(s) predate the "
+              f"`expected` field — re-run migrate.py to check them: "
+              f"{', '.join(no_expected)}")
+    if skipped_tables:
+        print("  NOTE count check skips (no expected count in the report; "
+              "covered by the snapshot/compare step instead): "
+              + ", ".join(skipped_tables))
+    return expected, (f"migration report {report_path} "
+                      f"(source: {rep.get('source')})")
+
+
 def psql(url, sql):
     r = subprocess.run(["psql", url, "-v", "ON_ERROR_STOP=1", "-q", "-t", "-A", "-c", sql],
                        capture_output=True, text=True)
@@ -83,6 +150,10 @@ def main():
     ap.add_argument("--source", choices=["postgres", "neon"], default="postgres")
     ap.add_argument("--snapshot", default=None)
     ap.add_argument("--compare", default=None)
+    ap.add_argument("--report",
+                    default=os.path.join(HERE, "reports", "migration-report-prod.json"),
+                    help="migration report to derive expected counts from when "
+                         "reports/expected-counts.json is absent (production)")
     args = ap.parse_args()
     failures, passes = [], []
 
@@ -90,9 +161,8 @@ def main():
         (passes if ok else failures).append(name)
         print(f"  {'PASS' if ok else 'FAIL'} {name} {detail}")
 
-    manifest = json.load(open(os.path.join(HERE, "reports", "expected-counts.json")))
-    expected = manifest["expected_target"]
-    print(f"== counts (source: {manifest['source']}) ==")
+    expected, source_label = load_expected(args.report)
+    print(f"== counts (source: {source_label}) ==")
     for key, want in sorted(expected.items()):
         svc, table = key.split(".", 1)
         got = count(TARGETS[svc], table)

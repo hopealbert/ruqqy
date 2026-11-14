@@ -285,6 +285,7 @@ def build(db_url):
         ],
     }
     manifest = os.path.join(HERE, "reports", "expected-counts.json")
+    os.makedirs(os.path.dirname(manifest), exist_ok=True)
     with open(manifest, "w") as f:
         json.dump(expected, f, indent=2)
     print(f"synthetic source built: {db_url}")

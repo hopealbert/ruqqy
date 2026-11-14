@@ -52,6 +52,11 @@ Environment:
 Exit code: 0 on success (skips are reported, not fatal); non-zero on
 any database error or on a catalogue/programme reference that cannot
 be resolved for an order (that would leave money without a programme).
+
+The report records, per table, `expected` = source rows minus rows
+skipped by rule — the count verify.py checks the target against.
+Unlike `inserted` (this run's delta), `expected` is identical on the
+first run and on idempotent re-runs.
 """
 import argparse
 import hashlib
@@ -200,10 +205,25 @@ def main():
               "catalogue_reconcile": {}}
     now = datetime.now(timezone.utc)
 
-    def table(name, source_n, inserted, skipped, notes=None):
+    def table(name, source_n, inserted, rule_skipped, notes=None):
+        # `rule_skipped` counts source rows the migrator deliberately did
+        # NOT attempt (unknown user, expired token, unmapped setting...).
+        # It must NOT include rows already present from an earlier run:
+        # every insert is ON CONFLICT DO NOTHING, so on an idempotent
+        # re-run `inserted` is 0 while the rows are still there. `expected`
+        # — the rows that must be in the target after ANY successful run —
+        # is therefore source minus rule-skips, and is identical on the
+        # first run and on re-runs. Call sites pass
+        # len(source) - len(stmts): every generated INSERT statement is a
+        # row that must exist. verify.py reads `expected` when no
+        # expected-counts.json manifest exists (production deploys, where
+        # the manifest — written only by the synthetic dry-run source —
+        # never exists).
         report["tables"][name] = {"source": source_n, "inserted": inserted,
-                                  "skipped": skipped, "notes": notes or []}
-        print(f"  {name}: source={source_n} inserted={inserted} skipped={skipped}")
+                                  "skipped": rule_skipped,
+                                  "expected": source_n - rule_skipped,
+                                  "notes": notes or []}
+        print(f"  {name}: source={source_n} inserted={inserted} skipped={rule_skipped}")
 
     # -- Load the whole legacy source (small: pre-traction product) ---------
     users = source.rows('SELECT * FROM "User"')
@@ -247,7 +267,7 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["identity"], stmts, "users")
     n = psql_count(TARGETS["identity"], "users") - before
-    table("identity.users", len(users), n, len(users) - n)
+    table("identity.users", len(users), n, len(users) - len(stmts))
 
     before = psql_count(TARGETS["identity"], "oauth_accounts")
     stmts, skipped = [], []
@@ -265,7 +285,7 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["identity"], stmts, "oauth_accounts")
     n = psql_count(TARGETS["identity"], "oauth_accounts") - before
-    table("identity.oauth_accounts", len(accounts), n, len(accounts) - n, skipped)
+    table("identity.oauth_accounts", len(accounts), n, len(accounts) - len(stmts), skipped)
 
     before = psql_count(TARGETS["identity"], "verification_tokens")
     stmts, skipped = [], []
@@ -292,7 +312,7 @@ def main():
             f" {lit(t['expires'])}) ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["identity"], stmts, "verification_tokens")
     n = psql_count(TARGETS["identity"], "verification_tokens") - before
-    table("identity.verification_tokens", len(vtokens), n, len(vtokens) - n, skipped)
+    table("identity.verification_tokens", len(vtokens), n, len(vtokens) - len(stmts), skipped)
 
     # Staff grants need the programme map, which lives in the TARGET
     # catalogue DB (content already imported there). Resolve it first.
@@ -326,7 +346,7 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["identity"], stmts, "staff_permissions")
     n = psql_count(TARGETS["identity"], "staff_permissions") - before
-    table("identity.staff_permissions", len(perms), n, len(perms) - n, skipped)
+    table("identity.staff_permissions", len(perms), n, len(perms) - len(stmts), skipped)
 
     # -- 2. CATALOGUE: reconcile only, NEVER write -------------------------
     print("== catalogue (reconcile only) ==")
@@ -395,7 +415,7 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["commerce"], stmts, "discount_codes")
     n = psql_count(TARGETS["commerce"], "discount_codes") - before
-    table("commerce.discount_codes", len(discounts), n, len(discounts) - n, skipped)
+    table("commerce.discount_codes", len(discounts), n, len(discounts) - len(stmts), skipped)
 
     # Redeemed-count cross-check (report only — the stored counter is kept).
     completed_refs = {}
@@ -439,7 +459,7 @@ def main():
             f" {lit(o['createdAt'])}) ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["commerce"], stmts, "orders")
     n = psql_count(TARGETS["commerce"], "orders") - before
-    table("commerce.orders", len(orders), n, len(orders) - n, skipped)
+    table("commerce.orders", len(orders), n, len(orders) - len(stmts), skipped)
 
     # -- 4. LEARNING --------------------------------------------------------
     print("== learning ==")
@@ -474,7 +494,7 @@ def main():
             f" {lit(order_uuid)}, NULL) ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["learning"], stmts, "enrolments")
     n = psql_count(TARGETS["learning"], "enrolments") - before
-    table("learning.enrolments", len(enrol_keys), n, len(enrol_keys) - n,
+    table("learning.enrolments", len(enrol_keys), n, len(enrol_keys) - len(stmts),
           [f"{access_derived} derived from User.access=true (order_id NULL)"])
 
     before = psql_count(TARGETS["learning"], "session_progress")
@@ -494,7 +514,7 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["learning"], stmts, "session_progress")
     n = psql_count(TARGETS["learning"], "session_progress") - before
-    table("learning.session_progress", len(sprog), n, len(sprog) - n, skipped)
+    table("learning.session_progress", len(sprog), n, len(sprog) - len(stmts), skipped)
 
     before = psql_count(TARGETS["learning"], "milestone_progress")
     stmts, skipped = [], []
@@ -510,7 +530,7 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["learning"], stmts, "milestone_progress")
     n = psql_count(TARGETS["learning"], "milestone_progress") - before
-    table("learning.milestone_progress", len(mprog), n, len(mprog) - n, skipped)
+    table("learning.milestone_progress", len(mprog), n, len(mprog) - len(stmts), skipped)
 
     before = psql_count(TARGETS["learning"], "course_scores")
     stmts, skipped = [], []
@@ -532,7 +552,7 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["learning"], stmts, "course_scores")
     n = psql_count(TARGETS["learning"], "course_scores") - before
-    table("learning.course_scores", len(scores), n, len(scores) - n, skipped)
+    table("learning.course_scores", len(scores), n, len(scores) - len(stmts), skipped)
 
     # -- 5. CONTENT: waitlist from ActivityEvent; blog reconciled -----------
     print("== content ==")
@@ -565,7 +585,7 @@ def main():
     run_batch(TARGETS["content"], stmts, "waitlist_signups")
     n = psql_count(TARGETS["content"], "waitlist_signups") - before
     table("content.waitlist_signups", len(seen) + len(skipped), n,
-          len(seen) + len(skipped) - n, skipped)
+          len(seen) + len(skipped) - len(stmts), skipped)
 
     # Blog reconcile: files (authoring format) vs target rows. No writes.
     blog_dir = os.path.join(REPO_ROOT, "content", "blog")
@@ -615,7 +635,7 @@ def main():
             report["unmapped_settings"].append({"key": key, "value": value})
     run_batch(TARGETS["platform"], stmts, "settings")
     n = psql_count(TARGETS["platform"], "settings") - before
-    table("platform.settings", len(settings), n, len(settings) - n,
+    table("platform.settings", len(settings), n, len(settings) - len(stmts),
           [f"unmapped: {[u['key'] for u in report['unmapped_settings']]}"])
 
     before = psql_count(TARGETS["commerce"], "pricing_settings")
@@ -625,7 +645,7 @@ def main():
          "INSERT INTO pricing_settings (key, value) VALUES ('currency', "
          f"{lit(currency.upper())}) ON CONFLICT (key) DO NOTHING;")
     n = psql_count(TARGETS["commerce"], "pricing_settings") - before
-    table("commerce.pricing_settings", 1, n, 1 - n,
+    table("commerce.pricing_settings", 1, n, 0,
           [f"from Setting programme_currency={currency!r}"])
 
     before = psql_count(TARGETS["platform"], "activity_events")
@@ -645,11 +665,12 @@ def main():
             " ON CONFLICT (id) DO NOTHING;")
     run_batch(TARGETS["platform"], stmts, "activity_events")
     n = psql_count(TARGETS["platform"], "activity_events") - before
-    table("platform.activity_events", len(events), n, len(events) - n, skipped)
+    table("platform.activity_events", len(events), n, len(events) - len(stmts), skipped)
 
     # -- Report --------------------------------------------------------------
     report["id_mapping"] = ("deterministic UUIDv5 per legacy id; "
                             "namespaces ruqqy.academy/migrate/<entity>")
+    os.makedirs(os.path.dirname(args.report) or ".", exist_ok=True)
     with open(args.report, "w") as f:
         json.dump(report, f, indent=2)
     print(f"\nreport written: {args.report}")

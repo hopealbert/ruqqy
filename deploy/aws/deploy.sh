@@ -171,10 +171,16 @@ curl -s --max-time 30 -X POST "https://${NEON_SQL_HOST}/sql" \
   || { echo "FAIL: Neon SQL API did not answer for NEON_SQL_HOST/NEON_CONN — check the branch strings."; exit 1; }
 echo "Neon SQL API reachable"
 python3 migrate.py --source neon --report reports/migration-report-prod.json
-python3 verify.py --source neon
-python3 verify.py --source neon --snapshot reports/snapshot-prod-1.json
+# verify.py derives its expected counts from the FIRST run's report
+# (no expected-counts.json exists in production — that manifest is
+# written only by the synthetic dry-run source). Both verify calls
+# read the same first-run report: expected counts are run-independent
+# (source rows minus rows skipped by rule), while the second run's own
+# report shows inserted=0 for rows already present.
+python3 verify.py --source neon --report reports/migration-report-prod.json
+python3 verify.py --source neon --report reports/migration-report-prod.json --snapshot reports/snapshot-prod-1.json
 python3 migrate.py --source neon --report reports/migration-report-prod-2.json
-python3 verify.py --source neon --compare reports/snapshot-prod-1.json
+python3 verify.py --source neon --report reports/migration-report-prod.json --compare reports/snapshot-prod-1.json
 echo "migration verified + idempotency proven (second run changed nothing)"
 cd "$REPO_ROOT"
 
