@@ -20,11 +20,33 @@ export default function SignInForm({ googleEnabled, googleUrl, useApiAuth, next 
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Shown when sign-in fails because the email is not verified yet:
+  // the resend block below lets the user request a fresh link without
+  // leaving the page. (The resend endpoint and BFF route already exist;
+  // only the sign-in page offered no way to reach them.)
+  const [notVerified, setNotVerified] = useState(false);
+  const [resendEmail, setResendEmail] = useState('');
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
+
+  async function resendVerification() {
+    if (!resendEmail.includes('@')) return;
+    setResendState('sending');
+    const res = await fetch('/api/auth/resend-verification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: resendEmail }),
+    });
+    // The endpoint always answers 200 (it never reveals whether an
+    // account exists), so any ok response means the request was accepted.
+    if (res.ok) setResendState('sent');
+    else setResendState('idle');
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError('');
+    setNotVerified(false);
     if (useApiAuth) {
       const res = await fetch('/api/auth/signin', {
         method: 'POST',
@@ -34,6 +56,11 @@ export default function SignInForm({ googleEnabled, googleUrl, useApiAuth, next 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || 'Could not sign in. Please try again.');
+        if (res.status === 403) {
+          setNotVerified(true);
+          setResendEmail(identifier.includes('@') ? identifier : '');
+          setResendState('idle');
+        }
         setBusy(false);
         return;
       }
@@ -80,6 +107,37 @@ export default function SignInForm({ googleEnabled, googleUrl, useApiAuth, next 
           <Link href="/forgot-password">Forgot your password?</Link>
         </p>
       </form>
+      {notVerified && (
+        <div className="verify-resend">
+          <p>Didn&rsquo;t get the email? Enter the address and we&rsquo;ll send a fresh verification link.</p>
+          {resendState === 'sent' ? (
+            <p className="form-note">
+              If an account exists for that email, a new verification link is on its way — check your inbox (and spam).
+            </p>
+          ) : (
+            <div className="auth-form">
+              <div>
+                <label htmlFor="resend-email">Email address</label>
+                <input
+                  id="resend-email"
+                  type="email"
+                  value={resendEmail}
+                  onChange={(e) => setResendEmail(e.target.value)}
+                  autoComplete="email"
+                />
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={resendVerification}
+                disabled={resendState === 'sending' || !resendEmail.includes('@')}
+              >
+                {resendState === 'sending' ? 'Sending…' : 'Resend verification link'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {googleEnabled && (
         <>
           <div className="auth-divider"><span>or</span></div>
