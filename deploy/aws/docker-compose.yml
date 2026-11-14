@@ -267,9 +267,13 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       # Legacy Prisma database (the pg_dump copy of the Neon branch's
-      # neondb, restored by deploy.sh). All 23 API_* flags are FALSE:
-      # the frontend serves the old Prisma/Auth.js paths only — the
-      # guard stays until the cutover decision (README §5).
+      # neondb, restored by deploy.sh). CUTOVER group 1 (2026-11-14):
+      # the 9 public flags are TRUE — homepage, programmes, programme,
+      # preview, search, blog, pages, boards and pathways are served
+      # by the Go backend. The remaining 14 stay FALSE (auth, authed,
+      # checkout, admin) until their groups are verified. Roll back a
+      # public route by flipping its flag back to "false" and
+      # recreating the frontend (README §5).
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_legacy
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in deploy/aws/.env}
       NEXTAUTH_URL: https://${GATEWAY_HOST:?GATEWAY_HOST must be set in deploy/aws/.env}
@@ -285,15 +289,15 @@ services:
       # button, and Google is OFF. At cutover, rebuild the frontend
       # with NEXT_PUBLIC_GATEWAY_URL=https://api.ruqqy.com (README §5).
       GATEWAY_URL: http://gateway:8080
-      API_HOMEPAGE: "false"
-      API_PROGRAMMES: "false"
-      API_PROGRAMME: "false"
-      API_PREVIEW: "false"
-      API_SEARCH: "false"
-      API_BLOG: "false"
-      API_PAGES: "false"
-      API_BOARDS: "false"
-      API_PATHWAYS: "false"
+      API_HOMEPAGE: "true"
+      API_PROGRAMMES: "true"
+      API_PROGRAMME: "true"
+      API_PREVIEW: "true"
+      API_SEARCH: "true"
+      API_BLOG: "true"
+      API_PAGES: "true"
+      API_BOARDS: "true"
+      API_PATHWAYS: "true"
       API_AUTH: "false"
       API_WAITLIST: "false"
       API_ME: "false"
