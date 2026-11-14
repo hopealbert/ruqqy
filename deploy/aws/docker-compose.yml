@@ -267,19 +267,16 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       # Legacy Prisma database (the pg_dump copy of the Neon branch's
-      # neondb, restored by deploy.sh). CUTOVER groups 1–3 (2026-11-14):
-      # the 9 public flags, the 3 auth flags AND the 5 authed flags are
-      # TRUE — public pages, sign-in, and the signed-in pages
-      # (dashboard, courses, scores, calendar, account) are served by
-      # the Go backend. The remaining 6 stay FALSE (checkout, admin)
-      # until their groups are verified. Roll back a route by flipping
-      # its flag back to "false" and recreating the
-      # frontend (README §5). NOTE on coupling (runbook §1/§4): the
-      # authed pages' legacy path needs an Auth.js session and a Go
-      # session does not count — so AUTH on Go with the authed pages
-      # still on legacy bounced signed-in users between /signin and
-      # /dashboard. That is why group 3 follows group 2 immediately;
-      # do not run with AUTH true and these five false.
+      # neondb, restored by deploy.sh). CUTOVER groups 1–4 (2026-11-14):
+      # the 9 public flags, the 3 auth flags, the 5 authed flags AND
+      # checkout are TRUE. Only the 5 admin flags stay FALSE until
+      # group 5. Roll back a route by flipping its flag back to "false"
+      # and recreating the
+      # frontend (README §5). NOTE on coupling (runbook §1/§4): a Go
+      # session does not count for a legacy route's Auth.js check — so
+      # any route still on legacy bounces a Go-signed-in user to
+      # /signin. Do not run with AUTH true and any route still false
+      # for longer than its group needs.
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_legacy
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in deploy/aws/.env}
       NEXTAUTH_URL: https://${GATEWAY_HOST:?GATEWAY_HOST must be set in deploy/aws/.env}
@@ -312,7 +309,7 @@ services:
       API_SCORES: "true"
       API_CALENDAR: "true"
       API_ACCOUNT: "true"
-      API_CHECKOUT: "false"
+      API_CHECKOUT: "true"
       API_ADMIN: "false"
       API_ADMIN_USERS: "false"
       API_ADMIN_CONTENT: "false"
