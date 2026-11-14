@@ -310,11 +310,11 @@ services:
       API_CALENDAR: "true"
       API_ACCOUNT: "true"
       API_CHECKOUT: "true"
-      API_ADMIN: "false"
-      API_ADMIN_USERS: "false"
-      API_ADMIN_CONTENT: "false"
-      API_ADMIN_PRICING: "false"
-      API_ADMIN_SYSTEM: "false"
+      API_ADMIN: "true"
+      API_ADMIN_USERS: "true"
+      API_ADMIN_CONTENT: "true"
+      API_ADMIN_PRICING: "true"
+      API_ADMIN_SYSTEM: "true"
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
