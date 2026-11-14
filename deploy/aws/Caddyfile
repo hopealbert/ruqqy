@@ -1,53 +1,28 @@
 # Caddy reverse proxy for the Ruqqy all-in-one box on EC2.
 #
-# {$GATEWAY_HOST} comes from deploy/aws/.env. For now it is the EC2
-# public DNS name (ec2-16-192-218-208.eu-north-1.compute.amazonaws.com)
-# and it routes to the FRONTEND (frontend:3000) — the whole site, with
-# the old Prisma/Auth.js paths. The gateway is INTERNAL-ONLY: it is
-# reachable from the box on loopback 127.0.0.1:8080 and from the Next.js
-# server over the compose network at http://gateway:8080. There is
-# deliberately NO public route to the gateway yet.
+# Two hosts, both with automatic HTTPS (Let's Encrypt):
+#   ruqqy.com     -> frontend:3000 (the whole site, old Prisma/Auth.js paths)
+#   api.ruqqy.com -> gateway:8080 (the Go gateway, public now DNS is set)
 #
-# AFTER DNS is set (see deploy/aws/README.md §5) this file becomes:
-#   ruqqy.com {
-#       header {
-#           Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-#           X-Content-Type-Options "nosniff"
-#           X-Frame-Options "DENY"
-#           Referrer-Policy "strict-origin-when-cross-origin"
-#           Permissions-Policy "camera=(), microphone=(), geolocation=()"
-#           Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://connect.facebook.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-#           -Server
-#       }
-#       reverse_proxy frontend:3000
-#   }
-#   api.ruqqy.com {
-#       header {
-#           Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-#           X-Content-Type-Options "nosniff"
-#           X-Frame-Options "DENY"
-#           Referrer-Policy "strict-origin-when-cross-origin"
-#           -Server
-#       }
-#       reverse_proxy gateway:8080
-#   }
-# and GATEWAY_HOST becomes ruqqy.com (the frontend's host), while
-# NEXTAUTH_URL follows it and the frontend is rebuilt with
-# NEXT_PUBLIC_GATEWAY_URL=https://api.ruqqy.com.
+# The gateway is also reachable from the box on loopback 127.0.0.1:8080
+# and from the Next.js server over the compose network at
+# http://gateway:8080.
 #
-# Security headers (added 2026-11-14): the header block below is the
-# same set as in the two-host form above, minus includeSubDomains /
-# preload on HSTS — those are only correct once the site runs on
-# ruqqy.com (the EC2 public DNS sits under a public suffix, where
-# includeSubDomains is ignored). The Content-Security-Policy allows
-# 'unsafe-inline' scripts/styles because Next.js hydration needs
-# inline scripts, and connect.facebook.net because the Meta Pixel
-# (when configured) sends events there. Nothing else external is
-# allowed to run. At cutover, copy this block into both hosts and
-# switch HSTS to the includeSubDomains form.
-{$GATEWAY_HOST} {
+# Security headers: HSTS with includeSubDomains + preload (correct now
+# the site runs on ruqqy.com), nosniff, frame deny, referrer policy,
+# Permissions-Policy, CSP allowing Next.js inline scripts/styles and
+# the Meta Pixel (connect.facebook.net), Server header removed. The
+# Content-Security-Policy allows 'unsafe-inline' scripts/styles because
+# Next.js hydration needs inline scripts. Nothing else external is
+# allowed to run.
+#
+# GATEWAY_HOST in deploy/aws/.env is ruqqy.com (the frontend's host);
+# NEXTAUTH_URL follows it (built from it in the compose file).
+# NEXT_PUBLIC_GATEWAY_URL=https://api.ruqqy.com is baked into the
+# frontend build (see the compose file build args).
+ruqqy.com {
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
@@ -56,4 +31,15 @@
 		-Server
 	}
 	reverse_proxy frontend:3000
+}
+
+api.ruqqy.com {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy gateway:8080
 }
