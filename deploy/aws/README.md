@@ -366,7 +366,16 @@ rollback if the deploy fails.
   flips) stays a separate, human decision.
 - **Logs:** `/home/ubuntu/auto-deploy.log` (one line per run, plus
   the full `deploy.sh` output for deploys). Check it after any push:
-  `tail -20 /home/ubuntu/auto-deploy.log`.
+  `tail -20 /home/ubuntu/auto-deploy.log`. The SHA the stack is
+  actually running is recorded in
+  `~/.auto-deploy-deployed-sha` (written on every successful
+  deploy or rollback) — that is the answer to "what is live?", not
+  `git rev-parse HEAD`.
+- **Never `git pull` on the box by hand before running this
+  script.** The script pulls itself; a manual pull first makes it
+  see nothing to deploy (that is exactly how the first proof run
+  was missed on 2026-11-14: the box was pulled to f26f1c3, then the
+  script correctly reported "up to date" and deployed nothing).
 - **Pause / disable:** comment out the cron line (`crontab -e`),
   or `crontab -r` to remove the whole crontab. The box then only
   deploys when someone runs `deploy.sh` by hand.

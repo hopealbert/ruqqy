@@ -64,6 +64,7 @@ log "DEPLOY: ${PREV:0:7} -> ${REMOTE:0:7}"
 git pull --ff-only origin main --quiet || { log "FAIL: git pull --ff-only failed"; exit 1; }
 if bash deploy/aws/deploy.sh >> "$LOG" 2>&1; then
   log "OK: deployed ${REMOTE:0:7} (deploy.sh + smoke passed)"
+  echo "$REMOTE" > "$HOME/.auto-deploy-deployed-sha"
   rm -f "$BLOCKED_FILE"
   exit 0
 fi
@@ -73,6 +74,7 @@ echo "$REMOTE" > "$BLOCKED_FILE"
 git reset --hard --quiet "$PREV" || { log "FAIL: rollback reset failed — site may still run the broken build; manual recovery needed (README §8)"; exit 1; }
 if bash deploy/aws/deploy.sh >> "$LOG" 2>&1; then
   log "OK: rolled back to ${PREV:0:7} and re-deployed (smoke passed)"
+  echo "$PREV" > "$HOME/.auto-deploy-deployed-sha"
   exit 0
 fi
 log "FAIL: rollback deploy of ${PREV:0:7} also failed — manual recovery needed (README §8)"
