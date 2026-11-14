@@ -234,4 +234,4 @@ if [ "${SMOKE_ADMIN_USER:-}" != "" ] && [ "${SMOKE_ADMIN_PASSWORD:-}" != "" ]; t
 fi
 
 echo >&2
-echo "SMOKE OK — frontend live at $FRONTEND (public pages on Go; auth/authed/admin still legacy); smoke user $EMAIL enrolled, lesson completed, score 76 pass." >&2
+echo "SMOKE OK — frontend live at $FRONTEND (public pages + auth on Go; authed/admin still legacy); smoke user $EMAIL enrolled, lesson completed, score 76 pass." >&2
