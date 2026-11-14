@@ -63,8 +63,24 @@ class NeonSource:
             raise RuntimeError(f"Neon SQL API returned non-JSON: {r.stdout[:200]}")
         if isinstance(res, dict) and res.get("severity") == "ERROR":
             raise RuntimeError(f"Neon SQL error: {res.get('message')} :: {query[:80]}")
-        cols = [c["name"] for c in res.get("columns", [])]
-        return [dict(zip(cols, row)) for row in res.get("rows", [])]
+        # Response shape (verified against the live API 2026-11-14):
+        # the Neon SQL API returns rows as OBJECTS (rowAsArray=false by
+        # default) with column metadata under "fields" — NOT "columns"
+        # + rows-as-arrays, which an earlier version of this module
+        # assumed. That assumption made every row parse to an empty
+        # dict (zip over an empty column list), and the migration died
+        # with KeyError 'id' at the first use. Accept both shapes:
+        # dict rows are returned as-is; array rows are paired with the
+        # field/column names. A shape change must never silently yield
+        # empty rows again.
+        rows = res.get("rows", [])
+        if not rows:
+            return []
+        if isinstance(rows[0], dict):
+            return [dict(row) for row in rows]
+        meta = res.get("fields") or res.get("columns") or []
+        cols = [c["name"] if isinstance(c, dict) else str(c) for c in meta]
+        return [dict(zip(cols, row)) for row in rows]
 
     def rows(self, query):
         return self.sql(query)
