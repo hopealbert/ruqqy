@@ -94,9 +94,11 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
   const signedIn = me?.signedIn === true || (status === 'authenticated' && !!user);
   const displayName = me?.name || me?.email || user?.name || user?.email || '';
 
+  // The Curriculum page (/curriculum) repeats the programme pages, so it
+  // is intentionally NOT in the menu — the programme is the single
+  // source for the curriculum.
   const visitorLinks: MenuLink[] = [
     { href: '/programmes', label: 'All Programmes' },
-    { href: '/curriculum', label: 'Curriculum' },
     { href: '/why-ruqqy', label: 'Why Ruqqy' },
     { href: '/blog', label: 'Blog' },
     { href: '/faq', label: 'FAQ' },
