@@ -109,7 +109,7 @@ func (f *fakeStore) CreatePost(ctx context.Context, in BlogPostInput) (*BlogPost
 	if _, ok := f.posts[in.Slug]; ok {
 		return nil, ErrConflict
 	}
-	author := "Ruqqi Academy"
+	author := "Ruqqy"
 	if in.Author != nil && *in.Author != "" {
 		author = *in.Author
 	}

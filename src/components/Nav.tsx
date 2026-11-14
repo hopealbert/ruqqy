@@ -97,7 +97,7 @@ export default function Nav({ supportEmail }: { supportEmail: string | null }) {
   const visitorLinks: MenuLink[] = [
     { href: '/programmes', label: 'All Programmes' },
     { href: '/curriculum', label: 'Curriculum' },
-    { href: '/why-ruqqi', label: 'Why Ruqqy' },
+    { href: '/why-ruqqy', label: 'Why Ruqqy' },
     { href: '/blog', label: 'Blog' },
     { href: '/faq', label: 'FAQ' },
     { href: '/contact', label: 'Contact' },

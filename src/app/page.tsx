@@ -190,7 +190,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section id="why-ruqqi" className="band band-ink">
+      <section id="why-ruqqy" className="band band-ink">
         <div className="container">
           <div className="band-head">
             <h2>Why learn with Ruqqy:</h2>

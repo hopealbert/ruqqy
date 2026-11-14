@@ -1,4 +1,4 @@
--- Ruqqi Academy — catalogue service schema
+-- Ruqqy — catalogue service schema
 -- Source: docs/REBUILD-DATABASE-SCHEMA.md §2 (database ruqqi_catalogue)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns programmes, modules (courses), lessons, documents and pathways.

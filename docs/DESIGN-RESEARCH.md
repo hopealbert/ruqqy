@@ -1,7 +1,7 @@
 # Design Research — UI Snapshots, Homepage Concept, Repo Architecture Insights
 
 Companion to `APP-ARCHITECTURE.md`. Prepared 2026-11-10.
-Visual references live in `../design-refs/` (captures of the public pages of Udemy, Coursera, Teachable, Thinkific, Kajabi, Skool, Circle, Maven — plus Ruqqi Academy's own current pages as the "before" baseline).
+Visual references live in `../design-refs/` (captures of the public pages of Udemy, Coursera, Teachable, Thinkific, Kajabi, Skool, Circle, Maven — plus Ruqqy's own current pages as the "before" baseline).
 
 ## 1. UI snapshot findings
 
@@ -16,7 +16,7 @@ What each capture teaches:
 - **skool-home.png** — discovery grid: centred headline + search, category pill rail, 3-column cards; each card = bold thumbnail art, icon + name, a two-line **outcome promise** as the description, and a bottom row of members • rating • price. The programme-card pattern in its purest form.
 - **maven-home.png** — dark navy + serif display type with a gradient accent word; **format tabs** (Cohort courses / 1-day workshops / Free lessons) as catalogue structure; then a **numbered "Trending this week" list** (rank, title, duration + start date, instructor faces). A ranked list makes a *small* catalogue look curated instead of empty — directly relevant to us.
 - **circle-home.png** — aurora-gradient hero, centred: a **social-proof pill ABOVE the headline** (store badges + "70k+ reviews"), huge two-line headline, one subline, single email + CTA pill, "Trusted by" logo strip at the fold.
-- **ruqqi-home.png / ruqqi-signin.png (ours, the "before")** — the header brands the *programme* ("Go Backend Engineering Curriculum"), not Ruqqi Academy; flat navy hero, text-only, no imagery, no stats, no programme cards; the free-enrolment note sits under the buttons at near-invisible contrast; "How it works" is three plain bordered boxes; long empty white sections. Functional, honest — and visually a course page, not an academy. This is what the redesign replaces.
+- **ruqqi-home.png / ruqqi-signin.png (ours, the "before")** — the header brands the *programme* ("Go Backend Engineering Curriculum"), not Ruqqy; flat navy hero, text-only, no imagery, no stats, no programme cards; the free-enrolment note sits under the buttons at near-invisible contrast; "How it works" is three plain bordered boxes; long empty white sections. Functional, honest — and visually a course page, not an academy. This is what the redesign replaces.
 
 **Cross-cutting patterns (the design system should encode these):**
 1. One accent colour, used sparingly, on a calm base (Teachable lime, Kajabi black/cream, Circle gradient, Maven navy).
@@ -26,11 +26,11 @@ What each capture teaches:
 5. Sales page = promise → giant CTA → social proof → fact stack → curriculum → outcomes → FAQ.
 6. Product UI shown as imagery (Teachable collage) beats stock photography for a learning platform.
 
-## 2. Ruqqi Academy homepage concept (beyond the single programme)
+## 2. Ruqqy homepage concept (beyond the single programme)
 
 The homepage sells the **academy**, not the Go course. The Go programme becomes the featured flagship *inside* it. Structure (top → bottom):
 
-1. **Header** — Ruqqi Academy brand (replacing the programme-branded header); nav: Programmes, Why Ruqqi, FAQ; Sign in / Join free. Logged-in state swaps in Dashboard + avatar.
+1. **Header** — Ruqqy brand (replacing the programme-branded header); nav: Programmes, Why Ruqqi, FAQ; Sign in / Join free. Logged-in state swaps in Dashboard + avatar.
 2. **Hero** — academy-level promise (working line: "Practical programmes that take you to job-ready — with the certificate to prove it."); proof pill above the headline once we have students/reviews (until then: "288 guided sessions • graded projects • capstone"); single action: *Browse programmes* (+ email capture variant for ads traffic); stat strip with honest, data-derived numbers (1 flagship programme, 12 modules, 288 sessions, 26-week pathway).
 3. **Programme catalogue** — Coursera grouping + Skool cards: sections by category (Engineering today; Marketing and Business Automation as they arrive). Each card: art, type label (Flagship Programme), title, outcome line, meta row (26 weeks • 288 sessions • Beginner-friendly for experienced devs • Free). **"Coming soon" cards for YouTube Automation, Facebook Ads and Business Automation with a Notify-me email capture** — the homepage is future-proof from day one and builds a waitlist per programme.
 4. **Featured flagship spotlight** — a Coursera-programme-style block for Go Backend Development (fact stack + mini curriculum preview + enrol CTA) lower on the page.

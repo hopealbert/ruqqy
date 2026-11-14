@@ -1,4 +1,4 @@
-// Command catalogue is the Ruqqi Academy catalogue service (Phase 2).
+// Command catalogue is the Ruqqy catalogue service (Phase 2).
 //
 // It owns programmes, modules (courses), lessons, documents and
 // pathways, per REBUILD-BACKEND-PLAN.md §4.3 and

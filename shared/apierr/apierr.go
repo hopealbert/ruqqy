@@ -1,5 +1,5 @@
 // Package apierr defines the API error/data envelope shared by every
-// Ruqqi Academy Go service (see REBUILD-BACKEND-PLAN.md §7):
+// Ruqqy Go service (see REBUILD-BACKEND-PLAN.md §7):
 //
 //	success: {"data": ...}
 //	error:   {"error": {"code": "...", "message": "...", "details": ...}}

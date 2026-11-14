@@ -1,4 +1,4 @@
-// Command identity is the Ruqqi Academy identity service (Phase 1).
+// Command identity is the Ruqqy identity service (Phase 1).
 //
 // It owns users, credentials, OAuth links, refresh-token sessions,
 // verification tokens and staff grants, per REBUILD-BACKEND-PLAN.md §4.2

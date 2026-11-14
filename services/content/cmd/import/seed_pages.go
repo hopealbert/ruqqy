@@ -2,7 +2,7 @@ package main
 
 // Marketing-page seed copy (Phase 5).
 //
-// The dedicated /faq, /why-ruqqi, /about and /contact pages do not
+// The dedicated /faq, /why-ruqqy, /about and /contact pages do not
 // exist as page.tsx files in the live site — the copy lives in the
 // homepage sections and the footer, which the frontend plan
 // (REBUILD-FRONTEND-PLAN.md §"New marketing pages") turns into
@@ -12,11 +12,11 @@ package main
 //   - faq: the FAQS list + section heading in src/app/page.tsx
 //     (section "Frequently asked questions", sign-off "Happy
 //     learning!").
-//   - why-ruqqi: the PRINCIPLES list + band heading "Why learn with
-//     Ruqqi Academy:" in src/app/page.tsx.
+//   - why-ruqqy: the PRINCIPLES list + band heading "Why learn with
+//     Ruqqy:" in src/app/page.tsx.
 //   - about: the mission footer in src/app/layout.tsx ("Ruqqi
 //     Academy is an online academy built on a simple belief…",
-//     "Ruqqi Academy is independently run and student-supported.")
+//     "Ruqqy is independently run and student-supported.")
 //     plus the "The first cohort is learning now" band in
 //     src/app/page.tsx.
 //   - contact: NO live copy exists. The live site has no contact
@@ -51,7 +51,7 @@ var seedPages = []seedPage{
 				Body:    "For each certification, you complete the programme's guided sessions, pass its graded projects and exams, and defend a final capstone project. Pass the programme at 70% or above — and the capstone at 75% — and the certificate is issued to your account, verifiable by anyone with the link.",
 			},
 			{
-				Heading: "Is Ruqqi Academy really free to start?",
+				Heading: "Is Ruqqy really free to start?",
 				Body:    "Yes. You can create an account and start learning free, including full preview lessons from every school. Some programmes are free entirely while the academy builds its first cohorts.",
 			},
 			{
@@ -65,8 +65,8 @@ var seedPages = []seedPage{
 		},
 	},
 	{
-		Slug:  "why-ruqqi",
-		Title: "Why learn with Ruqqi Academy",
+		Slug:  "why-ruqqy",
+		Title: "Why learn with Ruqqy",
 		Blocks: []seedBlock{
 			{
 				Heading: "Project-Based Curriculum",
@@ -88,19 +88,19 @@ var seedPages = []seedPage{
 	},
 	{
 		Slug:  "about",
-		Title: "About Ruqqi Academy",
+		Title: "About Ruqqy",
 		Blocks: []seedBlock{
 			{
 				Heading: "",
-				Body:    "Ruqqi Academy is an online academy built on a simple belief: serious, career-changing education should be structured, practical, and within everyone's reach. We accomplish this with project-based programmes, graded capstones, and verifiable certifications across Engineering, Content Creation, Marketing, and Business.",
+				Body:    "Ruqqy is an online academy built on a simple belief: serious, career-changing education should be structured, practical, and within everyone's reach. We accomplish this with project-based programmes, graded capstones, and verifiable certifications across Engineering, Content Creation, Marketing, and Business.",
 			},
 			{
 				Heading: "",
-				Body:    "Ruqqi Academy is independently run and student-supported.",
+				Body:    "Ruqqy is independently run and student-supported.",
 			},
 			{
 				Heading: "The first cohort is learning now",
-				Body:    "Ruqqi Academy opened in November 2026. The first cohort of Go Backend Development learners is working through the programme right now — alumni stories will appear here as they graduate.",
+				Body:    "Ruqqy opened in November 2026. The first cohort of Go Backend Development learners is working through the programme right now — alumni stories will appear here as they graduate.",
 			},
 		},
 	},
@@ -110,7 +110,7 @@ var seedPages = []seedPage{
 		Blocks: []seedBlock{
 			{
 				Heading: "Email us",
-				Body:    "You can reach Ruqqi Academy at megaman9237@yahoo.com — we read every message.",
+				Body:    "You can reach Ruqqy at megaman9237@yahoo.com — we read every message.",
 			},
 		},
 	},

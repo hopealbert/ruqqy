@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 // NOTE (spec gap): the content service has no "curriculum" site page
-// (GET /pages/curriculum is 404; the spec's page enum is faq, why-ruqqi,
+// (GET /pages/curriculum is 404; the spec's page enum is faq, why-ruqqy,
 // about, contact). This page is therefore composed from catalogue data —
 // programmes, pathways and the capstone summary — plus the grading
 // constants the site already publishes.

@@ -1,4 +1,4 @@
--- Ruqqi Academy — catalogue service outbox (Phase 5)
+-- Ruqqy — catalogue service outbox (Phase 5)
 -- The catalogue schema (000001) has no outbox table; the plan (§5)
 -- requires every service to write domain events to its own outbox in
 -- the same transaction as the state change. DDL copied exactly from

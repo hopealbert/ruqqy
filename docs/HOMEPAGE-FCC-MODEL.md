@@ -1,4 +1,4 @@
-# Ruqqi Academy Homepage — freeCodeCamp Model (Design Brief & Full Writeup)
+# Ruqqy Homepage — freeCodeCamp Model (Design Brief & Full Writeup)
 
 Direction set by the user 2026-11-11: copy freeCodeCamp's design architecture and principles. **Do NOT build the homepage around the flagship programme.** Present Ruqqi as a full academy from the start — four schools (Engineering, Creator, Marketing, Business), every pathway shown as a real certification programme. Reference captures: `design-refs/freecodecamp-*.png` (supplied by the user).
 
@@ -12,7 +12,7 @@ Direction set by the user 2026-11-11: copy freeCodeCamp's design architecture an
 6. **"Why us" as four short icon points on a dark band** — community, affordability, certifications, curriculum — each one line.
 7. **Mission footer.** A plain-language mission paragraph, practical link columns (their "Trending Guides"), legal small print. The institution sounds like a cause, not a funnel.
 
-Ruqqi's own principles, stated the same way (these headline the "Why learn with Ruqqi Academy" band):
+Ruqqi's own principles, stated the same way (these headline the "Why learn with Ruqqy" band):
 - **Learn by building, not by watching.** Every programme is graded projects and a capstone, not video playlists.
 - **Pathways, not playlists.** A certification is a complete route from first lesson to job-ready proof.
 - **Proof you can show.** A verifiable certificate + a portfolio of real work at the end of every pathway.
@@ -22,7 +22,7 @@ Ruqqi's own principles, stated the same way (these headline the "Why learn with 
 
 ### Header (compact, dark ink bar)
 - Left: search field — placeholder "Search programmes, lessons, topics…"
-- Centre: **Ruqqi Academy** wordmark.
+- Centre: **Ruqqy** wordmark.
 - Right: a visible **Blog** link (the ONE exception to the everything-in-the-menu rule — the user publishes posts regularly, 2026-11-11, so the blog earns a permanent spot) + a **Menu** button (dropdown) + amber **Sign in** button.
 - Menu dropdown contents: All Programmes · Curriculum · Why Ruqqi · Community · Blog · FAQ · About · Contact — divider — Dark mode toggle.
 
@@ -40,7 +40,7 @@ Ruqqi's own principles, stated the same way (these headline the "Why learn with 
 ### Proof strip
 - Line: "Ruqqi graduates put their skills to work in roles such as" — Backend Developer · Content Creator · Media Buyer · Operations Lead · Freelance Consultant *(role-based proof; employer-logo row is a mock placeholder in design.)*
 
-### Why learn with Ruqqi Academy (dark band, 4 icon points)
+### Why learn with Ruqqy (dark band, 4 icon points)
 1. **Project-Based Curriculum** — "You learn by shipping real projects, graded against clear standards — never by passively watching videos."
 2. **Verifiable Certifications** — "Every pathway ends in a capstone and a certificate any employer can verify in one click."
 3. **A Community That Shows Up** — "Learn alongside students on the same path, with weekly live sessions and people who answer."
@@ -48,7 +48,7 @@ Ruqqi's own principles, stated the same way (these headline the "Why learn with 
 - Button: **Start Learning Now (it's free)**
 
 ### Alumni testimonials (mock copy for design — replace with real alumni before any public claim)
-Heading: "Here is what our alumni say about Ruqqi Academy:"
+Heading: "Here is what our alumni say about Ruqqy:"
 1. **Amara Okafor — Lagos, Nigeria — Backend Developer at a fintech company.** "I had written code for years but never in Go, and never in a structured way. Ruqqi's pathway took me from my first Go program to a capstone I could actually show in interviews. The grading kept me honest — I couldn't skip the hard parts. Three months after finishing, I signed my first backend contract."
 2. **Daniel Kiprop — Nairobi, Kenya — YouTube Creator, 210,000 subscribers.** "I treated my channel like a hobby for two years. The Creator programme taught me systems — research, scripting, production, automation — and my channel became a business. The capstone was my own channel relaunch. It paid for the course many times over."
 3. **Sara Mitchell — London, United Kingdom — Media Buyer & Agency Owner.** "Most marketing courses sell motivation. Ruqqi's Facebook Ads programme made me build real campaigns, with real budgets and real reporting, before I ever touched a client's money. I left with a certification, a portfolio of case studies, and my first three clients."
@@ -84,12 +84,12 @@ Sub-block: **"Prepare for the job search:"** — Portfolio and Capstone Review �
 
 ### FAQ (plain text Q&A, freeCodeCamp style)
 - **How do I earn a Ruqqi certification?** "For each certification, you complete the programme's guided sessions, pass its graded projects and exams, and defend a final capstone project. Pass the programme at 70% or above — and the capstone at 75% — and the certificate is issued to your account, verifiable by anyone with the link."
-- **Is Ruqqi Academy really free to start?** "Yes. You can create an account and start learning free, including full preview lessons from every school. Some programmes are free entirely while the academy builds its first cohorts."
+- **Is Ruqqy really free to start?** "Yes. You can create an account and start learning free, including full preview lessons from every school. Some programmes are free entirely while the academy builds its first cohorts."
 - **I am a beginner. Where should I start?** "Start at the beginning of the pathway for the skill you want — each one assumes motivation, not prior experience in that field. If you are more experienced, you can move faster; the grading, not the calendar, decides when you are done."
 - **I don't see the tool I want to learn in the curriculum.** "The four schools cover thousands of lessons and projects across engineering, creation, marketing and business. Use the search — if a skill matters to your career, it is very likely already here, or on the academy's roadmap."
 - Closing line: "Happy learning!" + button **Get started (it's free)**
 
 ### Footer (mission style)
-- Left column: "Ruqqi Academy is an online academy built on a simple belief: serious, career-changing education should be structured, practical, and within everyone's reach. We accomplish this with project-based programmes, graded capstones, and verifiable certifications across Engineering, Content Creation, Marketing, and Business." + "Ruqqi Academy is independently run and student-supported."
+- Left column: "Ruqqy is an online academy built on a simple belief: serious, career-changing education should be structured, practical, and within everyone's reach. We accomplish this with project-based programmes, graded capstones, and verifiable certifications across Engineering, Content Creation, Marketing, and Business." + "Ruqqy is independently run and student-supported."
 - Link columns: **Popular Pathways** (Go Backend Development · YouTube Automation · Facebook Ads Mastery · Business Automation with AI · Full-Stack
 …[truncated 615 chars]

@@ -23,7 +23,7 @@ export const FALLBACK_BLOCKS: Record<string, { title: string; blocks: SitePageBl
       { heading: '', body: 'Happy learning!' },
     ],
   },
-  'why-ruqqi': {
+  'why-ruqqy': {
     title: 'Why learn with Ruqqy',
     blocks: [
       { heading: 'Project-Based Curriculum', body: 'You learn by shipping real projects, graded against clear standards — never by passively watching videos.' },

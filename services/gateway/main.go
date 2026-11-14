@@ -1,4 +1,4 @@
-// Command gateway is the single public entrypoint for the Ruqqi Academy
+// Command gateway is the single public entrypoint for the Ruqqy
 // Go backend (see REBUILD-BACKEND-PLAN.md §4.1). It owns no business
 // logic: it routes /api/v1/* to the six services, verifies access JWTs,
 // enforces per-route auth policy, rate-limits, and handles CORS,

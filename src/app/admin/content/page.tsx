@@ -21,7 +21,7 @@ import DeleteButton from '@/components/DeleteButton';
 
 export const dynamic = 'force-dynamic';
 
-const PAGE_SLUGS = ['faq', 'why-ruqqi', 'about', 'contact'];
+const PAGE_SLUGS = ['faq', 'why-ruqqy', 'about', 'contact'];
 
 export default async function AdminContentPage() {
   if (apiEnabled('ADMIN_CONTENT')) return <GoAdminContentPage />;

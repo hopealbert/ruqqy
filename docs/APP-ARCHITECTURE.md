@@ -1,4 +1,4 @@
-# Ruqqi Academy — App Architecture & Design Brief
+# Ruqqy — App Architecture & Design Brief
 
 Prepared 2026-11-10 from research into Udemy, Coursera, Teachable, Thinkific, Kajabi, Skool, Circle and Maven.
 Purpose: define the target structure before the v0 + Penpot design phase, and sequence the features the research says matter.
@@ -18,7 +18,7 @@ Two structural ideas recur everywhere and validate decisions already made here:
 - **Coursera's Specialization = our programme.** Ordered modules + capstone + ONE certificate at the end, sold as a single product. Our per-programme commerce is exactly this model.
 - **Kajabi's Product ≠ Offer.** Content (programme/modules) is a separate object from packaging (price, discount, bundle). We already separate them; keep it that way so future bundles/offers need no rebuild.
 
-## 2. Where Ruqqi Academy stands today (live, 2026-11-10)
+## 2. Where Ruqqy stands today (live, 2026-11-10)
 
 Public: `/` landing · `/programme/[slug]` · `/checkout/[programme]` · `/signin` `/signup` `/forgot-password` `/reset-password` `/verify-email` · `/privacy` `/terms`
 Student: `/dashboard` (continue-where-you-left-off, overall progress) · `/courses/[code]` module page · `/courses/[code]/sessions/[n]` lesson page · `/courses/[code]/materials/[kind]` · `/calendar` · `/account`

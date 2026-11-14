@@ -69,7 +69,7 @@ type Store interface {
 	// staff tooling: PUT loads the row before applying the transition).
 	GetPostBySlug(ctx context.Context, slug string) (*BlogPost, error)
 	// CreatePost inserts a post as a draft. Author nil defaults to
-	// "Ruqqi Academy"; ReadMinutes nil defaults to 5. Status in the
+	// "Ruqqy"; ReadMinutes nil defaults to 5. Status in the
 	// input is ignored (always draft) — the handler rejects
 	// status="published" on create.
 	CreatePost(ctx context.Context, in BlogPostInput) (*BlogPost, error)
@@ -114,7 +114,7 @@ type Store interface {
 
 	// Marketing pages.
 	// GetSitePage returns a marketing page by slug (any of faq,
-	// why-ruqqi, about, contact).
+	// why-ruqqy, about, contact).
 	GetSitePage(ctx context.Context, slug string) (*SitePage, error)
 	// UpsertSitePage creates the page when missing, else applies
 	// non-nil input fields. Used by PUT /pages/:slug and by the

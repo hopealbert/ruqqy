@@ -1,4 +1,4 @@
--- Ruqqi Academy — identity service outbox (Phase 1)
+-- Ruqqy — identity service outbox (Phase 1)
 -- The identity schema (000001) has no outbox table; the plan (§5) requires
 -- every service to write domain events to its own outbox in the same
 -- transaction as the state change. Mirrors the platform outbox definition

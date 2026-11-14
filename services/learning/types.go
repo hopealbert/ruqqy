@@ -1,4 +1,4 @@
-// Package main is the Ruqqi Academy learning service (Phase 3).
+// Package main is the Ruqqy learning service (Phase 3).
 //
 // It owns enrolments, session/milestone progress and course scores,
 // per REBUILD-BACKEND-PLAN.md §4.4 and

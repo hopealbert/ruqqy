@@ -1,4 +1,4 @@
-// Command content is the Ruqqi Academy content service (Phase 5).
+// Command content is the Ruqqy content service (Phase 5).
 //
 // It owns blog posts, waitlist signups, marketing-page copy and
 // information-board announcements, per REBUILD-BACKEND-PLAN.md §4.6

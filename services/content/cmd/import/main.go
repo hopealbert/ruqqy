@@ -13,7 +13,7 @@
 //
 //   - Blog posts (3): content/blog/*.md — Markdown with YAML
 //     frontmatter (title, slug, date, category, excerpt, readMinutes;
-//     author defaults to "Ruqqi Academy"). Imported as published
+//     author defaults to "Ruqqy"). Imported as published
 //     posts with published_at = the frontmatter date. Files remain
 //     the authoring format; re-importing after an edit updates the
 //     file-derived columns. The status is never touched on update
@@ -154,7 +154,7 @@ func parseBlogFile(path string) (*blogPost, error) {
 	front := rest[:end]
 	body := strings.TrimLeft(rest[end+len("\n---\n"):], "\n")
 
-	post := &blogPost{Author: "Ruqqi Academy", ReadMinutes: 5}
+	post := &blogPost{Author: "Ruqqy", ReadMinutes: 5}
 	for _, line := range strings.Split(front, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {

@@ -1,5 +1,5 @@
 // Package logging provides structured JSON logging shared by every
-// Ruqqi Academy Go service. Logs are JSON on stdout with a "service"
+// Ruqqy Go service. Logs are JSON on stdout with a "service"
 // attribute and, when available, a "request_id". No PII or secrets
 // may be logged by callers.
 package logging

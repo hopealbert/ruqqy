@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Phase 0 OpenAPI 3.1 skeleton specs for Ruqqi Academy rebuild.
+"""Generate Phase 0 OpenAPI 3.1 skeleton specs for Ruqqy rebuild.
 Source of truth: docs/REBUILD-BACKEND-PLAN.md §4/§7, docs/REBUILD-DATABASE-SCHEMA.md.
 Output: docs/api/{identity,catalogue,learning,commerce,content,platform}.yaml
 Self-contained files; no cross-file $refs.
@@ -341,7 +341,7 @@ def id_paths():
     }
     return p
 
-dump("identity.yaml", spec("identity", "Ruqqi Academy Identity API", 8081, id_paths(), IDENTITY_SCHEMAS))
+dump("identity.yaml", spec("identity", "Ruqqy Identity API", 8081, id_paths(), IDENTITY_SCHEMAS))
 
 # ---------------------------------------------------------------- catalogue
 CATALOGUE_SCHEMAS = {
@@ -577,7 +577,7 @@ def cat_paths():
         description="Public. Pathway page data + interest form target. Moved here from the content API in Phase 2 (plan §4.6).")}
     return p
 
-dump("catalogue.yaml", spec("catalogue", "Ruqqi Academy Catalogue API", 8082, cat_paths(), CATALOGUE_SCHEMAS))
+dump("catalogue.yaml", spec("catalogue", "Ruqqy Catalogue API", 8082, cat_paths(), CATALOGUE_SCHEMAS))
 
 # ---------------------------------------------------------------- learning
 LEARNING_SCHEMAS = {
@@ -679,7 +679,7 @@ def learn_paths():
         security=AUTH, parameters=PAGED_PARAMS)}
     return p
 
-dump("learning.yaml", spec("learning", "Ruqqi Academy Learning API", 8083, learn_paths(), LEARNING_SCHEMAS))
+dump("learning.yaml", spec("learning", "Ruqqy Learning API", 8083, learn_paths(), LEARNING_SCHEMAS))
 
 # ---------------------------------------------------------------- commerce
 COMMERCE_SCHEMAS = {
@@ -770,7 +770,7 @@ def commerce_paths():
     }
     return p
 
-dump("commerce.yaml", spec("commerce", "Ruqqi Academy Commerce API", 8084, commerce_paths(), COMMERCE_SCHEMAS))
+dump("commerce.yaml", spec("commerce", "Ruqqy Commerce API", 8084, commerce_paths(), COMMERCE_SCHEMAS))
 
 # ---------------------------------------------------------------- content
 CONTENT_SCHEMAS = {
@@ -780,7 +780,7 @@ CONTENT_SCHEMAS = {
                      "id": UUID, "slug": {"type": "string"}, "title": {"type": "string"},
                      "excerpt": {"type": "string"}, "body": {"type": "string", "description": "Markdown."},
                      "category": {"type": "string", "description": "Engineering | Creator | Marketing | Business."},
-                     "author": {"type": "string", "default": "Ruqqi Academy"},
+                     "author": {"type": "string", "default": "Ruqqy"},
                      "status": {"type": "string", "enum": ["draft", "published"]},
                      "published_at": {"type": ["string", "null"], "format": "date-time"},
                      "read_minutes": {"type": "integer"},
@@ -808,7 +808,7 @@ CONTENT_SCHEMAS = {
     "SitePageBlock": {"type": "object", "properties": {"heading": {"type": "string"}, "body": {"type": "string"}}},
     "SitePage": {"type": "object", "required": ["id", "slug", "title", "blocks"],
                  "properties": {"id": UUID,
-                                "slug": {"type": "string", "description": "faq | why-ruqqi | about | contact"},
+                                "slug": {"type": "string", "description": "faq | why-ruqqy | about | contact"},
                                 "title": {"type": "string"},
                                 "blocks": {"type": "array", "items": {"$ref": "#/components/schemas/SitePageBlock"},
                                            "description": "Structured copy [{heading, body}, ...]."},
@@ -865,8 +865,8 @@ def content_paths():
         "get": op("getSitePage", "Marketing-page copy (public)", ["pages"],
                   {**resp_ok("#/components/schemas/SitePage"), **resp_err("404", "429", "500")},
                   parameters=[{"name": "slug", "in": "path", "required": True,
-                               "schema": {"type": "string", "enum": ["faq", "why-ruqqi", "about", "contact"]}}],
-                  description="The dedicated pages (faq, why-ruqqi, about, contact) read from here, not from hardcoded page text. The /curriculum page also reads site-page copy from here."),
+                               "schema": {"type": "string", "enum": ["faq", "why-ruqqy", "about", "contact"]}}],
+                  description="The dedicated pages (faq, why-ruqqy, about, contact) read from here, not from hardcoded page text. The /curriculum page also reads site-page copy from here."),
         "put": op("updateSitePage", "Update marketing-page copy (admin)", ["pages"],
                   {**resp_ok("#/components/schemas/SitePage"), **resp_err("400", "401", "403", "404", "500")},
                   security=AUTH,
@@ -885,7 +885,7 @@ def content_paths():
     }
     return p
 
-dump("content.yaml", spec("content", "Ruqqi Academy Content API", 8085, content_paths(), CONTENT_SCHEMAS))
+dump("content.yaml", spec("content", "Ruqqy Content API", 8085, content_paths(), CONTENT_SCHEMAS))
 
 # ---------------------------------------------------------------- platform
 PLATFORM_SCHEMAS = {
@@ -972,5 +972,5 @@ def platform_paths():
         description="The /contact form (frontend plan §4) submits here; contact_submissions is a platform-owned table. Email dispatch is owned by platform (Resend).")}
     return p
 
-dump("platform.yaml", spec("platform", "Ruqqi Academy Platform API", 8086, platform_paths(), PLATFORM_SCHEMAS))
+dump("platform.yaml", spec("platform", "Ruqqy Platform API", 8086, platform_paths(), PLATFORM_SCHEMAS))
 print("done")

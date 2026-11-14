@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Ruqqi Academy Go services — one image per service, selected by build arg.
+# Ruqqy Go services — one image per service, selected by build arg.
 #   docker build -f services/Dockerfile --build-arg SERVICE=gateway -t ruqqi-gateway .
 #   docker build -f services/Dockerfile --build-arg SERVICE=identity --build-arg PORT=8081 -t ruqqi-identity .
 # Valid SERVICE values: gateway, identity, catalogue, learning, commerce,

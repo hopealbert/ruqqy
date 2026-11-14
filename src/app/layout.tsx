@@ -70,7 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <nav className="footer-col" aria-label="The Academy">
                 <h3>The Academy</h3>
                 <ul>
-                  <li><Link href="/#why-ruqqi">About</Link></li>
+                  <li><Link href="/#why-ruqqy">About</Link></li>
                   <li><Link href="/#curriculum">Curriculum</Link></li>
                   <li><Link href="/blog">Blog</Link></li>
                   <li><Link href="/#faq">FAQ</Link></li>

@@ -1,4 +1,4 @@
--- Ruqqi Academy — platform service, migration 000002
+-- Ruqqy — platform service, migration 000002
 -- Adds the envelope event_id to activity_events (Phase 5).
 --
 -- POST /events dedupes on the envelope's event_id: a second ingest

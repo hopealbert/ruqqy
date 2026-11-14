@@ -1,4 +1,4 @@
--- Ruqqi Academy — learning service schema
+-- Ruqqy — learning service schema
 -- Source: docs/REBUILD-DATABASE-SCHEMA.md §3 (database ruqqi_learning)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns enrolments, progress, milestones and scores.

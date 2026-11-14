@@ -1,4 +1,4 @@
-# Ruqqi Academy — Backend Rebuild Plan (Go microservices)
+# Ruqqy — Backend Rebuild Plan (Go microservices)
 
 **Status:** plan, approved direction 2026-11-12. **Owner:** lead engineer (Muse).
 **Decisions already made:** Go backend · JS (Next.js) frontend · microservices · concrete plan first, backend before frontend.
@@ -129,7 +129,7 @@ Six services + gateway. Each entry: what it owns (tables), its API, the events i
 - **API (`/api/v1/content`):**
   - `GET /blog`, `GET /blog/:slug` — public, published posts only (title, excerpt, body, category, read minutes).
   - `GET /pathways/:slug` — pathway page data + interest form target.
-  - `GET /pages/:slug` — marketing-page copy for `faq`, `why-ruqqi`, `about`, `contact` (title + structured blocks) — the dedicated pages in the frontend plan read from here, not from hardcoded page text.
+  - `GET /pages/:slug` — marketing-page copy for `faq`, `why-ruqqy`, `about`, `contact` (title + structured blocks) — the dedicated pages in the frontend plan read from here, not from hardcoded page text.
   - `GET /boards` — the general board (public, published announcements, newest first).
   - `GET /boards/:programmeSlug` — that programme's board (enrolled learners or staff; others 403).
   - Admin: `POST /announcements`, `PUT /announcements/:id`, `DELETE /announcements/:id` (delete = unpublish, per the catalogue convention).
@@ -216,7 +216,7 @@ Tracking is a system, not a snippet pasted into the layout. The frontend owns th
 |---|---|---|
 | **0 — Foundations** | Monorepo layout (`services/*`, `shared/`), Go workspace, CI, docker-compose dev stack, gateway skeleton (routing, JWT verify, rate limit, request-id), shared errors/logging/validation, OpenAPI template | `GET /health` on gateway + one passthrough route; CI green |
 | **1 — Identity** | Full auth workflow (§4.2), grants model, `GET /me`; migrator skeleton | Sign-up → verify → sign-in → refresh → sign-out works end-to-end against the service; tests cover password/refresh/revoke paths |
-| **2 — Catalogue (read)** | Public programme/course/lesson/preview/search reads; marketing pages (`/programmes`, `/curriculum`, `/why-ruqqi`, `/faq`, `/about`, `/contact`) served from catalogue + content APIs | Homepage + programme page + the new marketing pages can render from the API alone (no Prisma in the frontend) |
+| **2 — Catalogue (read)** | Public programme/course/lesson/preview/search reads; marketing pages (`/programmes`, `/curriculum`, `/why-ruqqy`, `/faq`, `/about`, `/contact`) served from catalogue + content APIs | Homepage + programme page + the new marketing pages can render from the API alone (no Prisma in the frontend) |
 | **3 — Learning** | Enrolments (from order events), progress, milestones, scores, dashboard, calendar | A test user can enrol (manually seeded order) and complete sessions with scores computed identically to today (probe: 80/70/90/60 → 76, pass) |
 | **4 — Commerce** | Pricing, discount validation, free checkout, idempotent completion, order → enrolment event | Free checkout grants the programme end-to-end through the event chain |
 | **5 — Content + Platform** | Blog, pathways, waitlist, information boards (general + per-programme), settings, activity log, email dispatch, Meta CAPI events | Blog + waitlist + boards + admin overview live; events flow service → platform → email/webhook |

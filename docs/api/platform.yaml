@@ -29,7 +29,7 @@
 #   unconfigured) is documented in services/platform/README.md, capi.go and email.go.
 openapi: 3.1.0
 info:
-  title: Ruqqi Academy Platform API
+  title: Ruqqy Platform API
   version: 0.1.0
   description: Phase 5 implementation — settings, activity log, admin overview, event ingestion
     with Meta CAPI fan-out, email dispatch (Resend), contact submissions.

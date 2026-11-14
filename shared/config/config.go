@@ -1,5 +1,5 @@
 // Package config is a minimal 12-factor env loader shared by every
-// Ruqqi Academy Go service. Secrets are read from the environment only
+// Ruqqy Go service. Secrets are read from the environment only
 // and must never be written to logs.
 package config
 

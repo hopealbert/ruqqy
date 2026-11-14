@@ -1,4 +1,4 @@
--- Ruqqi Academy — content service schema, migration 000002
+-- Ruqqy — content service schema, migration 000002
 -- Source: docs/REBUILD-DATABASE-SCHEMA.md §5 (announcements) and §6
 -- (outbox DDL, copied exactly from
 -- services/platform/migrations/000001_platform_schema.up.sql).

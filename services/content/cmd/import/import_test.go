@@ -100,8 +100,8 @@ func TestParseBlogFile(t *testing.T) {
 		if p.Date.Format("2006-01-02") != w.date {
 			t.Fatalf("post %s date = %s, want %s", p.Slug, p.Date.Format("2006-01-02"), w.date)
 		}
-		if p.Author != "Ruqqi Academy" {
-			t.Fatalf("post %s author = %q, want Ruqqi Academy (frontmatter default)", p.Slug, p.Author)
+		if p.Author != "Ruqqy" {
+			t.Fatalf("post %s author = %q, want Ruqqy (frontmatter default)", p.Slug, p.Author)
 		}
 		if p.Body == "" || !strings.HasPrefix(p.Body, "# ") {
 			t.Fatalf("post %s body is empty or has no Markdown heading", p.Slug)
@@ -165,7 +165,7 @@ func TestImportIdempotency(t *testing.T) {
 	}
 	for _, q := range []string{
 		"How do I earn a Ruqqi certification?",
-		"Is Ruqqi Academy really free to start?",
+		"Is Ruqqy really free to start?",
 		"I am a beginner. Where should I start?",
 		"Happy learning!",
 	} {

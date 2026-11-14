@@ -1,4 +1,4 @@
-// Command commerce is the Ruqqi Academy commerce service (Phase 4).
+// Command commerce is the Ruqqy commerce service (Phase 4).
 //
 // It owns orders, discount codes and pricing settings, per
 // REBUILD-BACKEND-PLAN.md §4.5 and docs/REBUILD-DATABASE-SCHEMA.md

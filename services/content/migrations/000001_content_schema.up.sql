@@ -1,4 +1,4 @@
--- Ruqqi Academy — content service schema
+-- Ruqqy — content service schema
 -- Source: docs/REBUILD-DATABASE-SCHEMA.md §5 (database ruqqi_content)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns blog posts, waitlist signups and marketing-page copy.
@@ -14,7 +14,7 @@ CREATE TABLE blog_posts (
   excerpt          TEXT NOT NULL,
   body             TEXT NOT NULL,                -- Markdown
   category         TEXT NOT NULL,                -- 'Engineering' | 'Creator' | 'Marketing' | 'Business'
-  author           TEXT NOT NULL DEFAULT 'Ruqqi Academy',
+  author           TEXT NOT NULL DEFAULT 'Ruqqy',
   status           post_status NOT NULL DEFAULT 'draft',
   published_at     TIMESTAMPTZ,
   read_minutes     INT NOT NULL DEFAULT 5,
@@ -36,9 +36,9 @@ CREATE TABLE waitlist_signups (
 );
 CREATE INDEX waitlist_programme_idx ON waitlist_signups (programme, created_at);
 
-CREATE TABLE site_pages (  -- marketing-page copy: faq, why-ruqqi, about, contact
+CREATE TABLE site_pages (  -- marketing-page copy: faq, why-ruqqy, about, contact
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  slug       TEXT NOT NULL UNIQUE,               -- 'faq' | 'why-ruqqi' | 'about' | 'contact'
+  slug       TEXT NOT NULL UNIQUE,               -- 'faq' | 'why-ruqqy' | 'about' | 'contact'
   title      TEXT NOT NULL,
   blocks     JSONB NOT NULL DEFAULT '[]'::jsonb, -- [{heading, body}, …] structured copy
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),

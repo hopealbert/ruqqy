@@ -1,4 +1,4 @@
--- Ruqqi Academy — commerce service schema
+-- Ruqqy — commerce service schema
 -- Source: docs/REBUILD-DATABASE-SCHEMA.md §4 (database ruqqi_commerce)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns orders, discount codes and pricing settings.

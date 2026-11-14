@@ -1,4 +1,4 @@
-# Ruqqi Academy — Go services (Phase 0)
+# Ruqqy — Go services (Phase 0)
 
 Monorepo layout for the backend rebuild (see `../docs/REBUILD-BACKEND-PLAN.md`).
 

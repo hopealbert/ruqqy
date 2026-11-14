@@ -172,9 +172,9 @@ func (s *Server) GetBlogFeed(w http.ResponseWriter, r *http.Request) {
 	feed := rssFeed{
 		Version: "2.0",
 		Channel: rssChannel{
-			Title:       "Ruqqi Academy Blog",
+			Title:       "Ruqqy Blog",
 			Link:        base + "/blog",
-			Description: "Articles from Ruqqi Academy.",
+			Description: "Articles from Ruqqy.",
 			Items:       []rssItem{},
 		},
 	}

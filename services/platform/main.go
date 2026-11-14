@@ -1,4 +1,4 @@
-// Command platform is the Ruqqi Academy platform service (Phase 5).
+// Command platform is the Ruqqy platform service (Phase 5).
 //
 // It owns settings, the activity log, the admin overview, email
 // dispatch (Resend) and Meta Conversions API events, per

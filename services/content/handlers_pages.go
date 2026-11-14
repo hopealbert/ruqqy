@@ -1,6 +1,6 @@
 // Marketing-page handlers for the content service (Phase 5).
 //
-// GET /pages/:slug serves the marketing-page copy for faq, why-ruqqi,
+// GET /pages/:slug serves the marketing-page copy for faq, why-ruqqy,
 // about, contact (title + structured blocks). Any other slug is 404.
 // PUT /pages/:slug (ADMIN) updates the copy; it upserts within the
 // four known slugs and never creates a new slug.

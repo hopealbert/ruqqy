@@ -1,4 +1,4 @@
-// Package main is the Ruqqi Academy content service (Phase 5).
+// Package main is the Ruqqy content service (Phase 5).
 //
 // It owns blog posts, waitlist signups, marketing-page copy and
 // information-board announcements, per REBUILD-BACKEND-PLAN.md §4.6
@@ -114,7 +114,7 @@ type SitePageBlock struct {
 }
 
 // SitePage is one row of the site_pages table. Slug is one of faq,
-// why-ruqqi, about, contact. Blocks is never nil in JSON.
+// why-ruqqy, about, contact. Blocks is never nil in JSON.
 type SitePage struct {
 	ID        string          `json:"id"`
 	Slug      string          `json:"slug"`

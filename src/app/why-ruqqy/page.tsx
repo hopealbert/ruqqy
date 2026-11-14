@@ -11,10 +11,10 @@ export const metadata: Metadata = { title: 'Why Ruqqy' };
 
 export default async function WhyRuqqiPage() {
   if (apiEnabled('PAGES')) {
-    const page = await getSitePage('why-ruqqi');
+    const page = await getSitePage('why-ruqqy');
     if (!page) notFound();
     return <SitePageBlocks title={page.title} blocks={page.blocks} />;
   }
-  const fallback = FALLBACK_BLOCKS['why-ruqqi'];
+  const fallback = FALLBACK_BLOCKS['why-ruqqy'];
   return <SitePageBlocks title={fallback.title} blocks={fallback.blocks} />;
 }

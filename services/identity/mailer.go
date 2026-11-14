@@ -59,15 +59,15 @@ func displayName(name, email string) string {
 
 // SendVerificationEmail sends the email-verification message.
 func (m *resendMailer) SendVerificationEmail(ctx context.Context, to, name, link string) error {
-	subject := "Verify your Ruqqi Academy email"
-	body := fmt.Sprintf("Hello %s,\n\nWelcome to Ruqqi Academy. Verify your email address by opening this link (valid for 24 hours):\n\n%s\n\nIf you did not create this account, you can ignore this email.\n", displayName(name, to), link)
+	subject := "Verify your Ruqqy email"
+	body := fmt.Sprintf("Hello %s,\n\nWelcome to Ruqqy. Verify your email address by opening this link (valid for 24 hours):\n\n%s\n\nIf you did not create this account, you can ignore this email.\n", displayName(name, to), link)
 	return m.send(ctx, to, subject, body)
 }
 
 // SendPasswordResetEmail sends the password-reset message.
 func (m *resendMailer) SendPasswordResetEmail(ctx context.Context, to, name, link string) error {
-	subject := "Reset your Ruqqi Academy password"
-	body := fmt.Sprintf("Hello %s,\n\nReset your Ruqqi Academy password by opening this link (valid for 1 hour):\n\n%s\n\nIf you did not request this, you can ignore this email — your password will not change.\n", displayName(name, to), link)
+	subject := "Reset your Ruqqy password"
+	body := fmt.Sprintf("Hello %s,\n\nReset your Ruqqy password by opening this link (valid for 1 hour):\n\n%s\n\nIf you did not request this, you can ignore this email — your password will not change.\n", displayName(name, to), link)
 	return m.send(ctx, to, subject, body)
 }
 
@@ -118,7 +118,7 @@ func (m *resendMailer) send(ctx context.Context, to, subject, text string) error
 func (m *devMailer) SendVerificationEmail(ctx context.Context, to, name, link string) error {
 	m.log.Info("dev email (not sent)",
 		"to", to,
-		"subject", "Verify your Ruqqi Academy email",
+		"subject", "Verify your Ruqqy email",
 		"link", link)
 	return nil
 }
@@ -127,7 +127,7 @@ func (m *devMailer) SendVerificationEmail(ctx context.Context, to, name, link st
 func (m *devMailer) SendPasswordResetEmail(ctx context.Context, to, name, link string) error {
 	m.log.Info("dev email (not sent)",
 		"to", to,
-		"subject", "Reset your Ruqqi Academy password",
+		"subject", "Reset your Ruqqy password",
 		"link", link)
 	return nil
 }

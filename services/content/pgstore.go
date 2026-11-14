@@ -238,7 +238,7 @@ func (s *pgStore) GetPostBySlug(ctx context.Context, slug string) (*BlogPost, er
 }
 
 func (s *pgStore) CreatePost(ctx context.Context, in BlogPostInput) (*BlogPost, error) {
-	author := "Ruqqi Academy"
+	author := "Ruqqy"
 	if in.Author != nil && *in.Author != "" {
 		author = *in.Author
 	}

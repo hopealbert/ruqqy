@@ -168,7 +168,7 @@ func validCategory(c string) bool {
 // pages the content service owns.
 func validSitePageSlug(s string) bool {
 	switch s {
-	case "faq", "why-ruqqi", "about", "contact":
+	case "faq", "why-ruqqy", "about", "contact":
 		return true
 	}
 	return false

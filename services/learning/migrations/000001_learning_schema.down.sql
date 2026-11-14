@@ -1,4 +1,4 @@
--- Ruqqi Academy — learning service schema (down migration)
+-- Ruqqy — learning service schema (down migration)
 -- Source: docs/REBUILD-DATABASE-SCHEMA.md §3 (database ruqqi_learning)
 -- Phase 0 — not yet applied anywhere. Exact reverse of
 -- 000001_learning_schema.up.sql: tables in reverse dependency order.

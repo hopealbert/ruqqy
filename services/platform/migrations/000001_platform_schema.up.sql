@@ -1,4 +1,4 @@
--- Ruqqi Academy — platform service schema
+-- Ruqqy — platform service schema
 -- Source: docs/REBUILD-DATABASE-SCHEMA.md §6 (database ruqqi_platform)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns settings, the activity log, audit trail, outbox, webhooks

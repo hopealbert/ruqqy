@@ -87,7 +87,7 @@ RSS item links.
   write a `waitlist.signed_up` outbox row in the same transaction.
   The pathway interest form submits here with `programme` = the
   pathway slug. `GET /waitlist` (ADMIN) is cursor-paginated.
-- Marketing pages: `GET /pages/:slug` for `faq`, `why-ruqqi`,
+- Marketing pages: `GET /pages/:slug` for `faq`, `why-ruqqy`,
   `about`, `contact`; any other slug is 404. `PUT /pages/:slug`
   (ADMIN) upserts within those four slugs.
 - RSS: `GET /blog/feed` serves RSS 2.0 of the published posts,
@@ -127,7 +127,7 @@ go run ./cmd/import
 
 It imports the 3 blog posts from `content/blog/*.md` (frontmatter:
 title, slug, date, category, excerpt, readMinutes; author defaults
-to "Ruqqi Academy") as **published** posts with `published_at` = the
+to "Ruqqy") as **published** posts with `published_at` = the
 frontmatter date, and seeds the 4 marketing pages from the transcribed
 live copy in `cmd/import/seed_pages.go` (FAQ + Why Ruqqi from
 `src/app/page.tsx`, About from `src/app/layout.tsx`'s mission footer

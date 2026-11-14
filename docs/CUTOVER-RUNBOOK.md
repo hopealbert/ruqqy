@@ -44,7 +44,7 @@ replacement.)
 | `API_PREVIEW` | `/programme/[slug]/preview/[n]` |
 | `API_SEARCH` | `/search` |
 | `API_BLOG` | `/blog`, `/blog/[slug]` |
-| `API_PAGES` | `/curriculum`, `/why-ruqqi`, `/faq`, `/about`, `/contact` |
+| `API_PAGES` | `/curriculum`, `/why-ruqqy`, `/faq`, `/about`, `/contact` |
 | `API_BOARDS` | `/board`, `/programme/[slug]/board` |
 | `API_PATHWAYS` | `/pathways/[slug]` |
 | `API_AUTH` | sign-in / sign-up / forgot / reset / verify (identity BFF) |
