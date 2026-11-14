@@ -43,6 +43,10 @@ a:hover { text-decoration: underline; }
 .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
 h1, h2, h3, h4 { line-height: 1.25; color: var(--ink); }
+/* Long page titles wrap to three or four lines on a phone at the
+   desktop size (the blog title measured 3 lines, an article title 4);
+   shrink them below 620px. The hero h1 keeps its own larger rule. */
+@media (max-width: 620px) { h1 { font-size: 1.7rem; } }
 h1, h2 { font-family: var(--font-display), "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: 2.3rem; margin: 0 0 0.5em; }
 h2 { font-size: 1.7rem; margin: 0 0 0.6em; }
@@ -474,6 +478,9 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 }
 .cookie-banner p { margin: 0; max-width: 46em; font-size: 0.94rem; }
 .cookie-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+/* The fixed banner eats the bottom of a phone screen on first visit;
+   tighten it a little below 600px. */
+@media (max-width: 600px) { .cookie-banner { padding: 10px 16px; gap: 10px; } }
 .footer-button {
   background: none;
   border: none;
@@ -710,6 +717,18 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
    bar forces the whole page wider than a phone viewport. */
 .header-bar > * { min-width: 0; }
 .header-search { max-width: 330px; }
+/* On small screens the search input leaves the header and becomes a
+   compact magnifier button (in .header-actions) that opens /search —
+   the header stays one row tall. Before this the search sat on its own
+   full-width row below 820px and the bar measured 118px high on a
+   phone, squeezing the content on every page. */
+.header-search-btn {
+  display: none; align-items: center; justify-content: center;
+  width: 42px; height: 42px; flex: none; border: 1px solid #7d97b5;
+  border-radius: 8px; color: #fff; background: transparent;
+}
+.header-search-btn:hover { background: rgba(255, 255, 255, 0.12); text-decoration: none; }
+.header-search-btn:focus-visible { outline-color: var(--amber); }
 .header-search input {
   background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.4);
   color: #fff; border-radius: 8px; min-height: 42px; width: 100%; min-width: 0;
@@ -772,7 +791,10 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   .header-bar { grid-template-columns: 1fr auto; }
   .brand-header { justify-self: start; order: 1; }
   .header-actions { order: 2; }
-  .header-search { order: 3; grid-column: 1 / -1; max-width: none; }
+  /* The search input leaves the header entirely below 820px; the
+     magnifier button opens /search instead, so the bar stays one row. */
+  .header-search { display: none; }
+  .header-search-btn { display: inline-flex; }
   .brand-wordmark { font-size: 1.12rem; }
 }
 /* Small phones: the bar carries wordmark + Menu + Sign in only. Blog is in
@@ -797,7 +819,16 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 46px; align-items: center; }
 @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } .fcc-hero { padding: 52px 0 44px; } }
 .fcc-hero h1 { font-size: 3.15rem; line-height: 1.1; margin: 0 0 20px; max-width: 12em; }
-@media (max-width: 620px) { .fcc-hero h1 { font-size: 2.2rem; } }
+/* Phones: the hero measured 813px tall at 390px — nearly a whole
+   screen — so shrink its padding, title and image, and the gap between
+   text and photo, so the next section starts to show on the first
+   screen. */
+@media (max-width: 620px) {
+  .fcc-hero { padding: 36px 0 30px; }
+  .fcc-hero h1 { font-size: 1.85rem; }
+  .hero-grid { gap: 28px; }
+  .hero-photo img { max-height: 220px; object-fit: cover; }
+}
 .hero-small { color: var(--muted); font-size: 0.95rem; margin: 16px 0 0; }
 .hero-photo { margin: 0; }
 .hero-photo img {
