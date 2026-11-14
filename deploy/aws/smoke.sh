@@ -38,7 +38,7 @@ GW="http://127.0.0.1:8080"
 TS="$(date +%s)"
 EMAIL="smoke-${TS}@example.com"
 PASS="SmokePass1-${TS}"
-LOG="$DEPLOY_DIR/smoke-${TS}.log"
+LOG="${SMOKE_LOG:-$DEPLOY_DIR/smoke-${TS}.log}"
 : > "$LOG"
 echo "smoke test: frontend $FRONTEND, gateway $GW (log: $LOG)"
 
@@ -90,7 +90,13 @@ if [ "${SMOKE_ADMIN_USER:-}" != "" ] && [ "${SMOKE_ADMIN_PASSWORD:-}" != "" ]; t
     --data-urlencode "callbackUrl=$FRONTEND/dashboard" \
     "$FRONTEND/api/auth/callback/credentials")"
   case "$CODE" in 301|302|303|307|308) echo "PASS [admin signin] HTTP $CODE" >&2 ;; *) die "admin signin" "expected a redirect, got HTTP $CODE" ;; esac
-  BODY="$(step "admin session" 200 -b "$JAR" "$FRONTEND/api/auth/session")"
+  # The session cookie is Secure (NEXTAUTH_URL is https on the box), and
+  # curl will not send a Secure cookie over plain http — so when the
+  # frontend is reached over http (loopback verification), present the
+  # cookie as an explicit header instead of relying on the jar.
+  COOKIE="$(awk '$6 ~ /authjs\.session-token/ {print $6 "=" $7}' "$JAR" | tail -n 1)"
+  [ -n "$COOKIE" ] || die "admin session" "no session cookie in jar after sign-in"
+  BODY="$(step "admin session" 200 -H "Cookie: $COOKIE" "$FRONTEND/api/auth/session")"
   echo "$BODY" | grep -q "$SMOKE_ADMIN_USER" || die "admin session" "admin username not in session response"
   rm -f "$JAR"
 fi
