@@ -307,10 +307,13 @@ so it must be done together with the Vercel edit, in one sitting.
   in `.env` and re-run `deploy.sh` — the migrator and restores are
   idempotent, but the legacy copy must be re-restored after the
   password changes; the service databases keep their data).
-- Email verification by real email is untested: with no Resend key
-  the identity service LOGS verification links (devMailer);
-  `smoke.sh` reads the token from the container logs. Real
-  email-verify stays untested until Resend is wired.
+- Email verification by real email is PROVEN (2026-11-14): Resend is
+  wired (key in the box .env, EMAIL_FROM=hello@ruqqy.com) and a real
+  signup mail was Delivered from hello@ruqqy.com. In this Resend era
+  `smoke.sh` verifies its throwaway user directly in the identity
+  database when no log token appears — Resend rejects example.com
+  recipients (422) and the token is stored only as a hash, so the log
+  is the only other token source and it is gone. Test data only.
 - Google sign-in: OFF by design (no client id/secret; runbook §5
   cookie-domain decision still open — the frontend and the gateway
   will share `.ruqqy.com` once DNS is set).

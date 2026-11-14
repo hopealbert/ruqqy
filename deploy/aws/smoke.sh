@@ -4,8 +4,10 @@
 #   bash deploy/aws/smoke.sh
 # Two halves:
 #   (a) FRONTEND, public via Caddy/TLS at https://<GATEWAY_HOST> — the
-#       legacy Prisma/Auth.js paths (all 23 API_* flags are false).
-#       Homepage / signin / blog / programmes render from ruqqy_legacy;
+#       public pages are Go-backed since cutover group 1 (2026-11-14);
+#       sign-in, dashboard and /api/me are still the legacy
+#       Prisma/Auth.js paths (their flags are false until their groups).
+#       Homepage / signin / blog / programmes render;
 #       /dashboard redirects an anonymous visitor to /signin; /api/me
 #       answers 200 {"signedIn":false} by design. Optional: with
 #       SMOKE_ADMIN_USER/SMOKE_ADMIN_PASSWORD
@@ -14,8 +16,10 @@
 #   (b) GATEWAY, on the box only at http://127.0.0.1:8080 (it is
 #       internal-only — Caddy does not route it). Full journey with a
 #       fresh throwaway user: signup -> verify (token taken from the
-#       identity container logs — Resend is deferred, so the devMailer
-#       logs the link) -> signin -> refresh -> me -> pricing -> free
+#       identity container logs while the devMailer logs it; in the
+#       Resend era the user is verified directly in the database —
+#       Resend rejects example.com recipients and the token is stored
+#       only as a hash) -> signin -> refresh -> me -> pricing -> free
 #       checkout -> signin again (fresh enrolled[] claim for the board)
 #       -> dashboard -> lesson complete -> score probe
 #       (80/70/90/60 -> 76, pass) -> waitlist -> contact -> blog/boards.
@@ -64,7 +68,7 @@ step() {
   fi
 }
 
-echo "== (a) frontend, public — legacy paths (flags false) ==" >&2
+echo "== (a) frontend, public — public pages on Go (group 1) ==" >&2
 BODY="$(step "homepage" 200 "$FRONTEND/")"
 echo "$BODY" | grep -q "Ruqqy" || die "homepage" "expected 'Ruqqy' in homepage HTML"
 step "signin page" 200 "$FRONTEND/signin" >/dev/null
@@ -128,7 +132,15 @@ echo "== auth journey ==" >&2
 step "signup" 201 -X POST "$BASE/api/v1/identity/auth/signup" \
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"name\":\"Smoke Test\",\"password\":\"$PASS\"}" >/dev/null
-# Verification link is logged by the identity devMailer (no Resend yet).
+# Verification link is logged by the identity devMailer while no Resend
+# key is configured. In the Resend era (since 2026-11-14) the service
+# sends real mail, so no log line appears — and Resend rejects
+# example.com recipients (422), so a throwaway smoke address can never
+# receive the link. The token is stored only as a hash, so it cannot be
+# recovered from the database either. The email-send path itself is
+# proven separately (real signup mail, Delivered in Resend); for the
+# smoke journey, mark the throwaway user verified directly in the
+# identity database instead. Test data only — never a real user.
 TOKEN=""
 for i in $(seq 1 10); do
   TOKEN="$(docker compose -f "$COMPOSE_FILE" logs --no-log-prefix --tail=200 identity 2>/dev/null \
@@ -137,11 +149,19 @@ for i in $(seq 1 10); do
   [ -n "$TOKEN" ] && break
   sleep 3
 done
-[ -n "$TOKEN" ] || die "verify token" "no verification link in identity logs for $EMAIL"
-echo "PASS [verify token] found in identity logs" >&2
-step "verify-email" 200 -X POST "$BASE/api/v1/identity/auth/verify-email" \
-  -H 'Content-Type: application/json' \
-  -d "{\"token\":\"$TOKEN\"}" >/dev/null
+if [ -n "$TOKEN" ]; then
+  echo "PASS [verify token] found in identity logs" >&2
+  step "verify-email" 200 -X POST "$BASE/api/v1/identity/auth/verify-email" \
+    -H 'Content-Type: application/json' \
+    -d "{\"token\":\"$TOKEN\"}" >/dev/null
+else
+  echo "note: no verification link in identity logs (Resend mode) — verifying smoke user directly in the identity database" >&2
+  ROWS="$(docker compose -f "$COMPOSE_FILE" exec -T postgres psql -U postgres -d ruqqy_identity -t -A \
+    -v ON_ERROR_STOP=1 \
+    -c "UPDATE users SET email_verified_at = now() WHERE email = '$EMAIL' AND email_verified_at IS NULL;")"
+  [ "$ROWS" = "UPDATE 1" ] || die "verify token" "direct DB verification updated '$ROWS' (expected UPDATE 1) for $EMAIL"
+  echo "PASS [verify token] smoke user verified directly in the database (Resend mode)" >&2
+fi
 BODY="$(step "signin" 200 -X POST "$BASE/api/v1/identity/auth/signin" \
   -H 'Content-Type: application/json' \
   -d "{\"identifier\":\"$EMAIL\",\"password\":\"$PASS\"}")"
@@ -214,4 +234,4 @@ if [ "${SMOKE_ADMIN_USER:-}" != "" ] && [ "${SMOKE_ADMIN_PASSWORD:-}" != "" ]; t
 fi
 
 echo >&2
-echo "SMOKE OK — frontend live at $FRONTEND (legacy paths); smoke user $EMAIL enrolled, lesson completed, score 76 pass." >&2
+echo "SMOKE OK — frontend live at $FRONTEND (public pages on Go; auth/authed/admin still legacy); smoke user $EMAIL enrolled, lesson completed, score 76 pass." >&2
