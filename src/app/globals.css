@@ -43,12 +43,15 @@ a:hover { text-decoration: underline; }
 .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
 h1, h2, h3, h4 { line-height: 1.25; color: var(--ink); }
-/* Long page titles wrap to three or four lines on a phone at the
-   desktop size (the blog title measured 3 lines, an article title 4);
-   shrink them below 620px. The hero h1 keeps its own larger rule. */
-@media (max-width: 620px) { h1 { font-size: 1.7rem; } }
 h1, h2 { font-family: var(--font-display), "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: 2.3rem; margin: 0 0 0.5em; }
+/* Long page titles wrap to three or four lines on a phone at the
+   desktop size (the blog title measured 3 lines, an article title 4);
+   shrink them below 620px. This MUST sit after the base h1 rule above:
+   same specificity, so the later rule wins — placed before it, the
+   media query was silently overridden and the titles never shrank.
+   The hero h1 keeps its own larger rule. */
+@media (max-width: 620px) { h1 { font-size: 1.7rem; } }
 h2 { font-size: 1.7rem; margin: 0 0 0.6em; }
 h3 { font-size: 1.2rem; }
 
@@ -817,7 +820,16 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   border-bottom: 1px solid var(--line); padding: 70px 0 62px;
 }
 .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 46px; align-items: center; }
-@media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } .fcc-hero { padding: 52px 0 44px; } }
+/* The hero stacks below 920px, so the desktop title and photo are
+   oversized for a tablet too — the hero measured 980px tall at 768px.
+   Shrink the title and cap the photo here; the ≤620px rule below goes
+   further for phones. */
+@media (max-width: 920px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .fcc-hero { padding: 44px 0 36px; }
+  .fcc-hero h1 { font-size: 2.4rem; }
+  .hero-photo img { max-height: 300px; object-fit: cover; }
+}
 .fcc-hero h1 { font-size: 3.15rem; line-height: 1.1; margin: 0 0 20px; max-width: 12em; }
 /* Phones: the hero measured 813px tall at 390px — nearly a whole
    screen — so shrink its padding, title and image, and the gap between
