@@ -32,6 +32,16 @@ const inter = localFont({
 export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
+  // Brand icon: amber "R" on ink, served from the site root so search
+  // engines show it next to results (Google reads /favicon.ico and
+  // the linked icon; the apple icon covers iOS home-screen saves).
+  icons: {
+    icon: [
+      { url: '/favicon.ico' },
+      { url: '/icon.png', type: 'image/png', sizes: '512x512' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
