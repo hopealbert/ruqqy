@@ -105,9 +105,13 @@ services:
       # Google sign-in stays OFF in production until the cookie-domain
       # decision (runbook §5): GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET
       # are deliberately absent, so GET /auth/google answers 501.
-      # Email is deferred too: no RESEND_API_KEY/EMAIL_FROM, so the
-      # identity service logs verification links (devMailer) instead
-      # of sending them. See deploy/aws/README.md.
+      # Email via Resend: ruqqy.com verified 2026-11-14 and the
+      # "ruqqy-box" key lives in the box .env (RESEND_API_KEY). When
+      # it is set, verification emails send through Resend from
+      # EMAIL_FROM; when it is empty, the service logs verification
+      # links (devMailer) instead.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-hello@ruqqy.com}
     ports:
       - "127.0.0.1:8081:8081"
     depends_on:
@@ -219,10 +223,16 @@ services:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in deploy/aws/.env}
       # Contact-form notifications fall back to this when no
       # support_email setting exists; it is the decided stopgap
-      # address, NOT a secret. Resend is deferred (no RESEND_API_KEY):
-      # POST /email answers 501 NOT_CONFIGURED, contact submissions
-      # are still stored (201) and the notify failure is logged.
+      # address, NOT a secret.
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-megaman9237@yahoo.com}
+      # Email via Resend: ruqqy.com verified 2026-11-14 and the
+      # "ruqqy-box" key lives in the box .env (RESEND_API_KEY). When
+      # it is set, POST /email sends through Resend from EMAIL_FROM;
+      # when it is empty, it answers 501 NOT_CONFIGURED, contact
+      # submissions are still stored (201) and the notify failure
+      # is logged.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-hello@ruqqy.com}
     ports:
       - "127.0.0.1:8086:8086"
     depends_on:
