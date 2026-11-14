@@ -7,17 +7,22 @@
 #     python3, jq, 2 GB swap).
 #   - deploy/aws/.env exists (0600) with GATEWAY_HOST, FRONTEND_URL,
 #     CORS_ORIGIN and the Neon branch source (NEON_SQL_HOST, NEON_CONN).
+#     (The cutover branches are deleted and the migration step is gone;
+#     the two Neon values stay required only for a fresh legacy restore.)
 #   - docker is usable without sudo (log out/in once after setup, or
 #     run this script under `newgrp docker`).
 # Steps: generate secrets if missing -> build 7 Go images -> start
 # local Postgres -> per-service migrations -> catalogue + content
-# imports -> legacy-database copy (pg_dump of the branch) -> build the
-# frontend image (needs the legacy DB at build time) -> data migration
-# into the local service DBs (migrate.py twice + verify.py) -> start
-# the stack -> poll readiness -> end-to-end smoke test (smoke.sh).
+# imports -> legacy-database copy (pg_dump of the branch; skipped once
+# populated) -> build the frontend image (needs the legacy DB at build
+# time) -> start the stack -> poll readiness -> end-to-end smoke test
+# (smoke.sh). The Neon data-migration step was REMOVED 2026-11-14:
+# cutover is complete, both cutover branches are deleted, and the box
+# Postgres is now the source of truth — migrate.py/verify.py stay in
+# scripts/migrate/ for reference only.
 # The script stops on the first failure; fix, then re-run — every step
-# is idempotent (migrations, imports, legacy restore and migrator are
-# all re-runnable; the legacy restore is skipped once populated).
+# is idempotent (migrations, imports and legacy restore are all
+# re-runnable; the legacy restore is skipped once populated).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -150,44 +155,16 @@ echo "== 6. build the frontend image (needs ruqqy_legacy at build time) =="
 # Go image builds in step 1 take ~10-20 min. Total deploy: ~25-45 min.
 docker compose -f "$COMPOSE_FILE" build frontend
 
-echo "== 7. data migration from the branch (source = branch neondb, read-only) =="
-echo "(targets are the LOCAL Postgres service databases, not Neon.)"
-cd "$REPO_ROOT/scripts/migrate"
-mkdir -p reports
-export NEON_SQL_HOST="$(getenv NEON_SQL_HOST)"
-export NEON_CONN="$(getenv NEON_CONN)"
-export TARGET_IDENTITY_URL="$LOCAL_IDENTITY_URL"
-export TARGET_CATALOGUE_URL="$LOCAL_CATALOGUE_URL"
-export TARGET_LEARNING_URL="$LOCAL_LEARNING_URL"
-export TARGET_COMMERCE_URL="$LOCAL_COMMERCE_URL"
-export TARGET_CONTENT_URL="$LOCAL_CONTENT_URL"
-export TARGET_PLATFORM_URL="$LOCAL_PLATFORM_URL"
-export REPO_ROOT
-# Source host check: the Neon SQL API must answer before the migrator
-# touches any target (fast fail on a wrong branch string).
-curl -s --max-time 30 -X POST "https://${NEON_SQL_HOST}/sql" \
-  -H "Neon-Connection-String: ${NEON_CONN}" -H 'Content-Type: application/json' \
-  -d '{"query":"SELECT 1 AS ok","params":[]}' | grep -q '"ok"' \
-  || { echo "FAIL: Neon SQL API did not answer for NEON_SQL_HOST/NEON_CONN — check the branch strings."; exit 1; }
-echo "Neon SQL API reachable"
-python3 migrate.py --source neon --report reports/migration-report-prod.json
-# verify.py derives its expected counts from the FIRST run's report
-# (no expected-counts.json exists in production — that manifest is
-# written only by the synthetic dry-run source). Both verify calls
-# read the same first-run report: expected counts are run-independent
-# (source rows minus rows skipped by rule), while the second run's own
-# report shows inserted=0 for rows already present.
-python3 verify.py --source neon --report reports/migration-report-prod.json
-python3 verify.py --source neon --report reports/migration-report-prod.json --snapshot reports/snapshot-prod-1.json
-python3 migrate.py --source neon --report reports/migration-report-prod-2.json
-python3 verify.py --source neon --report reports/migration-report-prod.json --compare reports/snapshot-prod-1.json
-echo "migration verified + idempotency proven (second run changed nothing)"
-cd "$REPO_ROOT"
+# Step 7 (Neon data migration) was REMOVED 2026-11-14: cutover is
+# complete, both cutover branches are deleted (2026-11-14), and the
+# box Postgres is the source of truth. It failed every deploy after
+# the branch deletion because its source-host probe could not answer.
+# migrate.py/verify.py stay in scripts/migrate/ for reference only.
 
-echo "== 8. start the stack =="
+echo "== 7. start the stack =="
 docker compose -f "$COMPOSE_FILE" up -d
 
-echo "== 9. readiness poll (frontend via Caddy/TLS + gateway /healthz + each service /ready on loopback) =="
+echo "== 8. readiness poll (frontend via Caddy/TLS + gateway /healthz + each service /ready on loopback) =="
 GW="$(getenv GATEWAY_HOST)"
 for i in $(seq 1 90); do
   ok=1
@@ -206,7 +183,7 @@ for i in $(seq 1 90); do
   fi
 done
 
-echo "== 10. end-to-end smoke test (frontend public + gateway loopback) =="
+echo "== 9. end-to-end smoke test (frontend public + gateway loopback) =="
 bash "$DEPLOY_DIR/smoke.sh"
 
 echo
@@ -216,6 +193,7 @@ echo "  Gateway (on-box): http://127.0.0.1:8080/healthz"
 echo "  Programme list:   http://127.0.0.1:8080/api/v1/catalogue/programmes"
 echo "  Stack status:     docker compose -f $COMPOSE_FILE ps"
 echo "  Logs:             docker compose -f $COMPOSE_FILE logs -f <service>"
-echo "Next (README §5): add the DNS A records for ruqqy.com + api.ruqqy.com,"
-echo "then re-point Caddy + rebuild the frontend. The Neon cutover branch"
-echo "should be DELETED after this deploy is verified (README §6)."
+echo "Cutover is complete: all 23 API_* flags are true and the box"
+echo "Postgres is the source of truth (Neon cutover branches deleted)."
+echo "Backups live under ~/backups/ — take a fresh one before any"
+echo "major change (see README §8)."

@@ -209,15 +209,18 @@ before `next build`):
    container runs on the host network and reaches the loopback-mapped
    Postgres at 127.0.0.1:5432). **Expected: ~5–15 min on this 2 GB
    box, with the 2 GB swap active.** Total deploy: ~25–45 min;
-7. data migration into the LOCAL service databases
-   (`migrate.py --source neon` twice + `verify.py`, idempotency
-   proven — the second run inserts 0 rows);
-8. `up -d`; 9. readiness poll (frontend via Caddy/TLS + gateway
-   `/healthz` + each service `/ready` on loopback); 10. `smoke.sh`.
+7. `up -d`; 8. readiness poll (frontend via Caddy/TLS + gateway
+   `/healthz` + each service `/ready` on loopback); 9. `smoke.sh`.
+
+Step 7 in earlier versions (Neon data migration, `migrate.py`
+`--source neon` twice + `verify.py`) was REMOVED 2026-11-14:
+cutover is complete, both cutover branches are deleted, and the box
+Postgres is the source of truth. It failed every deploy after the
+branch deletion, because its source-host probe could not answer.
 
 Every step is idempotent; on failure, fix and re-run. Rerunning
-after a failure never re-does completed work (migrations, imports,
-legacy restore and the migrator all no-op when already applied).
+after a failure never re-does completed work (migrations, imports
+and legacy restore all no-op when already applied).
 
 ## 4. What the smoke test checks
 
@@ -334,18 +337,23 @@ so it must be done together with the Vercel edit, in one sitting.
 
 - Stop the stack: `docker compose -f deploy/aws/docker-compose.yml down`
   (the `pgdata` volume and the Neon branch are untouched by `down`).
-- To re-run the migration from scratch: drop the six local service
+- To re-run from scratch: drop the six local service
   databases + `ruqqy_legacy` (`psql -h 127.0.0.1 -U postgres -d
   postgres -c "DROP DATABASE <name>"` with `PGPASSWORD` from
-  `.env`), then re-run `deploy.sh`. Or re-branch in the Neon console
-  and re-run from a fresh branch.
-- The live Vercel site is unaffected by everything here: the 23
-  `API_*` flags in Vercel stay `false`, and the Vercel frontend
-  still talks to the old Neon `neondb` until the cutover decision.
-- Backups: there is no backup of the local Postgres yet. Before
-  cutover, take one: `docker compose exec -T postgres pg_dump -U
-  postgres -d postgres` … (per database, or `pg_dumpall`). This is
-  an open item for the cutover step, not for this deploy.
+  `.env`), then re-run `deploy.sh` — but there is NO Neon migration
+  step any more (removed 2026-11-14, cutover complete), so a
+  from-scratch rebuild restores from a Postgres backup, not from
+  Neon. Never re-migrate from Neon production: the box holds live
+  data (signups, orders, scores) that Neon does not.
+- The live Vercel site is a legacy fallback now, not the live site:
+  the box serves ruqqy.com with all 23 `API_*` flags `true`, and the
+  Vercel frontend still talks to the old Neon `neondb`.
+- Backups: the first Postgres backup was taken 2026-11-14
+  (`~/backups/2026-11-14/`, all 7 databases, verified by restoring
+  each dump into a scratch database). Take a fresh one before any
+  major change: `docker compose exec -T postgres pg_dump -U
+  postgres -d <db> | gzip > ~/backups/<date>/<db>.sql.gz`, then
+  record bytes + SHA256 in `~/backups/<date>/manifest.txt`.
 
 ## 9. Continuous deployment (auto-deploy)
 
