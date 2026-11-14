@@ -266,7 +266,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--focus); out
 @media (max-width: 700px) { .admin-form { grid-template-columns: 1fr; } }
 
 /* tables */
-table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: block; overflow-x: auto; }
 table.data th, table.data td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.data th { color: var(--accent); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
 table.data tr.assessment td { background: var(--accent-light); font-weight: 600; }
@@ -323,7 +323,12 @@ table.data tr.assessment td { background: var(--accent-light); font-weight: 600;
 .doc-links a:hover { border-color: var(--accent); }
 .reveal { border: 1px dashed var(--line); border-radius: var(--radius); padding: 1rem; margin: 1rem 0; }
 .reveal-body { margin-top: 1rem; }
-.table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.93rem; }
+/* Tables on small screens: scroll sideways instead of forcing the page
+   wider than the viewport. Same pattern as .prose table / .markdown
+   table below — a block table at full width that scrolls when its
+   columns need more room. Without this, the admin and calendar tables
+   (many columns) overflow a phone viewport. */
+.table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.93rem; display: block; overflow-x: auto; }
 .table th, .table td { border-bottom: 1px solid var(--line); padding: 0.55rem 0.6rem; text-align: left; vertical-align: top; }
 .table th { color: var(--muted); font-weight: 600; }
 .cell-sub { display: block; color: var(--muted); }
