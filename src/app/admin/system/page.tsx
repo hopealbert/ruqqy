@@ -11,11 +11,12 @@ import { getGoViewer } from '@/lib/api/viewer';
 import { getAdminOverview, listActivity, listSettings } from '@/lib/api/learning';
 import { listProgrammes } from '@/lib/api/catalogue';
 import { parseMetaPixels } from '@/lib/meta-pixels';
-import { manageMetaPixel, updateSettings } from '../go-actions';
+import { manageMetaPixel, setAdSenseEnabled, updateSettings } from '../go-actions';
 
 /** Known settings keys (platform service closed set) — labels only; the
  *  action in go-actions.ts holds the same list. */
 const KNOWN_SETTINGS = [
+  'adsense_publisher_id',
   'meta_pixel_id',
   'meta_capi_token',
   'meta_test_event_code',
@@ -35,6 +36,7 @@ function appVersion(): string {
 }
 
 const SETTING_LABELS: Record<string, string> = {
+  adsense_publisher_id: 'Google AdSense publisher ID (ca-pub-…)',
   meta_pixel_id: 'Meta Pixel ID',
   meta_capi_token: 'Meta Conversions API token',
   meta_test_event_code: 'Meta test event code',
@@ -111,6 +113,11 @@ async function GoAdminSystemPage() {
               ? '1 — legacy single-pixel config'
               : 'Not configured'}</dd></div>
         <div><dt>Meta Conversions API</dt><dd>{capiReady ? 'Configured' : 'Not configured'}</dd></div>
+        <div><dt>Google AdSense</dt><dd>{!has('adsense_publisher_id')
+          ? 'Not configured — no ads load'
+          : settingSet.get('adsense_enabled') === 'true'
+            ? 'On — ads on blog pages'
+            : 'Off — publisher ID saved, advertising switched off'}</dd></div>
         <div><dt>Transactional email (Resend)</dt><dd>{has('resend_api_key') ? 'Configured' : 'Not configured — sends are skipped'}</dd></div>
         <div><dt>Support email</dt><dd>{has('support_email') ? 'Set' : 'Not set'}</dd></div>
         <div><dt>Google sign-in</dt><dd>Unknown — no API exposes it</dd></div>
@@ -139,6 +146,25 @@ async function GoAdminSystemPage() {
             ))}
             <button type="submit" className="btn btn-primary btn-sm">Save settings</button>
           </form>
+          {has('adsense_publisher_id') && (
+            <form action={setAdSenseEnabled} className="admin-form">
+              <input
+                type="hidden"
+                name="adsense_enabled"
+                value={settingSet.get('adsense_enabled') === 'true' ? 'false' : 'true'}
+              />
+              <p className="form-note">
+                Advertising is {settingSet.get('adsense_enabled') === 'true' ? 'on' : 'off'}.
+                The publisher ID stays saved either way; switching it off stops all ads on the
+                next page load — no rebuild, no redeploy.
+              </p>
+              <button type="submit" className="btn btn-sm">
+                {settingSet.get('adsense_enabled') === 'true'
+                  ? 'Switch advertising off'
+                  : 'Switch advertising on'}
+              </button>
+            </form>
+          )}
 
           <h3>Ad pixels</h3>
           <p className="form-note">

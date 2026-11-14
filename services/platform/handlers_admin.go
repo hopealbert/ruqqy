@@ -16,6 +16,8 @@ import (
 // configuration, not a free-form store, and a mistyped key must fail
 // loudly instead of silently creating a dead row.
 var KnownSettingKeys = map[string]bool{
+	"adsense_enabled":      true,
+	"adsense_publisher_id": true,
 	"meta_pixels":          true,
 	"meta_pixel_id":        true,
 	"meta_capi_token":      true,

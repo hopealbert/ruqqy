@@ -12,10 +12,14 @@ import (
 )
 
 // Setting is one row of the settings table. Known keys (see
-// KnownSettingKeys in handlers_admin.go): meta_pixels (the JSON ad
-// pixel list), meta_pixel_id, meta_capi_token, meta_test_event_code,
-// resend_api_key, support_email. Values are returned in full to admin
-// callers only; they are never written to logs.
+// KnownSettingKeys in handlers_admin.go): adsense_publisher_id (the
+// Google AdSense publisher ID, "ca-pub-…"; empty or malformed means
+// no ID) and adsense_enabled ("true" switches advertising on; unset
+// or anything else means off — an ID alone never turns ads on),
+// meta_pixels (the JSON ad pixel list), meta_pixel_id,
+// meta_capi_token, meta_test_event_code, resend_api_key,
+// support_email. Values are returned in full to admin callers only;
+// they are never written to logs.
 type Setting struct {
 	Key       string    `json:"key"`
 	Value     string    `json:"value"`

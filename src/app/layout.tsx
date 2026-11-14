@@ -8,6 +8,7 @@ import { supportEmail } from '@/lib/email';
 import { getAllPosts } from '@/lib/blog';
 import Nav from '@/components/Nav';
 import MetaPixel from '@/components/MetaPixel';
+import GoogleAdsense from '@/components/GoogleAdsense';
 import CookieConsent from '@/components/CookieConsent';
 import CookieSettingsButton from '@/components/CookieSettingsButton';
 
@@ -101,6 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </SessionProvider>
         <CookieConsent />
         <MetaPixel />
+        <GoogleAdsense />
       </body>
     </html>
   );

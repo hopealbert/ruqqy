@@ -978,6 +978,101 @@ func getPublicPixels(t *testing.T, srv *Server) (int, PublicPixelIDs, string) {
 	return rec.Code, out, rec.Body.String()
 }
 
+func setAdSensePublisherID(t *testing.T, store *fakeStore, value string) {
+	t.Helper()
+	if _, err := store.UpsertSettings(context.Background(), []SettingInput{{Key: "adsense_publisher_id", Value: value}}); err != nil {
+		t.Fatalf("seed adsense_publisher_id: %v", err)
+	}
+}
+
+func setAdSenseEnabled(t *testing.T, store *fakeStore, value string) {
+	t.Helper()
+	if _, err := store.UpsertSettings(context.Background(), []SettingInput{{Key: "adsense_enabled", Value: value}}); err != nil {
+		t.Fatalf("seed adsense_enabled: %v", err)
+	}
+}
+
+func getPublicAdSense(t *testing.T, srv *Server) (int, PublicAdSense, string) {
+	t.Helper()
+	rec := doReq(t, srv, "GET", "/api/v1/platform/public/adsense", nil, nil)
+	var out PublicAdSense
+	if rec.Code == http.StatusOK {
+		decodeData(t, rec, &out)
+	}
+	return rec.Code, out, rec.Body.String()
+}
+
+func TestPublicAdSense(t *testing.T) {
+	// Unconfigured: empty publisher ID, enabled false, no auth required.
+	// AdSense is OFF by default — nothing may load without an explicit
+	// opt-in plus an ID.
+	srv := newTestServer(newFakeStore())
+	code, out, _ := getPublicAdSense(t, srv)
+	if code != http.StatusOK || out.PublisherID != "" || out.Enabled {
+		t.Fatalf("unconfigured: status %d publisher_id %q enabled %v, want 200 + \"\" + false", code, out.PublisherID, out.Enabled)
+	}
+
+	// ID set but flag off: the ID is returned, enabled stays false —
+	// an ID alone never turns ads on.
+	store := newFakeStore()
+	setAdSensePublisherID(t, store, "ca-pub-1234567890123456")
+	srv = newTestServer(store)
+	code, out, _ = getPublicAdSense(t, srv)
+	if code != http.StatusOK || out.PublisherID != "ca-pub-1234567890123456" || out.Enabled {
+		t.Fatalf("id-only: status %d publisher_id %q enabled %v, want 200 + id + false", code, out.PublisherID, out.Enabled)
+	}
+
+	// ID set and flag on: both fields live.
+	store = newFakeStore()
+	setAdSensePublisherID(t, store, "ca-pub-1234567890123456")
+	setAdSenseEnabled(t, store, "true")
+	srv = newTestServer(store)
+	code, out, _ = getPublicAdSense(t, srv)
+	if code != http.StatusOK || out.PublisherID != "ca-pub-1234567890123456" || !out.Enabled {
+		t.Fatalf("enabled: status %d publisher_id %q enabled %v, want 200 + id + true", code, out.PublisherID, out.Enabled)
+	}
+
+	// Flag on but no ID: enabled true, empty ID — the frontend is
+	// still inert (it needs both).
+	store = newFakeStore()
+	setAdSenseEnabled(t, store, "true")
+	srv = newTestServer(store)
+	_, out, _ = getPublicAdSense(t, srv)
+	if out.PublisherID != "" || !out.Enabled {
+		t.Fatalf("flag-only: publisher_id %q enabled %v, want \"\" + true", out.PublisherID, out.Enabled)
+	}
+
+	// The flag is case- and whitespace-insensitive; anything else is off.
+	for _, v := range []string{"TRUE", " True "} {
+		store = newFakeStore()
+		setAdSenseEnabled(t, store, v)
+		srv = newTestServer(store)
+		_, out, _ = getPublicAdSense(t, srv)
+		if !out.Enabled {
+			t.Fatalf("flag %q: enabled %v, want true", v, out.Enabled)
+		}
+	}
+	for _, v := range []string{"false", "yes", "1", ""} {
+		store = newFakeStore()
+		setAdSenseEnabled(t, store, v)
+		srv = newTestServer(store)
+		_, out, _ = getPublicAdSense(t, srv)
+		if out.Enabled {
+			t.Fatalf("flag %q: enabled %v, want false", v, out.Enabled)
+		}
+	}
+
+	// A malformed ID is treated as unset even with the flag on.
+	store = newFakeStore()
+	setAdSensePublisherID(t, store, "ca-pub-abc")
+	setAdSenseEnabled(t, store, "true")
+	srv = newTestServer(store)
+	_, out, _ = getPublicAdSense(t, srv)
+	if out.PublisherID != "" || !out.Enabled {
+		t.Fatalf("malformed id: publisher_id %q enabled %v, want \"\" + true", out.PublisherID, out.Enabled)
+	}
+}
+
 func TestPublicMetaPixels(t *testing.T) {
 	// Unconfigured: empty list, no auth required.
 	srv := newTestServer(newFakeStore())

@@ -5,6 +5,7 @@ import { getAllPosts, getPostBySlug, formatPostDate } from '@/lib/blog';
 import Markdown from '@/components/Markdown';
 import { apiEnabled } from '@/lib/api/flags';
 import { getBlogPost } from '@/lib/api/content';
+import { AdSlot, ADSENSE_SLOTS } from '@/components/GoogleAdsense';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +50,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </p>
           <Markdown>{post.body}</Markdown>
         </div>
+        {/* AdSense, blog pages only. Renders nothing while AdSense is
+            disabled (advertising switched off, or no publisher ID configured). */}
+        <AdSlot slot={ADSENSE_SLOTS.blogPost} label="Advertisement" />
         <p className="read-all">
           <Link href="/blog">← All articles</Link> · <Link href="/#curriculum">Browse the curriculum →</Link>
         </p>
@@ -69,6 +73,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </p>
         <Markdown>{post.body}</Markdown>
       </div>
+      {/* AdSense, blog pages only. Renders nothing while AdSense is
+          disabled (advertising switched off, or no publisher ID configured). */}
+      <AdSlot slot={ADSENSE_SLOTS.blogPost} label="Advertisement" />
       <p className="read-all">
         <Link href="/blog">← All articles</Link> · <Link href="/#curriculum">Browse the curriculum →</Link>
       </p>

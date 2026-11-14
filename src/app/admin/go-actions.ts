@@ -321,6 +321,7 @@ export async function deleteAnnouncement(formData: FormData) {
 /** Known settings keys (platform service closed set). Values are never
  *  echoed back to the UI; an empty field leaves the key unchanged. */
 const KNOWN_SETTING_KEYS = [
+  'adsense_publisher_id',
   'meta_pixel_id',
   'meta_capi_token',
   'meta_test_event_code',
@@ -343,6 +344,36 @@ export async function updateSettings(formData: FormData) {
     });
   } catch (e) {
     throw toError(e, 'Could not update settings.');
+  }
+  revalidatePath('/admin/system');
+}
+
+// ---------- Platform: Google AdSense ----------
+
+/**
+ * Switch Google AdSense advertising on or off. Writes the
+ * adsense_enabled flag only — the publisher ID stays stored, so
+ * switching off never loses the ID and switching back on needs no
+ * re-entry. Advertising is off by default; an ID alone never turns
+ * ads on. The change is live on the next page load — no rebuild, no
+ * redeploy. MANAGE_SETTINGS only; the service re-checks the grant
+ * too.
+ *
+ * Form field: adsense_enabled ("true" | "false").
+ */
+export async function setAdSenseEnabled(formData: FormData) {
+  await requireSettings();
+  const value = String(formData.get('adsense_enabled') || '');
+  if (value !== 'true' && value !== 'false') {
+    throw new Error('Invalid advertising switch value.');
+  }
+  try {
+    await gatewayFetch('/api/v1/platform/admin/settings', {
+      method: 'PUT',
+      body: { settings: [{ key: 'adsense_enabled', value }] },
+    });
+  } catch (e) {
+    throw toError(e, 'Could not change the advertising switch.');
   }
   revalidatePath('/admin/system');
 }

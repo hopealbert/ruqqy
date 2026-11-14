@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getAllPosts, formatPostDate } from '@/lib/blog';
 import { apiEnabled } from '@/lib/api/flags';
 import { listBlogPosts } from '@/lib/api/content';
+import { AdSlot, ADSENSE_SLOTS } from '@/components/GoogleAdsense';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +52,9 @@ export default async function BlogIndexPage() {
           ))}
         </div>
       )}
+      {/* AdSense, blog pages only. Renders nothing while AdSense is
+          disabled (advertising switched off, or no publisher ID configured). */}
+      <AdSlot slot={ADSENSE_SLOTS.blogList} label="Advertisement" />
     </div>
   );
 }

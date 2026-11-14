@@ -223,6 +223,11 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 		// the frontend's runtime pixel loader: a pixel added in
 		// admin settings is live on the next page load, no rebuild.
 		platform.GET("/public/meta-pixels", public, proxyTo(u.platform))
+		// Public Google AdSense publisher ID (a ca-pub ID is public)
+		// for the frontend's runtime AdSense loader: the ID is saved
+		// in admin settings and is live on the next page load, no
+		// rebuild. An empty ID means AdSense is disabled.
+		platform.GET("/public/adsense", public, proxyTo(u.platform))
 		// Internal event ingestion (authenticated service-to-service).
 		platform.POST("/events", requireAuth, authed, proxyTo(u.platform))
 		// Admin overview, activity log and settings. The gateway lets

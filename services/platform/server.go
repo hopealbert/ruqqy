@@ -30,9 +30,12 @@ type Server struct {
 // same paths.
 //
 // Auth wiring per route:
-//   - Public: POST /contact, GET /public/meta-pixels — no auth.
-//     The public pixels endpoint returns enabled pixel IDs only;
-//     tokens never leave the service.
+//   - Public: POST /contact, GET /public/meta-pixels, GET
+//     /public/adsense — no auth. The public pixels endpoint
+//     returns enabled pixel IDs only; tokens never leave the
+//     service. The public AdSense endpoint returns the publisher
+//     ID only (a ca-pub ID is public); an empty ID means AdSense
+//     is disabled.
 //   - withInternal: POST /events, POST /email — shared service
 //     bearer <redacted> (INTERNAL_SERVICE_TOKEN), NOT the user JWT, and
 //     NOT proxied by the gateway — direct service-to-service only.
@@ -65,6 +68,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+base+"/email", s.withInternal(s.SendEmail))
 	mux.HandleFunc("POST "+base+"/contact", s.SubmitContact)
 	mux.HandleFunc("GET "+base+"/public/meta-pixels", s.GetPublicMetaPixels)
+	mux.HandleFunc("GET "+base+"/public/adsense", s.GetPublicAdSense)
 	mux.HandleFunc("GET "+base+"/admin/overview", s.withActivityReader(s.GetOverview))
 	mux.HandleFunc("GET "+base+"/admin/activity", s.withActivityReader(s.ListActivity))
 	mux.HandleFunc("GET "+base+"/admin/settings", s.withSettingsAdmin(s.ListSettings))
