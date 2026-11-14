@@ -248,6 +248,9 @@ services:
       network: host
       args:
         DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@127.0.0.1:5432/ruqqy_legacy
+        # Public gateway for the browser bundle (README §5): baked into
+        # the JS at build time; the Dockerfile declares the ARG.
+        NEXT_PUBLIC_GATEWAY_URL: https://api.ruqqy.com
     image: ruqqy-frontend:prod
     restart: unless-stopped
     environment:

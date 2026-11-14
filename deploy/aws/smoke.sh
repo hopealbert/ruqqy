@@ -80,16 +80,27 @@ echo "$BODY" | grep -q '"signedIn":false' || die "legacy /api/me anon" "expected
 if [ "${SMOKE_ADMIN_USER:-}" != "" ] && [ "${SMOKE_ADMIN_PASSWORD:-}" != "" ]; then
   echo "== (a2) frontend legacy credentials sign-in (admin) ==" >&2
   JAR="/tmp/smoke-admin-cookies-${TS}.txt"
-  CSRF="$(curl -s "$FRONTEND/api/auth/csrf" | jq -r '.csrfToken // empty')"
+  CSRF="$(curl -s -c "$JAR" "$FRONTEND/api/auth/csrf" | jq -r '.csrfToken // empty')"
   [ -n "$CSRF" ] || die "admin csrf" "no csrf token from $FRONTEND/api/auth/csrf"
-  CODE="$(curl -s -o /dev/null -w '%{http_code}' -c "$JAR" \
+  # The CSRF cookie is Secure (__Host-, NEXTAUTH_URL is https) and curl
+  # will not send a Secure cookie over plain http — so present it
+  # explicitly on the callback, the same way the session cookie below
+  # is presented. Without it Auth.js answers ?error=MissingCSRF and
+  # sets no session cookie, while still returning a 302.
+  CSRF_COOKIE="$(awk '$6 ~ /csrf-token/ {print $6 "=" $7}' "$JAR" | tail -n 1)"
+  [ -n "$CSRF_COOKIE" ] || die "admin csrf" "no csrf cookie in jar"
+  CODE_AND_LOC="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -c "$JAR" \
+    -H "Cookie: $CSRF_COOKIE" \
     -H 'Content-Type: application/x-www-form-urlencoded' \
     --data-urlencode "csrfToken=$CSRF" \
     --data-urlencode "identifier=$SMOKE_ADMIN_USER" \
     --data-urlencode "password=$SMOKE_ADMIN_PASSWORD" \
     --data-urlencode "callbackUrl=$FRONTEND/dashboard" \
     "$FRONTEND/api/auth/callback/credentials")"
+  CODE="${CODE_AND_LOC%% *}"
+  LOC="${CODE_AND_LOC#* }"
   case "$CODE" in 301|302|303|307|308) echo "PASS [admin signin] HTTP $CODE" >&2 ;; *) die "admin signin" "expected a redirect, got HTTP $CODE" ;; esac
+  case "$LOC" in *error=*) die "admin signin" "callback redirected to error page: $LOC" ;; esac
   # The session cookie is Secure (NEXTAUTH_URL is https on the box), and
   # curl will not send a Secure cookie over plain http — so when the
   # frontend is reached over http (loopback verification), present the

@@ -30,6 +30,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # to change it, exactly as on Vercel.
 ARG NEXT_PUBLIC_META_PIXEL_ID
 ENV NEXT_PUBLIC_META_PIXEL_ID=$NEXT_PUBLIC_META_PIXEL_ID
+# The public gateway URL is baked into the browser bundle at build time
+# (gatewayUrl() prefers it over GATEWAY_URL). Set by the AWS deploy
+# (deploy/aws/docker-compose.yml build args, README §5); when absent,
+# browser-side calls resolve through the server-side GATEWAY_URL.
+ARG NEXT_PUBLIC_GATEWAY_URL
+ENV NEXT_PUBLIC_GATEWAY_URL=$NEXT_PUBLIC_GATEWAY_URL
 ARG DATABASE_URL
 # Build-time database URL: `next build` runs generateStaticParams,
 # which queries the legacy database through Prisma. Passed as a build
