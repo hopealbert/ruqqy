@@ -7,6 +7,7 @@ import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site';
 import { supportEmail } from '@/lib/email';
 import { getAllPosts } from '@/lib/blog';
 import Nav from '@/components/Nav';
+import ConditionalFooter from '@/components/ConditionalFooter';
 import MetaPixel from '@/components/MetaPixel';
 import GoogleAdsense from '@/components/GoogleAdsense';
 import CookieConsent from '@/components/CookieConsent';
@@ -52,11 +53,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a href="#main-content" className="skip-link">Skip to content</a>
         <SessionProvider>
-          <header className="site-header">
-            <Nav supportEmail={support} />
-          </header>
-          <main id="main-content">{children}</main>
-          <footer className="site-footer">
+          <div className="site-shell">
+            <header className="site-header">
+              <Nav supportEmail={support} />
+            </header>
+            <main id="main-content">{children}</main>
+            <ConditionalFooter>
+              <footer className="site-footer">
             <div className="container footer-grid">
               <div className="footer-mission">
                 <p>
@@ -108,7 +111,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <CookieSettingsButton /> · <Link href="/signin">Sign in</Link>
               </p>
             </div>
-          </footer>
+            </footer>
+            </ConditionalFooter>
+          </div>
         </SessionProvider>
         <CookieConsent />
         <MetaPixel />

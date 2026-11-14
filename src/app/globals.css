@@ -92,7 +92,15 @@ h3 { font-size: 1.2rem; }
 .site-nav a:hover { color: var(--accent); text-decoration: none; }
 .nav-signin { font-weight: 600 !important; }
 
-.site-footer { border-top: 1px solid var(--line); background: var(--bg-soft); margin-top: 64px; }
+/* Sticky footer: the page is a full-height flex column, so the footer
+   sits at the foot of the viewport on short pages instead of hanging
+   mid-page after the content. */
+.site-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.site-shell main { flex: 1; }
+
+/* Distinct footer: ink-navy background (matching the header) with light
+   text, so it reads as a separate band from the white page. */
+.site-footer { background: var(--ink); color: #cbd5e1; margin-top: 64px; }
 .footer-inner { padding: 28px 20px; color: var(--muted); font-size: 0.92rem; }
 .footer-inner p { margin: 4px 0; }
 .footer-grid {
@@ -101,18 +109,22 @@ h3 { font-size: 1.2rem; }
 }
 @media (max-width: 960px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .footer-grid { grid-template-columns: 1fr; } }
-.footer-mission p { color: var(--muted); margin: 0 0 12px; max-width: 34em; }
-.footer-mission strong { color: var(--ink); }
-.footer-col h3 { font-size: 1rem; margin: 2px 0 12px; }
+.footer-mission p { color: #cbd5e1; margin: 0 0 12px; max-width: 34em; }
+.footer-mission strong { color: #fff; }
+.footer-col h3 { font-size: 1rem; margin: 2px 0 12px; color: #fff; }
 .footer-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
-.footer-col a { color: var(--muted); }
-.footer-col a:hover { color: var(--ink); }
+.footer-col a { color: #cbd5e1; }
+.footer-col a:hover { color: var(--amber); }
 .footer-bottom {
   display: flex; justify-content: space-between; align-items: center; gap: 10px 22px; flex-wrap: wrap;
-  border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px; padding-bottom: 28px;
-  color: var(--muted); font-size: 0.92rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18); margin-top: 22px; padding-top: 18px; padding-bottom: 28px;
+  color: #cbd5e1; font-size: 0.92rem;
 }
 .footer-bottom p { margin: 0; }
+.footer-bottom a { color: #cbd5e1; }
+.footer-bottom a:hover { color: var(--amber); }
+.site-footer .footer-button { color: #cbd5e1; }
+.site-footer .footer-button:hover { color: var(--amber); }
 
 /* ---------- buttons ---------- */
 .btn {
@@ -375,6 +387,11 @@ table.data tr.assessment td { background: var(--accent-light); font-weight: 600;
 .btn-block { width: 100%; }
 .nav-signout { background: none; border: none; font: inherit; cursor: pointer; color: var(--ink); padding: 0; }
 .auth-box { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; margin: 1.5rem 0; }
+/* Resend-verification block shown on the sign-in page when sign-in
+   fails because the email is not verified yet. */
+.verify-resend { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.verify-resend p { margin: 0 0 10px; }
+.verify-resend .auth-form { margin-top: 4px; }
 .auth-form { display: grid; gap: 1rem; }
 .auth-divider { text-align: center; border-top: 1px solid var(--line); margin: 1.25rem 0; position: relative; }
 .auth-divider span { background: #fff; padding: 0 0.6rem; position: relative; top: -0.65rem; color: var(--muted); font-size: 0.85rem; }
