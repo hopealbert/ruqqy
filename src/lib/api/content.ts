@@ -2,6 +2,7 @@
 // marketing pages, information boards, waitlist.
 import { gatewayFetch } from './client';
 import type { Announcement, BlogPost, SitePage, WaitlistSignup } from './types';
+import type { TrackingContext } from '../tracking';
 
 export async function listBlogPosts(): Promise<BlogPost[]> {
   const { data } = await gatewayFetch<BlogPost[]>('/api/v1/content/blog?limit=100');
@@ -46,10 +47,16 @@ export async function getProgrammeBoard(slug: string): Promise<Announcement[] | 
   }
 }
 
-export async function joinWaitlist(email: string, programme: string): Promise<WaitlistSignup> {
+/** tracking is the browser's tracking context (_fbp/_fbc/fbclid),
+ *  forwarded so the server Lead carries the same browser identity. */
+export async function joinWaitlist(
+  email: string,
+  programme: string,
+  tracking?: TrackingContext,
+): Promise<WaitlistSignup> {
   const { data } = await gatewayFetch<WaitlistSignup>('/api/v1/content/waitlist', {
     method: 'POST',
-    body: { email, programme },
+    body: { email, programme, tracking: tracking && Object.keys(tracking).length > 0 ? tracking : undefined },
   });
   return data;
 }

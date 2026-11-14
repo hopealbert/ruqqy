@@ -18,6 +18,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/hopealbert/ruqqy/shared/migrate"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // setupTestDB drops and recreates the TEST_DATABASE_URL database,
@@ -142,7 +143,7 @@ func TestPGStoreVerifyEmailFlow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("issue token: %v", err)
 	}
-	verified, err := s.VerifyEmail(ctx, raw)
+	verified, err := s.VerifyEmail(ctx, raw, tracking.Context{})
 	if err != nil {
 		t.Fatalf("VerifyEmail: %v", err)
 	}
@@ -150,7 +151,7 @@ func TestPGStoreVerifyEmailFlow(t *testing.T) {
 		t.Fatal("user must be verified after VerifyEmail")
 	}
 	// Second use is rejected.
-	if _, err := s.VerifyEmail(ctx, raw); !errors.Is(err, ErrInvalidToken) {
+	if _, err := s.VerifyEmail(ctx, raw, tracking.Context{}); !errors.Is(err, ErrInvalidToken) {
 		t.Fatalf("second VerifyEmail err = %v, want ErrInvalidToken", err)
 	}
 	// Outbox holds user.created and user.verified, in order.

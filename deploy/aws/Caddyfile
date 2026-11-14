@@ -11,7 +11,10 @@
 # Security headers: HSTS with includeSubDomains + preload (correct now
 # the site runs on ruqqy.com), nosniff, frame deny, referrer policy,
 # Permissions-Policy, CSP allowing Next.js inline scripts/styles and
-# the Meta Pixel (connect.facebook.net), Server header removed. The
+# the Meta Pixel (connect.facebook.net), the Go-served /tracking.js
+# (api.ruqqy.com) and the AdSense loader + ad iframes
+# (pagead2.googlesyndication.com, googleads.g.doubleclick.net,
+# tpc.googlesyndication.com), Server header removed. The
 # Content-Security-Policy allows 'unsafe-inline' scripts/styles because
 # Next.js hydration needs inline scripts. Nothing else external is
 # allowed to run.
@@ -27,7 +30,7 @@ ruqqy.com {
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://connect.facebook.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net https://api.ruqqy.com https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://connect.facebook.net https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com; frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
 	reverse_proxy frontend:3000

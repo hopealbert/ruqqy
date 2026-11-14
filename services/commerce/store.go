@@ -5,6 +5,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // Sentinel errors. Handlers map these to the API error envelope; the
@@ -86,7 +88,13 @@ type Store interface {
 
 // CreateOrderInput is the validated input to Store.CreateOrder. All
 // money is already recomputed server-side by the handler; the store
-// never trusts client totals.
+// never trusts client totals. Email and Tracking are the CAPI
+// matching data for the order.completed event: the email (from the
+// BFF's session — the identity service's trusted claim) becomes the
+// event's em, and Tracking (the browser's _fbp/_fbc cookies,
+// fbclid, IP and UA, read by the BFF) becomes the event's fbp/fbc/
+// client data. Both are optional; without them the event still
+// records, with weaker matching.
 type CreateOrderInput struct {
 	UserID         uuid.UUID
 	ProgrammeID    uuid.UUID
@@ -96,4 +104,6 @@ type CreateOrderInput struct {
 	Total          float64
 	Currency       string
 	IdempotencyKey *string
+	Email          string
+	Tracking       tracking.Context
 }

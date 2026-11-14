@@ -322,6 +322,8 @@ export async function deleteAnnouncement(formData: FormData) {
  *  echoed back to the UI; an empty field leaves the key unchanged. */
 const KNOWN_SETTING_KEYS = [
   'adsense_publisher_id',
+  'adsense_slot_blog_list',
+  'adsense_slot_blog_post',
   'meta_pixel_id',
   'meta_capi_token',
   'meta_test_event_code',

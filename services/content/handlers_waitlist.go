@@ -42,7 +42,7 @@ func (s *Server) JoinWaitlist(w http.ResponseWriter, r *http.Request) {
 		writeValidationError(w, errs)
 		return
 	}
-	signup, created, err := s.Store.CreateWaitlistSignup(r.Context(), email, programme)
+	signup, created, err := s.Store.CreateWaitlistSignup(r.Context(), email, programme, in.Tracking)
 	if err != nil {
 		s.writeStoreError(w, err)
 		return

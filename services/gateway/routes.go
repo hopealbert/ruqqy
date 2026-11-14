@@ -38,6 +38,19 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 	requireAuth := authRequiredMiddleware()
 	requireAdmin := adminRequiredMiddleware()
 
+	// -- Tracking (Go-served) -----------------------------------------
+	// GET /tracking.js renders Meta's official base code with the
+	// current enabled pixel IDs + the AdSense loader (see
+	// tracking.go); GET /ads.txt serves the AdSense
+	// authorised-sellers file. Both are public assets served by the
+	// gateway (the browser reaches them at https://api.ruqqy.com)
+	// and share the public rate limit. The frontend includes
+	// /tracking.js with a single <script src> tag — it never fetches
+	// pixel IDs or AdSense config itself.
+	trackingSvc := newTrackingService(u.platform)
+	r.GET("/tracking.js", public, trackingSvc.handleTrackingJS)
+	r.GET("/ads.txt", public, trackingSvc.handleAdsTXT)
+
 	// -- Identity -------------------------------------------------------
 	identity := v1.Group("/identity")
 	{

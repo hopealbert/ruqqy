@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // ValidateCheckout handles POST /api/v1/commerce/checkout/validate
@@ -218,6 +219,8 @@ func (s *Server) CompleteCheckout(w http.ResponseWriter, r *http.Request) {
 		Total:          total,
 		Currency:       currency,
 		IdempotencyKey: idemKey,
+		Email:          in.Email,
+		Tracking:       in.Tracking,
 	})
 	if err != nil {
 		s.writeStoreError(w, err)
@@ -232,7 +235,10 @@ func (s *Server) CompleteCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Log.Info("order.completed", "order_id", order.ID.String(), "user_id", userID.String(), "programme_id", prog.ID.String(), "programme_slug", prog.Slug)
-	apierr.WriteData(w, http.StatusCreated, CheckoutCompleteResponse{Order: *order})
+	// EventID is the deterministic CAPI event_id for this purchase
+	// — the same event_id the browser must fire, so Meta
+	// deduplicates the pair (see tracking.EventID).
+	apierr.WriteData(w, http.StatusCreated, CheckoutCompleteResponse{Order: *order, EventID: tracking.EventID("order.completed", order.ID.String())})
 }
 
 // completeWithEnrolmentRetry returns an already-created order,
@@ -245,7 +251,10 @@ func (s *Server) completeWithEnrolmentRetry(w http.ResponseWriter, r *http.Reque
 	if !s.createEnrolmentOr502(w, r, order.UserID, order.ProgrammeID, order.ID) {
 		return
 	}
-	apierr.WriteData(w, status, CheckoutCompleteResponse{Order: *order, AlreadyEnrolled: true})
+	// The order already exists (idempotent replay / already
+	// enrolled): its deterministic event_id is the same one the
+	// browser must fire for this purchase.
+	apierr.WriteData(w, status, CheckoutCompleteResponse{Order: *order, AlreadyEnrolled: true, EventID: tracking.EventID("order.completed", order.ID.String())})
 }
 
 // alreadyEnrolled asks the learning service whether the user holds

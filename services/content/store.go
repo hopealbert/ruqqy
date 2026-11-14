@@ -42,6 +42,8 @@ package main
 import (
 	"context"
 	"errors"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // Sentinel errors. Handlers map these to the API error envelope; the
@@ -106,8 +108,10 @@ type Store interface {
 	// (signup, true, nil). When the (email, programme) pair already
 	// exists it returns (existing, false, nil) — a duplicate is never
 	// an error. The waitlist.signed_up outbox row is written only
-	// when a new row is created, in the same transaction.
-	CreateWaitlistSignup(ctx context.Context, email, programme string) (*WaitlistSignup, bool, error)
+	// when a new row is created, in the same transaction. Tracking is
+	// the browser's tracking context for the outbox event, so the
+	// server Lead matches the browser's; an empty context is fine.
+	CreateWaitlistSignup(ctx context.Context, email, programme string, trackCtx tracking.Context) (*WaitlistSignup, bool, error)
 	// ListWaitlistSignups lists signups, newest first
 	// (created_at DESC, id DESC).
 	ListWaitlistSignups(ctx context.Context, cursor string, limit int) ([]*WaitlistSignup, string, error)

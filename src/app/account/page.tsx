@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { getEnrolledProgrammeIds, hasPlatformOverride } from '@/lib/payments';
 import SignOutButton from '@/components/SignOutButton';
 import VerifyEmailBanner from '@/components/VerifyEmailBanner';
+import VerifyCompleteRegistration from '@/components/VerifyCompleteRegistration';
 import { apiEnabled } from '@/lib/api/flags';
 import { getCurrentUser } from '@/lib/api/auth';
 import { getProgramme } from '@/lib/api/catalogue';
@@ -39,6 +41,13 @@ async function GoAccountPage({ verify }: { verify?: string }) {
   );
   return (
     <div className="container narrow">
+      {/* Fires the browser CompleteRegistration when the verify flow
+          redirected here with ?verify=done&eid=<event_id> — the same
+          event_id the server CAPI event carries, so Meta deduplicates
+          the pair. No-ops without an eid (legacy path, Google sign-in). */}
+      <Suspense fallback={null}>
+        <VerifyCompleteRegistration />
+      </Suspense>
       <h1>Your account</h1>
       {verify === 'done' && <p className="form-status" role="status">Thank you — your email address is verified.</p>}
       {verify === 'invalid' && (
@@ -94,6 +103,13 @@ async function LegacyAccountPage({ verify }: { verify?: string }) {
   const showVerifyBanner = !!dbUser?.passwordHash && !verified;
   return (
     <div className="container narrow">
+      {/* Fires the browser CompleteRegistration when the verify flow
+          redirected here with ?verify=done&eid=<event_id> — the same
+          event_id the server CAPI event carries, so Meta deduplicates
+          the pair. No-ops without an eid (legacy path, Google sign-in). */}
+      <Suspense fallback={null}>
+        <VerifyCompleteRegistration />
+      </Suspense>
       <h1>Your account</h1>
       {verify === 'done' && <p className="form-status" role="status">Thank you — your email address is verified.</p>}
       {verify === 'invalid' && (

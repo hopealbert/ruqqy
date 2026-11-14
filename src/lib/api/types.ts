@@ -251,6 +251,9 @@ export interface WaitlistSignup {
   email: string;
   programme: string;
   created_at: string;
+  /** Deterministic CAPI event_id for this signup (waitlist.signed_up)
+   *  — set on a new signup only; a duplicate returns no event_id. */
+  event_id?: string;
 }
 
 // --- Platform (docs/api/platform.yaml) ------------------------------------

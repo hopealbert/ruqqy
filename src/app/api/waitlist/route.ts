@@ -13,9 +13,21 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9-]{1,64}$/;
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { email?: unknown; programme?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as {
+    email?: unknown;
+    programme?: unknown;
+    tracking?: { fbp?: unknown; fbc?: unknown; fbclid?: unknown };
+  } | null;
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const programme = typeof body?.programme === 'string' ? body.programme.trim() : '';
+  // The browser's tracking identifiers (_fbp/_fbc/fbclid), forwarded
+  // to the content service so the server Lead carries the same browser
+  // identity as the browser Lead.
+  const tracking = {
+    fbp: typeof body?.tracking?.fbp === 'string' ? body.tracking.fbp : undefined,
+    fbc: typeof body?.tracking?.fbc === 'string' ? body.tracking.fbc : undefined,
+    fbclid: typeof body?.tracking?.fbclid === 'string' ? body.tracking.fbclid : undefined,
+  };
 
   if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
     return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
@@ -26,7 +38,11 @@ export async function POST(req: Request) {
 
   if (apiEnabled('WAITLIST')) {
     try {
-      await joinWaitlist(email, programme);
+      const signup = await joinWaitlist(email, programme, tracking);
+      // The deterministic event_id for this signup (waitlist.signed_up)
+      // — the browser fires the Lead with it, so Meta deduplicates the
+      // pair. A duplicate signup carries no event_id (no new event).
+      return NextResponse.json({ ok: true, eventId: signup.event_id || undefined });
     } catch (e) {
       const status = (e as { status?: number })?.status ?? 500;
       // A duplicate signup is a success to the caller (the content
@@ -34,7 +50,6 @@ export async function POST(req: Request) {
       if (status >= 500) return errorJson('Something went wrong — please try again.', 502);
       return errorJson((e as Error)?.message || 'Something went wrong — please try again.', status);
     }
-    return NextResponse.json({ ok: true });
   }
 
   await recordEvent(null, EVENT.WAITLIST_SIGNUP, { email, programme });

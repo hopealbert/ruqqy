@@ -10,7 +10,11 @@
 // docs/api/content.yaml.
 package main
 
-import "time"
+import (
+	"time"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
+)
 
 // BlogPost is one row of the blog_posts table. PublishedAt is nil for
 // drafts. SEO fields are nullable in JSON (null when unset).
@@ -93,6 +97,13 @@ type WaitlistSignup struct {
 	Email     string    `json:"email"`
 	Programme string    `json:"programme"`
 	CreatedAt time.Time `json:"created_at"`
+	// EventID is NOT a table column: it is the deterministic CAPI
+	// event_id for the Lead — tracking.EventID("waitlist.signed_up",
+	// signup.ID) — set only on a newly created signup (the
+	// response), so the browser can fire the same Lead Meta
+	// deduplicates against. It is empty on list responses and on
+	// duplicate signups (no new event is written for a duplicate).
+	EventID string `json:"event_id,omitempty"`
 }
 
 // WaitlistRequest is the POST /waitlist body. Validation matches the
@@ -103,6 +114,10 @@ type WaitlistSignup struct {
 type WaitlistRequest struct {
 	Email     string `json:"email"`
 	Programme string `json:"programme"`
+	// Tracking is the browser's tracking context (_fbp/_fbc
+	// cookies, fbclid, IP, UA) forwarded by the BFF, so the server
+	// Lead carries it.
+	Tracking tracking.Context `json:"tracking,omitempty"`
 }
 
 // SitePageBlock is one structured copy block of a marketing page:

@@ -23,7 +23,7 @@ import { setAuthCookies } from '@/lib/api/auth';
 
 export async function POST(req: Request) {
   if (!apiEnabled('CHECKOUT')) return oldComplete(req);
-  const { programmeSlug, code, idempotencyKey } = await req.json().catch(() => ({}));
+  const { programmeSlug, code, idempotencyKey, tracking } = await req.json().catch(() => ({}));
   if (typeof programmeSlug !== 'string' || !programmeSlug) {
     return NextResponse.json({ error: 'Programme not found.' }, { status: 404 });
   }
@@ -34,12 +34,23 @@ export async function POST(req: Request) {
       total: number;
       currency: string;
       already_enrolled?: boolean;
+      event_id?: string;
     }>('/api/v1/commerce/checkout/complete', {
       method: 'POST',
       body: {
         programme_slug: programmeSlug,
         discount_code: typeof code === 'string' && code ? code : undefined,
         idempotency_key: key,
+        // The browser's tracking identifiers (_fbp/_fbc/fbclid), so the
+        // server Purchase carries the same browser identity.
+        tracking:
+          tracking && typeof tracking === 'object'
+            ? {
+                fbp: typeof tracking.fbp === 'string' ? tracking.fbp : undefined,
+                fbc: typeof tracking.fbc === 'string' ? tracking.fbc : undefined,
+                fbclid: typeof tracking.fbclid === 'string' ? tracking.fbclid : undefined,
+              }
+            : undefined,
       },
       headers: { 'Idempotency-Key': key },
     });
@@ -63,6 +74,10 @@ export async function POST(req: Request) {
       total: data.total,
       currency: data.currency,
       alreadyEnrolled: data.already_enrolled === true,
+      // The deterministic event_id for this order (order.completed) —
+      // the browser fires the Purchase with it, so Meta deduplicates
+      // the pair. Empty when no order exists (enrolment from elsewhere).
+      purchaseEventId: data.event_id || undefined,
     });
   } catch (e) {
     const err = e as ApiError;

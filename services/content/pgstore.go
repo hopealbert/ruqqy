@@ -26,6 +26,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // NewPool opens a pgx connection pool for databaseURL and verifies the
@@ -74,7 +76,19 @@ func isUniqueViolation(err error) bool {
 
 // insertOutbox writes one outbox row. event_id is a fresh UUIDv4;
 // payload is marshalled to JSONB.
+//
+// insertOutboxWithEventID is the same write with a caller-chosen
+// event_id. It is for events Meta must dedupe against a browser
+// event: the event_id MUST be the deterministic
+// tracking.EventID(domainType, aggregateID) (UUIDv5), so the server
+// event and the browser event for the same conversion carry the
+// SAME event_id. Use plain insertOutbox (random ID) for every other
+// event.
 func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string, payload map[string]any) error {
+	return insertOutboxWithEventID(ctx, q, uuid.NewString(), aggregate, aggregateID, typ, payload)
+}
+
+func insertOutboxWithEventID(ctx context.Context, q db, eventID, aggregate, aggregateID, typ string, payload map[string]any) error {
 	payloadJSON, err := json.Marshal(payload)
 	if err != nil {
 		return err
@@ -82,7 +96,7 @@ func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string,
 	_, err = q.Exec(ctx,
 		`INSERT INTO outbox (event_id, aggregate, aggregate_id, type, payload)
 		 VALUES ($1, $2, $3, $4, $5)`,
-		uuid.NewString(), aggregate, aggregateID, typ, payloadJSON)
+		eventID, aggregate, aggregateID, typ, payloadJSON)
 	return err
 }
 
@@ -489,7 +503,7 @@ func (s *pgStore) DeleteAnnouncement(ctx context.Context, id string) (*Announcem
 
 // --- Waitlist ---
 
-func (s *pgStore) CreateWaitlistSignup(ctx context.Context, email, programme string) (*WaitlistSignup, bool, error) {
+func (s *pgStore) CreateWaitlistSignup(ctx context.Context, email, programme string, trackCtx tracking.Context) (*WaitlistSignup, bool, error) {
 	var signup *WaitlistSignup
 	created := false
 	err := s.withTx(ctx, func(tx pgx.Tx) error {
@@ -502,11 +516,23 @@ func (s *pgStore) CreateWaitlistSignup(ctx context.Context, email, programme str
 		if err == nil {
 			created = true
 			signup = &row
-			return insertOutbox(ctx, tx, "waitlist_signup", signup.ID, "waitlist.signed_up", map[string]any{
+			// waitlist.signed_up, in the same transaction as the
+			// signup. The event_id is the DETERMINISTIC
+			// tracking.EventID for this signup (UUIDv5) — the same
+			// event_id the browser fires for the same signup, so
+			// Meta deduplicates the pair. The payload carries the
+			// email (em) and the browser tracking context when the
+			// BFF forwarded it.
+			payload := map[string]any{
 				"waitlist_signup_id": signup.ID,
 				"email":              signup.Email,
 				"programme":          signup.Programme,
-			})
+			}
+			if !trackCtx.IsZero() {
+				payload["tracking"] = trackCtx
+			}
+			signup.EventID = tracking.EventID("waitlist.signed_up", signup.ID)
+			return insertOutboxWithEventID(ctx, tx, signup.EventID, "waitlist_signup", signup.ID, "waitlist.signed_up", payload)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err

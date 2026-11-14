@@ -445,9 +445,13 @@ func TestIngestDedupeAndCAPI(t *testing.T) {
 	metaSrv := httptest.NewServer(http.HandlerFunc(meta.handler))
 	defer metaSrv.Close()
 	srv.Cfg.MetaGraphBaseURL = metaSrv.URL
-	srv.Cfg.MetaPixelID = "pix123"
+	srv.Cfg.MetaPixelID = "666666666666666"
 	srv.Cfg.MetaCAPIToken = "tok123"
 	srv.Cfg.MetaTestEventCode = "TEST-1"
+	// The test code is only sent in non-production (see
+	// Config.isProduction) — the test server must be non-production
+	// for this assertion to hold.
+	srv.Cfg.Environment = "development"
 
 	eventID := uuid.New().String()
 	body := ingestBody(eventID, "order.completed", true)
@@ -481,8 +485,8 @@ func TestIngestDedupeAndCAPI(t *testing.T) {
 	if meta.hits != 1 {
 		t.Fatalf("meta hits = %d, want exactly 1 (no second send on dedupe)", meta.hits)
 	}
-	if len(meta.urls) != 1 || !strings.Contains(meta.urls[0], "/v19.0/pix123/events") {
-		t.Fatalf("meta url = %v, want /v19.0/pix123/events", meta.urls)
+	if len(meta.urls) != 1 || !strings.Contains(meta.urls[0], "/v19.0/666666666666666/events") {
+		t.Fatalf("meta url = %v, want /v19.0/666666666666666/events", meta.urls)
 	}
 	if !strings.Contains(meta.urls[0], "access_token=tok123") {
 		t.Fatalf("meta url = %v, want the access token as a query param", meta.urls)
@@ -533,7 +537,7 @@ func TestIngestConsentFalseNotForwarded(t *testing.T) {
 	metaSrv := httptest.NewServer(http.HandlerFunc(meta.handler))
 	defer metaSrv.Close()
 	srv.Cfg.MetaGraphBaseURL = metaSrv.URL
-	srv.Cfg.MetaPixelID = "pix123"
+	srv.Cfg.MetaPixelID = "666666666666666"
 	srv.Cfg.MetaCAPIToken = "tok123"
 
 	rec := doReq(t, srv, "POST", "/api/v1/platform/events", ingestBody(uuid.New().String(), "order.completed", false), internalHeaders())
@@ -579,7 +583,7 @@ func TestIngestUnmappedEventLoggedOnly(t *testing.T) {
 	metaSrv := httptest.NewServer(http.HandlerFunc(meta.handler))
 	defer metaSrv.Close()
 	srv.Cfg.MetaGraphBaseURL = metaSrv.URL
-	srv.Cfg.MetaPixelID = "pix123"
+	srv.Cfg.MetaPixelID = "666666666666666"
 	srv.Cfg.MetaCAPIToken = "tok123"
 
 	rec := doReq(t, srv, "POST", "/api/v1/platform/events", ingestBody(uuid.New().String(), "lesson.completed", true), internalHeaders())
@@ -961,7 +965,7 @@ func setMetaPixels(t *testing.T, store *fakeStore, value string) {
 func setLegacyMeta(t *testing.T, store *fakeStore) {
 	t.Helper()
 	if _, err := store.UpsertSettings(context.Background(), []SettingInput{
-		{Key: "meta_pixel_id", Value: "pixLegacy"},
+		{Key: "meta_pixel_id", Value: "444444444444444"},
 		{Key: "meta_capi_token", Value: "tokLegacy"},
 	}); err != nil {
 		t.Fatalf("seed legacy meta keys: %v", err)
@@ -1085,14 +1089,14 @@ func TestPublicMetaPixels(t *testing.T) {
 	// no token) plus one disabled -> only the enabled IDs, and no
 	// token anywhere in the body.
 	store := newFakeStore()
-	setMetaPixels(t, store, `[{"pixel_id":"111","capi_access_token":"tokAAA","label":"A","enabled":true},{"pixel_id":"222","label":"B","enabled":true},{"pixel_id":"333","capi_access_token":"tokCCC","label":"C","enabled":false}]`)
+	setMetaPixels(t, store, `[{"pixel_id":"111111111111111","capi_access_token":"tokAAA","label":"A","enabled":true},{"pixel_id":"222222222222222","label":"B","enabled":true},{"pixel_id":"333333333333333","capi_access_token":"tokCCC","label":"C","enabled":false}]`)
 	srv = newTestServer(store)
 	code, out, body := getPublicPixels(t, srv)
 	if code != http.StatusOK {
 		t.Fatalf("list: status %d, want 200", code)
 	}
-	if len(out.PixelIDs) != 2 || out.PixelIDs[0] != "111" || out.PixelIDs[1] != "222" {
-		t.Fatalf("list pixel_ids = %v, want [111 222]", out.PixelIDs)
+	if len(out.PixelIDs) != 2 || out.PixelIDs[0] != "111111111111111" || out.PixelIDs[1] != "222222222222222" {
+		t.Fatalf("list pixel_ids = %v, want [111111111111111 222222222222222]", out.PixelIDs)
 	}
 	if strings.Contains(body, "tokAAA") || strings.Contains(body, "tokCCC") {
 		t.Fatalf("public body must never carry an access token: %s", body)
@@ -1103,8 +1107,8 @@ func TestPublicMetaPixels(t *testing.T) {
 	setLegacyMeta(t, store)
 	srv = newTestServer(store)
 	_, out, _ = getPublicPixels(t, srv)
-	if len(out.PixelIDs) != 1 || out.PixelIDs[0] != "pixLegacy" {
-		t.Fatalf("legacy fallback pixel_ids = %v, want [pixLegacy]", out.PixelIDs)
+	if len(out.PixelIDs) != 1 || out.PixelIDs[0] != "444444444444444" {
+		t.Fatalf("legacy fallback pixel_ids = %v, want [444444444444444]", out.PixelIDs)
 	}
 
 	// Invalid JSON in the list falls back to the legacy keys.
@@ -1113,14 +1117,14 @@ func TestPublicMetaPixels(t *testing.T) {
 	setLegacyMeta(t, store)
 	srv = newTestServer(store)
 	_, out, _ = getPublicPixels(t, srv)
-	if len(out.PixelIDs) != 1 || out.PixelIDs[0] != "pixLegacy" {
-		t.Fatalf("invalid list pixel_ids = %v, want legacy [pixLegacy]", out.PixelIDs)
+	if len(out.PixelIDs) != 1 || out.PixelIDs[0] != "444444444444444" {
+		t.Fatalf("invalid list pixel_ids = %v, want legacy [444444444444444]", out.PixelIDs)
 	}
 
 	// A saved list is authoritative: all disabled -> empty, even with
 	// legacy keys set (disabling is the off switch).
 	store = newFakeStore()
-	setMetaPixels(t, store, `[{"pixel_id":"111","capi_access_token":"tokAAA","label":"A","enabled":false}]`)
+	setMetaPixels(t, store, `[{"pixel_id":"111111111111111","capi_access_token":"tokAAA","label":"A","enabled":false}]`)
 	setLegacyMeta(t, store)
 	srv = newTestServer(store)
 	_, out, _ = getPublicPixels(t, srv)
@@ -1130,10 +1134,10 @@ func TestPublicMetaPixels(t *testing.T) {
 
 	// Env fallback: no store rows, env pixel ID set.
 	srv = newTestServer(newFakeStore())
-	srv.Cfg.MetaPixelID = "envPix"
+	srv.Cfg.MetaPixelID = "555555555555555"
 	_, out, _ = getPublicPixels(t, srv)
-	if len(out.PixelIDs) != 1 || out.PixelIDs[0] != "envPix" {
-		t.Fatalf("env fallback pixel_ids = %v, want [envPix]", out.PixelIDs)
+	if len(out.PixelIDs) != 1 || out.PixelIDs[0] != "555555555555555" {
+		t.Fatalf("env fallback pixel_ids = %v, want [555555555555555]", out.PixelIDs)
 	}
 }
 
@@ -1145,7 +1149,10 @@ func TestIngestMultiPixelCAPI(t *testing.T) {
 	defer metaSrv.Close()
 	srv.Cfg.MetaGraphBaseURL = metaSrv.URL
 	srv.Cfg.MetaTestEventCode = "TEST-9"
-	setMetaPixels(t, store, `[{"pixel_id":"pixA","capi_access_token":"tokA","label":"A","enabled":true},{"pixel_id":"pixB","capi_access_token":"tokB","label":"B","enabled":true},{"pixel_id":"pixC","capi_access_token":"tokC","label":"C","enabled":false}]`)
+	// Non-production, so the test code is sent (see the note in
+	// TestIngestDedupeAndCAPI).
+	srv.Cfg.Environment = "development"
+	setMetaPixels(t, store, `[{"pixel_id":"111111111111111","capi_access_token":"tokA","label":"A","enabled":true},{"pixel_id":"222222222222222","capi_access_token":"tokB","label":"B","enabled":true},{"pixel_id":"333333333333333","capi_access_token":"tokC","label":"C","enabled":false}]`)
 
 	eventID := uuid.New().String()
 	body := ingestBody(eventID, "order.completed", true)
@@ -1160,10 +1167,10 @@ func TestIngestMultiPixelCAPI(t *testing.T) {
 		t.Fatalf("meta hits = %d, want 2 (one per enabled pixel)", meta.hits)
 	}
 	joined := strings.Join(meta.urls, " ")
-	if !strings.Contains(joined, "/v19.0/pixA/events") || !strings.Contains(joined, "/v19.0/pixB/events") {
+	if !strings.Contains(joined, "/v19.0/111111111111111/events") || !strings.Contains(joined, "/v19.0/222222222222222/events") {
 		t.Fatalf("meta urls = %v, want one call per enabled pixel", meta.urls)
 	}
-	if strings.Contains(joined, "pixC") {
+	if strings.Contains(joined, "333333333333333") {
 		t.Fatalf("meta urls = %v, the disabled pixel must not be called", meta.urls)
 	}
 	if !strings.Contains(joined, "access_token=tokA") || !strings.Contains(joined, "access_token=tokB") {
@@ -1198,20 +1205,20 @@ func TestIngestMultiPixelCAPI(t *testing.T) {
 		p, _ := raw.(map[string]any)
 		seen[p["pixel_id"].(string)] = p["status"].(string)
 	}
-	if seen["pixA"] != "sent" || seen["pixB"] != "sent" {
-		t.Fatalf("per-pixel outcomes = %v, want pixA + pixB sent", seen)
+	if seen["111111111111111"] != "sent" || seen["222222222222222"] != "sent" {
+		t.Fatalf("per-pixel outcomes = %v, want 111111111111111 + 222222222222222 sent", seen)
 	}
 }
 
 func TestIngestCAPIPartialAndAllFailed(t *testing.T) {
-	// Partial: pixB answers 500, pixA answers 200.
+	// Partial: 222222222222222 answers 500, 111111111111111 answers 200.
 	store := newFakeStore()
 	srv := newTestServer(store)
-	meta := &stubMeta{t: t, failContains: "pixB"}
+	meta := &stubMeta{t: t, failContains: "222222222222222"}
 	metaSrv := httptest.NewServer(http.HandlerFunc(meta.handler))
 	defer metaSrv.Close()
 	srv.Cfg.MetaGraphBaseURL = metaSrv.URL
-	setMetaPixels(t, store, `[{"pixel_id":"pixA","capi_access_token":"tokA","label":"A","enabled":true},{"pixel_id":"pixB","capi_access_token":"tokB","label":"B","enabled":true}]`)
+	setMetaPixels(t, store, `[{"pixel_id":"111111111111111","capi_access_token":"tokA","label":"A","enabled":true},{"pixel_id":"222222222222222","capi_access_token":"tokB","label":"B","enabled":true}]`)
 	rec := doReq(t, srv, "POST", "/api/v1/platform/events", ingestBody(uuid.New().String(), "order.completed", true), internalHeaders())
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("partial ingest: status %d, want 201 (the ingest never fails)", rec.Code)
@@ -1227,21 +1234,21 @@ func TestIngestCAPIPartialAndAllFailed(t *testing.T) {
 		p, _ := raw.(map[string]any)
 		seen[p["pixel_id"].(string)] = p
 	}
-	if seen["pixA"]["status"] != "sent" || seen["pixB"]["status"] != "failed" {
-		t.Fatalf("partial per-pixel outcomes = %v, want pixA sent + pixB failed", seen)
+	if seen["111111111111111"]["status"] != "sent" || seen["222222222222222"]["status"] != "failed" {
+		t.Fatalf("partial per-pixel outcomes = %v, want 111111111111111 sent + 222222222222222 failed", seen)
 	}
-	if seen["pixB"]["http_status"] != float64(500) {
-		t.Fatalf("pixB http_status = %v, want 500", seen["pixB"]["http_status"])
+	if seen["222222222222222"]["http_status"] != float64(500) {
+		t.Fatalf("222222222222222 http_status = %v, want 500", seen["222222222222222"]["http_status"])
 	}
 
 	// All failed: one pixel, 500 -> status failed, top-level HTTP status kept.
 	store = newFakeStore()
 	srv = newTestServer(store)
-	meta = &stubMeta{t: t, failContains: "pixA"}
+	meta = &stubMeta{t: t, failContains: "111111111111111"}
 	metaSrv2 := httptest.NewServer(http.HandlerFunc(meta.handler))
 	defer metaSrv2.Close()
 	srv.Cfg.MetaGraphBaseURL = metaSrv2.URL
-	srv.Cfg.MetaPixelID = "pixA"
+	srv.Cfg.MetaPixelID = "111111111111111"
 	srv.Cfg.MetaCAPIToken = "tokA"
 	rec = doReq(t, srv, "POST", "/api/v1/platform/events", ingestBody(uuid.New().String(), "user.verified", true), internalHeaders())
 	if rec.Code != http.StatusCreated {
@@ -1257,7 +1264,7 @@ func TestIngestCAPIPartialAndAllFailed(t *testing.T) {
 func TestSettingsAcceptsMetaPixels(t *testing.T) {
 	store := newFakeStore()
 	srv := newTestServer(store)
-	put := map[string]any{"settings": []map[string]any{{"key": "meta_pixels", "value": `[{"pixel_id":"123","capi_access_token":"tokSecret","label":"Main","enabled":true}]`}}}
+	put := map[string]any{"settings": []map[string]any{{"key": "meta_pixels", "value": `[{"pixel_id":"123456789012345","capi_access_token":"tokSecret","label":"Main","enabled":true}]`}}}
 	if rec := doReq(t, srv, "PUT", "/api/v1/platform/admin/settings", put, authHeaders(adminToken(t))); rec.Code != http.StatusOK {
 		t.Fatalf("settings PUT meta_pixels: status %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
@@ -1266,7 +1273,7 @@ func TestSettingsAcceptsMetaPixels(t *testing.T) {
 	decodeData(t, rec, &settings)
 	found := false
 	for _, s := range settings {
-		if s.Key == "meta_pixels" && strings.Contains(s.Value, `"pixel_id":"123"`) {
+		if s.Key == "meta_pixels" && strings.Contains(s.Value, `"pixel_id":"123456789012345"`) {
 			found = true
 		}
 	}
@@ -1282,7 +1289,7 @@ func TestSettingsAcceptsMetaPixels(t *testing.T) {
 	}
 	// The list is now live: the public endpoint returns the saved ID.
 	code, out, _ := getPublicPixels(t, srv)
-	if code != http.StatusOK || len(out.PixelIDs) != 1 || out.PixelIDs[0] != "123" {
-		t.Fatalf("public pixels after PUT: status %d ids %v, want [123]", code, out.PixelIDs)
+	if code != http.StatusOK || len(out.PixelIDs) != 1 || out.PixelIDs[0] != "123456789012345" {
+		t.Fatalf("public pixels after PUT: status %d ids %v, want [123456789012345]", code, out.PixelIDs)
 	}
 }

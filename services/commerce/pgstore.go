@@ -31,6 +31,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // NewPool opens a pgx connection pool for databaseURL and verifies the
@@ -90,7 +92,19 @@ func (s *pgStore) withTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 // payload is marshalled to JSONB. Callers pass the transaction so
 // the event and its state change commit (or roll back) together
 // (plan §5). Same helper shape as the identity service.
+//
+// insertOutboxWithEventID is the same write with a caller-chosen
+// event_id. It is for events Meta must dedupe against a browser
+// event: the event_id MUST be the deterministic
+// tracking.EventID(domainType, aggregateID) (UUIDv5), so the server
+// event and the browser event for the same conversion carry the
+// SAME event_id. Use plain insertOutbox (random ID) for every other
+// event.
 func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string, payload map[string]any) error {
+	return insertOutboxWithEventID(ctx, q, uuid.NewString(), aggregate, aggregateID, typ, payload)
+}
+
+func insertOutboxWithEventID(ctx context.Context, q db, eventID, aggregate, aggregateID, typ string, payload map[string]any) error {
 	payloadJSON, err := json.Marshal(payload)
 	if err != nil {
 		return err
@@ -98,7 +112,7 @@ func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string,
 	_, err = q.Exec(ctx,
 		`INSERT INTO outbox (event_id, aggregate, aggregate_id, type, payload)
 		 VALUES ($1, $2, $3, $4, $5)`,
-		uuid.NewString(), aggregate, aggregateID, typ, payloadJSON)
+		eventID, aggregate, aggregateID, typ, payloadJSON)
 	return err
 }
 
@@ -455,14 +469,26 @@ func (s *pgStore) CreateOrder(ctx context.Context, in CreateOrderInput) (*Order,
 		// order.completed, in the same transaction as the order:
 		// CreateOrder is called exactly once per order (the handler
 		// returns the existing order on an idempotent replay), so
-		// exactly one event is written per order.
-		return insertOutbox(ctx, tx, "order", o.ID.String(), "order.completed", map[string]any{
+		// exactly one event is written per order. The event_id is
+		// the DETERMINISTIC tracking.EventID for this order (UUIDv5)
+		// — the same event_id the browser fires for the same
+		// purchase, so Meta deduplicates the pair. The payload
+		// carries the email (em) and the browser tracking context
+		// (fbp/fbc/fbclid/IP/UA) when the BFF forwarded them.
+		payload := map[string]any{
 			"order_id":     o.ID.String(),
 			"user_id":      o.UserID.String(),
 			"programme_id": o.ProgrammeID.String(),
 			"total":        o.Total,
 			"currency":     o.Currency,
-		})
+		}
+		if in.Email != "" {
+			payload["email"] = in.Email
+		}
+		if !in.Tracking.IsZero() {
+			payload["tracking"] = in.Tracking
+		}
+		return insertOutboxWithEventID(ctx, tx, tracking.EventID("order.completed", o.ID.String()), "order", o.ID.String(), "order.completed", payload)
 	})
 	if err != nil {
 		return nil, err

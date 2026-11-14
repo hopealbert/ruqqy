@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/hopealbert/ruqqy/shared/migrate"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // setupTestDB drops and recreates the TEST_DATABASE_URL database,
@@ -280,18 +281,18 @@ func TestPGStoreWaitlistDuplicate(t *testing.T) {
 	s := setupTestDB(t)
 	ctx := context.Background()
 
-	first, created, err := s.CreateWaitlistSignup(ctx, "learner@example.com", "go-backend-development")
+	first, created, err := s.CreateWaitlistSignup(ctx, "learner@example.com", "go-backend-development", tracking.Context{})
 	if err != nil || !created {
 		t.Fatalf("first signup: created=%v err=%v, want true/nil", created, err)
 	}
-	dup, created, err := s.CreateWaitlistSignup(ctx, "learner@example.com", "go-backend-development")
+	dup, created, err := s.CreateWaitlistSignup(ctx, "learner@example.com", "go-backend-development", tracking.Context{})
 	if err != nil || created {
 		t.Fatalf("duplicate signup: created=%v err=%v, want false/nil", created, err)
 	}
 	if dup.ID != first.ID {
 		t.Fatalf("duplicate id = %q, want %q", dup.ID, first.ID)
 	}
-	other, created, err := s.CreateWaitlistSignup(ctx, "learner@example.com", "youtube-automation")
+	other, created, err := s.CreateWaitlistSignup(ctx, "learner@example.com", "youtube-automation", tracking.Context{})
 	if err != nil || !created || other.ID == first.ID {
 		t.Fatalf("other programme signup: created=%v id=%q, want a new row", created, other.ID)
 	}

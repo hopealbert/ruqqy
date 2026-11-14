@@ -69,6 +69,16 @@ type User struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
+// VerifyEmailResponse is the POST /auth/verify-email response: the
+// verified user, plus the deterministic CAPI event_id for the
+// CompleteRegistration — tracking.EventID("user.verified", user.ID)
+// — the SAME event_id the browser must fire, so Meta deduplicates
+// the pair.
+type VerifyEmailResponse struct {
+	User
+	EventID string `json:"event_id,omitempty"`
+}
+
 // RefreshToken is one row of the refresh_tokens table. The raw token is
 // never stored; only its SHA-256 hash.
 type RefreshToken struct {

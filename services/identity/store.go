@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"time"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // CreateUserInput is the validated input to Store.CreateUser.
@@ -60,7 +62,12 @@ type Store interface {
 	// VerifyEmail consumes an email_verification token and marks the
 	// user verified. identifier is the "verify:<userID>" value the token
 	// was issued under; the returned user is the verified user.
-	VerifyEmail(ctx context.Context, raw string) (*User, error)
+	// Tracking is the browser's tracking context (_fbp/_fbc cookies,
+	// fbclid, IP, UA) for the user.verified outbox event, so the
+	// server CompleteRegistration matches the browser's; an empty
+	// context (Google sign-in, where there is no browser
+	// verification) is fine.
+	VerifyEmail(ctx context.Context, raw string, trackCtx tracking.Context) (*User, error)
 	// ResetPassword consumes a password_reset token and sets the new
 	// password hash. Returns the user whose password was reset.
 	ResetPassword(ctx context.Context, raw, newHash string) (*User, error)

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { fbqTrack } from './MetaPixel';
+import { fbqTrack } from '@/lib/tracking';
 
 interface SignUpFormProps {
   googleEnabled: boolean;
@@ -38,7 +38,12 @@ export default function SignUpForm({ googleEnabled, googleUrl, useApiAuth }: Sig
       setBusy(false);
       return;
     }
-    // Browser CompleteRegistration sharing the server's event_id (dedupe).
+    // Browser CompleteRegistration sharing the server's event_id
+    // (dedupe) — legacy path only. In the Go path signup creates an
+    // UNVERIFIED account and returns no event_id, so nothing fires
+    // here: CompleteRegistration belongs to the verification, and the
+    // browser fires it on /account?verify=done from the event_id the
+    // verify flow returns.
     if (data.registrationEventId) fbqTrack('CompleteRegistration', {}, data.registrationEventId);
     if (useApiAuth) {
       // The identity service creates the account UNVERIFIED and issues no

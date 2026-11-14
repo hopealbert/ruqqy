@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/hopealbert/ruqqy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 const testJWTSecret = "test-secret"
@@ -683,7 +684,8 @@ func TestGetPricing(t *testing.T) {
 
 type completeData struct {
 	Order
-	AlreadyEnrolled bool `json:"already_enrolled"`
+	AlreadyEnrolled bool   `json:"already_enrolled"`
+	EventID         string `json:"event_id,omitempty"`
 }
 
 func doComplete(t *testing.T, ts *testServer, userID uuid.UUID, body CheckoutCompleteRequest, headers map[string]string) *httptest.ResponseRecorder {
@@ -709,6 +711,12 @@ func TestCompleteFreeCheckout(t *testing.T) {
 	}
 	if data.Status != "COMPLETED" || data.Total != 0 || data.AlreadyEnrolled {
 		t.Errorf("order = %+v, want COMPLETED total 0 already_enrolled=false", data)
+	}
+	// The response carries the deterministic CAPI event_id for this
+	// purchase — the SAME event_id the browser must fire, so Meta
+	// deduplicates the pair.
+	if want := tracking.EventID("order.completed", data.ID.String()); data.EventID != want {
+		t.Errorf("event_id = %q, want the deterministic %s", data.EventID, want)
 	}
 	if len(ts.st.orders) != 1 {
 		t.Fatalf("orders = %d, want 1", len(ts.st.orders))
@@ -775,6 +783,11 @@ func TestCompleteIdempotent(t *testing.T) {
 	}
 	if !second.AlreadyEnrolled {
 		t.Error("repeat must set already_enrolled=true")
+	}
+	// The replay carries the SAME deterministic event_id (the
+	// browser still needs it to fire the Purchase for this order).
+	if want := tracking.EventID("order.completed", first.ID.String()); first.EventID != want || second.EventID != want {
+		t.Errorf("event_id first=%q second=%q, want the deterministic %s", first.EventID, second.EventID, want)
 	}
 	if len(ts.st.orders) != 1 {
 		t.Errorf("orders = %d, want 1 after repeat", len(ts.st.orders))

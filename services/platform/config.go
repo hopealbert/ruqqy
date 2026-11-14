@@ -26,6 +26,12 @@ type Config struct {
 	Port        string
 	DatabaseURL string
 	JWTSecret   string
+	// Environment is the runtime environment ("production", "development",
+	// "test"). It defaults to "production" when unset. It gates
+	// Meta test_event_code: a test code is only ever sent in a
+	// non-production environment. The box runs production; local dev
+	// sets ENVIRONMENT=development.
+	Environment string
 	// InternalServiceToken is the shared bearer <redacted> other services
 	// must present on /events and /email (INTERNAL_SERVICE_TOKEN).
 	// No default: when unset, no internal call is accepted (every
@@ -77,5 +83,19 @@ func LoadConfig(log *slog.Logger) Config {
 		ResendBaseURL:        config.Get("RESEND_API_URL", "https://api.resend.com"),
 		EmailFrom:            config.Get("EMAIL_FROM", ""),
 		SupportEmail:         config.Get("SUPPORT_EMAIL", ""),
+		Environment:          config.Get("ENVIRONMENT", "production"),
 	}
 }
+
+// environment returns the runtime environment, defaulting to
+// "production" when unset (a zero-value Config is production — the
+// safe default).
+func (c Config) environment() string {
+	if c.Environment == "" {
+		return "production"
+	}
+	return c.Environment
+}
+
+// isProduction reports whether this service is the live site.
+func (c Config) isProduction() bool { return c.environment() == "production" }

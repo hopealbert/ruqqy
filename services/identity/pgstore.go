@@ -17,6 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // userColumns is the full users column list, in scan order for scanUser.
@@ -79,11 +81,23 @@ func isUniqueViolation(err error) bool {
 
 // insertOutbox writes one outbox row. event_id is a fresh UUIDv4 from
 // NewTokenFamily; payload is marshalled to JSONB.
+//
+// insertOutboxWithEventID is the same write with a caller-chosen
+// event_id. It is for events Meta must dedupe against a browser
+// event: the event_id MUST be the deterministic
+// tracking.EventID(domainType, aggregateID) (UUIDv5), so the server
+// event and the browser event for the same conversion carry the
+// SAME event_id. Use plain insertOutbox (random ID) for every other
+// event.
 func insertOutbox(ctx context.Context, q db, aggregate, aggregateID, typ string, payload map[string]any) error {
 	eventID, err := NewTokenFamily()
 	if err != nil {
 		return err
 	}
+	return insertOutboxWithEventID(ctx, q, eventID, aggregate, aggregateID, typ, payload)
+}
+
+func insertOutboxWithEventID(ctx context.Context, q db, eventID, aggregate, aggregateID, typ string, payload map[string]any) error {
 	payloadJSON, err := json.Marshal(payload)
 	if err != nil {
 		return err
@@ -338,7 +352,7 @@ func userIDFromTokenIdentifier(identifier, prefix string) (string, bool) {
 	return strings.TrimPrefix(identifier, prefix), true
 }
 
-func (s *pgStore) VerifyEmail(ctx context.Context, raw string) (*User, error) {
+func (s *pgStore) VerifyEmail(ctx context.Context, raw string, trackCtx tracking.Context) (*User, error) {
 	tok, err := lookupVerificationToken(ctx, s.pool, raw, "email_verification")
 	if err != nil {
 		return nil, err
@@ -364,10 +378,21 @@ func (s *pgStore) VerifyEmail(ctx context.Context, raw string) (*User, error) {
 			return err
 		}
 		user = u
-		return insertOutbox(ctx, tx, "user", u.ID, "user.verified", map[string]any{
+		// user.verified, in the same transaction as the verification.
+		// The event_id is the DETERMINISTIC tracking.EventID for
+		// this user (UUIDv5) — the same event_id the browser fires
+		// for the same verification, so Meta deduplicates the pair.
+		// The payload carries the email (em) and the browser
+		// tracking context (fbp/fbc/fbclid/IP/UA) when the BFF
+		// forwarded it.
+		payload := map[string]any{
 			"user_id": u.ID,
 			"email":   u.Email,
-		})
+		}
+		if !trackCtx.IsZero() {
+			payload["tracking"] = trackCtx
+		}
+		return insertOutboxWithEventID(ctx, tx, tracking.EventID("user.verified", u.ID), "user", u.ID, "user.verified", payload)
 	})
 	if err != nil {
 		return nil, err

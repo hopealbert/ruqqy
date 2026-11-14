@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
-import { fbqTrack } from './MetaPixel';
+import { fbqTrack } from '@/lib/tracking';
 
 export default function LessonViewTracker({ courseCode, lessonNumber }: { courseCode: string; lessonNumber: number }) {
   const { data: session } = useSession();

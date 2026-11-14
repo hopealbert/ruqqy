@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { getAllPosts, formatPostDate } from '@/lib/blog';
 import { apiEnabled } from '@/lib/api/flags';
 import { listBlogPosts } from '@/lib/api/content';
-import { AdSlot, ADSENSE_SLOTS } from '@/components/GoogleAdsense';
+import { getAdSenseConfig } from '@/lib/adsense';
+import AdSlot from '@/components/AdSlot';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,10 @@ export default async function BlogIndexPage() {
         readMinutes: p.read_minutes,
       }))
     : getAllPosts();
+  // AdSense config from Go (platform service, server-side): the slot
+  // IDs are real, validated ones — a missing or placeholder slot
+  // never renders.
+  const ads = await getAdSenseConfig();
   return (
     <div className="container page">
       <div className="page-head">
@@ -52,9 +57,11 @@ export default async function BlogIndexPage() {
           ))}
         </div>
       )}
-      {/* AdSense, blog pages only. Renders nothing while AdSense is
-          disabled (advertising switched off, or no publisher ID configured). */}
-      <AdSlot slot={ADSENSE_SLOTS.blogList} label="Advertisement" />
+      {/* AdSense, blog pages only. Renders nothing while advertising is
+          off (flag off, no publisher ID, or no real slot ID configured). */}
+      {ads.enabled && ads.slotBlogList !== '' && (
+        <AdSlot client={ads.publisherId} slot={ads.slotBlogList} label="Advertisement" />
+      )}
     </div>
   );
 }

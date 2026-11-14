@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { SessionProvider } from 'next-auth/react';
 import localFont from 'next/font/local';
@@ -8,10 +9,10 @@ import { supportEmail } from '@/lib/email';
 import { getAllPosts } from '@/lib/blog';
 import Nav from '@/components/Nav';
 import ConditionalFooter from '@/components/ConditionalFooter';
-import MetaPixel from '@/components/MetaPixel';
-import GoogleAdsense from '@/components/GoogleAdsense';
+import PageViewTracker from '@/components/PageViewTracker';
 import CookieConsent from '@/components/CookieConsent';
 import CookieSettingsButton from '@/components/CookieSettingsButton';
+import { publicGatewayUrl } from '@/lib/api/client';
 
 // Self-hosted variable fonts (latin subset). next/font/google fetches at
 // build time and its loader failed on Vercel's builders; local files make
@@ -116,8 +117,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </SessionProvider>
         <CookieConsent />
-        <MetaPixel />
-        <GoogleAdsense />
+        {/* Tracking, the Go way: ONE script tag loading the Go-served
+            /tracking.js (Meta's verbatim base code, one fbq('init') per
+            enabled pixel + PageView on first load, plus the AdSense
+            loader only when advertising is on). The Go gateway renders
+            it from the platform settings on every request, so a pixel
+            added — or AdSense switched on — in admin is live on the
+            next page load, with no rebuild and no redeploy. No consent
+            gate (user decision 2026-11-14): it loads on visit. The URL
+            is the public gateway origin (https://api.ruqqy.com in
+            production, http://localhost:8080 in dev) — a URL the
+            browser can reach, not the loopback the server uses. */}
+        <script src={`${publicGatewayUrl()}/tracking.js`} async />
+        <Suspense fallback={null}>
+          <PageViewTracker />
+        </Suspense>
       </body>
     </html>
   );

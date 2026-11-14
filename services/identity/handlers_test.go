@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/hopealbert/ruqqy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // --- Fake store -------------------------------------------------------
@@ -261,7 +262,7 @@ func (f *fakeStore) lookupVerif(raw, kind string) (*fakeVerifToken, error) {
 	return t, nil
 }
 
-func (f *fakeStore) VerifyEmail(ctx context.Context, raw string) (*User, error) {
+func (f *fakeStore) VerifyEmail(ctx context.Context, raw string, trackCtx tracking.Context) (*User, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	t, err := f.lookupVerif(raw, "email_verification")
@@ -280,9 +281,13 @@ func (f *fakeStore) VerifyEmail(ctx context.Context, raw string) (*User, error) 
 	t.usedAt = &now
 	u.EmailVerifiedAt = &now
 	u.UpdatedAt = now
-	f.pushOutbox("user", u.ID, "user.verified", map[string]any{
+	payload := map[string]any{
 		"user_id": u.ID, "email": u.Email,
-	})
+	}
+	if !trackCtx.IsZero() {
+		payload["tracking"] = trackCtx
+	}
+	f.pushOutbox("user", u.ID, "user.verified", payload)
 	return u, nil
 }
 
@@ -618,7 +623,17 @@ func TestSignupVerifySigninRefreshSignout(t *testing.T) {
 	// Verify, then sign in by username.
 	token := store.lastToken("verify:"+user.ID, "email_verification")
 	rec = doReq(t, srv, "POST", "/api/v1/identity/auth/verify-email", map[string]any{"token": token}, nil)
-	mustStatus(t, rec, http.StatusOK)
+	env = mustStatus(t, rec, http.StatusOK)
+	var verifiedResp VerifyEmailResponse
+	if err := json.Unmarshal(env.Data, &verifiedResp); err != nil {
+		t.Fatalf("decode verify response: %v", err)
+	}
+	// The response carries the deterministic CAPI event_id for this
+	// verification — the SAME event_id the browser must fire for the
+	// CompleteRegistration, so Meta deduplicates the pair.
+	if want := tracking.EventID("user.verified", user.ID); verifiedResp.EventID != want {
+		t.Fatalf("verify event_id = %q, want the deterministic %s", verifiedResp.EventID, want)
+	}
 	access, refresh := signin(t, srv, "alice", "secret123")
 
 	// /me works with the access token.

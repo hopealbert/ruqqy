@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { fbqTrack, readTrackingContext } from '@/lib/tracking';
 
 /** Notify-me form for a coming-soon programme card. Posts to /api/waitlist,
  *  which records an ActivityEvent; shows an inline confirmation on success. */
@@ -27,10 +28,22 @@ export default function WaitlistForm({ programme, title }: { programme: string; 
           const res = await fetch('/api/waitlist', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, programme }),
+            body: JSON.stringify({
+              email,
+              programme,
+              // The browser's tracking identifiers (_fbp/_fbc/fbclid),
+              // so the server CAPI event carries the same browser identity.
+              tracking: readTrackingContext(),
+            }),
           });
-          const data = (await res.json().catch(() => null)) as { error?: string } | null;
+          const data = (await res.json().catch(() => null)) as { error?: string; eventId?: string } | null;
           if (!res.ok) throw new Error(data?.error || 'Something went wrong — please try again.');
+          // Browser Lead with the SAME event_id the content service
+          // returned for the signup (the platform fires the server-side
+          // Lead from the waitlist.signed_up event with it), so Meta
+          // deduplicates the pair. A duplicate signup returns no
+          // event_id — no new event, no browser fire.
+          if (data?.eventId) fbqTrack('Lead', {}, data.eventId);
           setStatus('done');
         } catch (err) {
           setStatus('error');

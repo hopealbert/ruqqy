@@ -17,6 +17,8 @@ import { manageMetaPixel, setAdSenseEnabled, updateSettings } from '../go-action
  *  action in go-actions.ts holds the same list. */
 const KNOWN_SETTINGS = [
   'adsense_publisher_id',
+  'adsense_slot_blog_list',
+  'adsense_slot_blog_post',
   'meta_pixel_id',
   'meta_capi_token',
   'meta_test_event_code',
@@ -37,6 +39,8 @@ function appVersion(): string {
 
 const SETTING_LABELS: Record<string, string> = {
   adsense_publisher_id: 'Google AdSense publisher ID (ca-pub-…)',
+  adsense_slot_blog_list: 'AdSense ad-unit slot ID — blog index (digits only)',
+  adsense_slot_blog_post: 'AdSense ad-unit slot ID — blog article (digits only)',
   meta_pixel_id: 'Meta Pixel ID',
   meta_capi_token: 'Meta Conversions API token',
   meta_test_event_code: 'Meta test event code',
@@ -116,7 +120,9 @@ async function GoAdminSystemPage() {
         <div><dt>Google AdSense</dt><dd>{!has('adsense_publisher_id')
           ? 'Not configured — no ads load'
           : settingSet.get('adsense_enabled') === 'true'
-            ? 'On — ads on blog pages'
+            ? !has('adsense_slot_blog_list') && !has('adsense_slot_blog_post')
+              ? 'On — but no ad-unit slot IDs set, so no ads render'
+              : 'On — ads on blog pages'
             : 'Off — publisher ID saved, advertising switched off'}</dd></div>
         <div><dt>Transactional email (Resend)</dt><dd>{has('resend_api_key') ? 'Configured' : 'Not configured — sends are skipped'}</dd></div>
         <div><dt>Support email</dt><dd>{has('support_email') ? 'Set' : 'Not set'}</dd></div>

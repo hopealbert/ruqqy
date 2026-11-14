@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // Order is one row of the orders table. One completed order opens the
@@ -83,10 +85,15 @@ type CheckoutValidateResponse struct {
 // CheckoutCompleteRequest is the POST /checkout/complete body.
 // IdempotencyKey here is a fallback: the Idempotency-Key header is
 // canonical and wins when both are present (spec decision, Phase 4).
+// Email and Tracking are the CAPI matching data the BFF forwards
+// (the session user's email, and the browser's _fbp/_fbc cookies,
+// fbclid, IP and UA). Both are optional.
 type CheckoutCompleteRequest struct {
-	ProgrammeSlug  string `json:"programme_slug"`
-	DiscountCode   string `json:"discount_code,omitempty"`
-	IdempotencyKey string `json:"idempotency_key,omitempty"`
+	ProgrammeSlug  string           `json:"programme_slug"`
+	DiscountCode   string           `json:"discount_code,omitempty"`
+	IdempotencyKey string           `json:"idempotency_key,omitempty"`
+	Email          string           `json:"email,omitempty"`
+	Tracking       tracking.Context `json:"tracking,omitempty"`
 }
 
 // CheckoutCompleteResponse is the POST /checkout/complete response:
@@ -94,9 +101,14 @@ type CheckoutCompleteRequest struct {
 // enrolled (in which case no new order was created and Order is the
 // existing completed order — or a zero Order when the enrolment came
 // from elsewhere, e.g. a manual grant, and no commerce order exists).
+// EventID is the deterministic CAPI event_id for the Purchase —
+// tracking.EventID("order.completed", order.ID) — the SAME event_id
+// the browser must fire for the same purchase, so Meta deduplicates
+// the pair. It is empty when no order exists.
 type CheckoutCompleteResponse struct {
 	Order
-	AlreadyEnrolled bool `json:"already_enrolled"`
+	AlreadyEnrolled bool   `json:"already_enrolled"`
+	EventID         string `json:"event_id,omitempty"`
 }
 
 // DiscountCreateRequest is the POST /admin/discounts body. ProgrammeID

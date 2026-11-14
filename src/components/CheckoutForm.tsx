@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { fbqTrack } from './MetaPixel';
+import { fbqTrack, readTrackingContext } from '@/lib/tracking';
 
 interface Totals {
   subtotal: number;
@@ -57,7 +57,14 @@ export default function CheckoutForm({ programme, initial }: { programme: Progra
     const res = await fetch('/api/checkout/complete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ programmeSlug: programme.slug, code: appliedCode || '', idempotencyKey: idempotencyKey.current }),
+      body: JSON.stringify({
+        programmeSlug: programme.slug,
+        code: appliedCode || '',
+        idempotencyKey: idempotencyKey.current,
+        // The browser's tracking identifiers (_fbp/_fbc/fbclid), so the
+        // server CAPI event carries the same browser identity.
+        tracking: readTrackingContext(),
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -65,11 +72,15 @@ export default function CheckoutForm({ programme, initial }: { programme: Progra
       setBusy(false);
       return;
     }
-    // Browser Pixel fires only when the BFF returns deduplication event
-    // ids (legacy path). In the Go path the platform service fires the
-    // server-side CompleteRegistration/Purchase from the order.completed
-    // event, so no browser fire here — firing without a shared event_id
-    // would double-count the conversion.
+    // Browser Pixel fires with the SAME event_id the Go backend returned
+    // for the order (the platform service fires the server-side
+    // Purchase from the order.completed event with it), so Meta
+    // deduplicates the pair instead of double-counting it. No
+    // CompleteRegistration here: that event belongs to email
+    // verification (user.verified), not to checkout, in the Go path;
+    // the legacy path still returns registrationEventId and the line
+    // below still honours it. An already-enrolled replay fires nothing
+    // — the conversion already happened on the original order.
     if (!data.alreadyEnrolled) {
       if (data.registrationEventId) fbqTrack('CompleteRegistration', {}, data.registrationEventId);
       if (data.purchaseEventId)

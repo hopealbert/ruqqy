@@ -5,7 +5,8 @@ import { getAllPosts, getPostBySlug, formatPostDate } from '@/lib/blog';
 import Markdown from '@/components/Markdown';
 import { apiEnabled } from '@/lib/api/flags';
 import { getBlogPost } from '@/lib/api/content';
-import { AdSlot, ADSENSE_SLOTS } from '@/components/GoogleAdsense';
+import { getAdSenseConfig } from '@/lib/adsense';
+import AdSlot from '@/components/AdSlot';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,14 @@ export async function generateMetadata({
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  // AdSense config from Go (platform service, server-side): the slot
+  // IDs are real, validated ones — a missing or placeholder slot
+  // never renders.
+  const ads = await getAdSenseConfig();
+  const adUnit =
+    ads.enabled && ads.slotBlogPost !== '' ? (
+      <AdSlot client={ads.publisherId} slot={ads.slotBlogPost} label="Advertisement" />
+    ) : null;
   if (apiEnabled('BLOG')) {
     const post = await getBlogPost(slug);
     if (!post) notFound();
@@ -50,9 +59,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </p>
           <Markdown>{post.body}</Markdown>
         </div>
-        {/* AdSense, blog pages only. Renders nothing while AdSense is
-            disabled (advertising switched off, or no publisher ID configured). */}
-        <AdSlot slot={ADSENSE_SLOTS.blogPost} label="Advertisement" />
+        {/* AdSense, blog pages only. Renders nothing while advertising is
+            off (flag off, no publisher ID, or no real slot ID configured). */}
+        {adUnit}
         <p className="read-all">
           <Link href="/blog">← All articles</Link> · <Link href="/#curriculum">Browse the curriculum →</Link>
         </p>
@@ -73,9 +82,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </p>
         <Markdown>{post.body}</Markdown>
       </div>
-      {/* AdSense, blog pages only. Renders nothing while AdSense is
-          disabled (advertising switched off, or no publisher ID configured). */}
-      <AdSlot slot={ADSENSE_SLOTS.blogPost} label="Advertisement" />
+      {/* AdSense, blog pages only. Renders nothing while advertising is
+          off (flag off, no publisher ID, or no real slot ID configured). */}
+      {adUnit}
       <p className="read-all">
         <Link href="/blog">← All articles</Link> · <Link href="/#curriculum">Browse the curriculum →</Link>
       </p>

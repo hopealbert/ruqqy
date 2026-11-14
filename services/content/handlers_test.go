@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/hopealbert/ruqqy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 const testSecret = "test-secret"
@@ -299,16 +300,26 @@ func (f *fakeStore) DeleteAnnouncement(ctx context.Context, id string) (*Announc
 	return &next, nil
 }
 
-func (f *fakeStore) CreateWaitlistSignup(ctx context.Context, email, programme string) (*WaitlistSignup, bool, error) {
+func (f *fakeStore) CreateWaitlistSignup(ctx context.Context, email, programme string, trackCtx tracking.Context) (*WaitlistSignup, bool, error) {
 	key := email + "\x00" + programme
 	if existing, ok := f.waitlist[key]; ok {
-		return existing, false, nil
+		// A duplicate is the stored row, not a new event — so it
+		// carries no event_id (the real store returns a fresh row
+		// from the DB, whose EventID is unset).
+		dup := *existing
+		dup.EventID = ""
+		return &dup, false, nil
 	}
 	s := &WaitlistSignup{ID: uuid.NewString(), Email: email, Programme: programme, CreatedAt: time.Now().UTC()}
+	s.EventID = tracking.EventID("waitlist.signed_up", s.ID)
 	f.waitlist[key] = s
-	f.pushOutbox("waitlist_signup", s.ID, "waitlist.signed_up", map[string]any{
+	payload := map[string]any{
 		"waitlist_signup_id": s.ID, "email": s.Email, "programme": s.Programme,
-	})
+	}
+	if !trackCtx.IsZero() {
+		payload["tracking"] = trackCtx
+	}
+	f.pushOutbox("waitlist_signup", s.ID, "waitlist.signed_up", payload)
 	return s, true, nil
 }
 
@@ -888,6 +899,12 @@ func TestWaitlist(t *testing.T) {
 	if first.Email != "learner@example.com" {
 		t.Fatalf("waitlist email = %q, want lowercased/trimmed learner@example.com", first.Email)
 	}
+	// The response carries the deterministic CAPI event_id for this
+	// signup — the SAME event_id the browser must fire for the Lead,
+	// so Meta deduplicates the pair.
+	if want := tracking.EventID("waitlist.signed_up", first.ID); first.EventID != want {
+		t.Fatalf("waitlist event_id = %q, want the deterministic %s", first.EventID, want)
+	}
 	rec = doReq(t, ts, "POST", "/api/v1/content/waitlist",
 		map[string]any{"email": "learner@example.com", "programme": "go-backend-development"}, "")
 	if rec.Code != http.StatusOK {
@@ -896,6 +913,11 @@ func TestWaitlist(t *testing.T) {
 	dup := decodeData[WaitlistSignup](t, rec)
 	if dup.ID != first.ID {
 		t.Fatalf("waitlist duplicate id = %q, want %q", dup.ID, first.ID)
+	}
+	// A duplicate writes no new event, so it carries no event_id —
+	// the browser must not fire a Lead for it.
+	if dup.EventID != "" {
+		t.Fatalf("waitlist duplicate event_id = %q, want \"\" (no new event)", dup.EventID)
 	}
 	// Same email, different programme: a new signup.
 	rec = doReq(t, ts, "POST", "/api/v1/content/waitlist",

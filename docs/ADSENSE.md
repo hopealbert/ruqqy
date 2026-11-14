@@ -1,53 +1,76 @@
-# Google AdSense — prepared, not yet live
+# Google AdSense — the Go way, not yet live
 
-Ruqqi is ready to earn from Google AdSense when the site moves to **ruqqy.com**.
-Nothing is live yet: no AdSense account exists, no publisher ID is configured,
-and advertising is **off by default**. It needs an explicit opt-in — setting the
-publisher ID alone never turns ads on. With advertising off, the integration is
-completely inert — no script loads, no ad unit renders, no visual change, no
-errors.
+Ruqqy is ready to earn from Google AdSense on **ruqqy.com**. Nothing is live
+yet: no AdSense account exists, no publisher ID is configured, and
+advertising is **off by default**. It needs an explicit opt-in — setting the
+publisher ID alone never turns ads on. With advertising off, the integration
+is completely inert — no script loads, no ad unit renders, no visual change,
+no errors.
 
-## What was prepared
+The full tracking architecture (Pixel + AdSense, the Go way) is in
+`docs/TRACKING-GO.md`; this page is the AdSense-specific part.
+
+## How it works now
 
 - **Platform service** (`services/platform/`): settings keys
-  `adsense_publisher_id` (a single string, e.g. `ca-pub-1234567890123456`;
-  empty or malformed = no ID) and `adsense_enabled` (the explicit opt-in
-  switch; `"true"` switches advertising on, anything else — including unset —
-  means off). Public endpoint `GET /api/v1/platform/public/adsense` returns
-  `{"data": {"publisher_id": "...", "enabled": true}}` — an empty ID and
-  `enabled: false` when unset or switched off. A ca-pub ID is public (it
-  appears in the page source of every AdSense site), never a secret. Both
-  keys are in the closed `KnownSettingKeys` set, so only admin settings
-  writes can change them. Tests: `TestPublicAdSense` (unconfigured, ID
-  without the flag, flag without an ID, both set, malformed ID, flag
-  spelling variants).
-- **Gateway** (`services/gateway/routes.go`): proxies it publicly as
-  `GET /api/v1/platform/public/adsense` under the same public rate limiter as
-  `/public/meta-pixels` (600/min/IP).
-- **Frontend**:
-  - `src/app/api/public/adsense/route.ts` — server-side BFF proxy (no CORS,
-    empty ID when the gateway is unreachable).
-  - `src/components/GoogleAdsense.tsx` — the loader (mounted in the root layout
-    next to `MetaPixel`) plus the `AdSlot` component. The AdSense library loads
-    via `next/script` (`afterInteractive`) only when advertising is switched on
-    in admin settings **and** a valid publisher ID is set at runtime — the one
-    check the frontend makes from the public endpoint's two fields. **No
-    consent gate (user decision 2026-11-14):** visiting the site means agreeing
-    to the terms, including tracking, so once advertising is switched on, the
-    Meta Pixel and AdSense both load on visit. `AdSlot` renders nothing — no
-    element, no empty box, no layout shift — while advertising is off.
-  - `src/lib/adsense.ts` — publisher-ID validation (`^ca-pub-\d+$`) and the
-    ad-unit slot IDs. The slot IDs are **placeholders** (`0000000000`); real ones
-    come from the AdSense account after approval.
-  - Ad placements: blog index (below the article grid) and blog article pages
-    (below the article body) only. Never in lessons, the dashboard, admin,
-    checkout, auth, or programme pages.
-- **Admin** (`src/app/admin/system/` + `go-actions.ts`): the publisher ID is set
-  through the generic settings editor (MANAGE_SETTINGS) like the other
-  integration keys; a dedicated "Switch advertising on/off" button writes the
-  `adsense_enabled` flag (the ID stays saved when switching off, so switching
-  back on needs no re-entry). The System page shows whether AdSense is
-  configured and whether advertising is on or off.
+  `adsense_publisher_id` (`ca-pub-…`, validated `^ca-pub-\d+$`),
+  `adsense_enabled` (the explicit opt-in switch; `"true"` switches
+  advertising on, anything else — including unset — means off), and the
+  two real ad-unit slot IDs `adsense_slot_blog_list` and
+  `adsense_slot_blog_post` (digits only, validated at admin-save, 400 on
+  a placeholder or malformed value; a missing/placeholder slot is never
+  returned and never rendered). Public endpoint
+  `GET /api/v1/platform/public/adsense` returns
+  `{"data": {"publisher_id": "...", "enabled": true, "slot_blog_list": "…",
+  "slot_blog_post": "…"}}` — slots only when valid. A ca-pub ID is public
+  (it appears in the page source of every AdSense site), never a secret.
+  All four keys are in the closed `KnownSettingKeys` set, so only admin
+  settings writes can change them. Tests: `TestPublicAdSense`
+  (unconfigured, ID without the flag, flag without an ID, both set,
+  malformed ID, flag spelling variants, slot validation).
+- **Gateway** (`services/gateway/`): `GET /tracking.js` renders the AdSense
+  loader (Google's exact markup, `crossorigin="anonymous"`, once) only
+  when advertising is on AND a valid publisher ID is set; `GET /ads.txt`
+  serves `google.com, pub-<digits>, DIRECT, f08c47fec0942fa0` when a valid
+  publisher ID is set (404 otherwise, and served even while advertising
+  is off — AdSense review needs it first). Both are public, under the
+  same public rate limiter as `/public/meta-pixels` (600/min/IP).
+- **Frontend** (thin loader only):
+  - The root layout includes one static
+    `<script src="https://api.ruqqy.com/tracking.js" async />` — no
+    runtime config fetch, no `next/script` loader. The old
+    `GoogleAdsense.tsx` loader and the BFF route
+    `/api/public/adsense` are deleted.
+  - `src/components/AdSlot.tsx` — one display ad unit: the `<ins>` with
+    `data-ad-client` / `data-ad-slot` / `data-ad-format="auto"` /
+    `data-full-width-responsive="true"` plus `(adsbygoogle).push({})`.
+    The publisher ID and slot ID arrive as props from the blog page
+    server component (`getAdSenseConfig()` in `src/lib/adsense.ts`,
+    which reads the public endpoint server-side) — never from a
+    constant. The old placeholder slot IDs (`0000000000`) are gone.
+  - `AdSlot` renders nothing — no element, no empty box, no layout
+    shift — while advertising is off, the publisher ID is missing, or
+    the slot ID is missing/placeholder.
+  - Ad placements: blog index (below the article grid) and blog article
+    pages (below the article body) only. Never in lessons, the
+    dashboard, admin, checkout, auth, or programme pages.
+  - **No consent gate (user decision 2026-11-14):** visiting the site
+    means agreeing to the terms, including tracking, so once advertising
+    is switched on, the Meta Pixel and AdSense both load on visit.
+- **Admin** (`src/app/admin/system/` + `go-actions.ts`): the publisher ID
+  and the two slot IDs are set through the generic settings editor
+  (MANAGE_SETTINGS) like the other integration keys; a dedicated
+  "Switch advertising on/off" button writes the `adsense_enabled` flag
+  (the ID and slots stay saved when switching off, so switching back on
+  needs no re-entry). The System page shows whether AdSense is
+  configured, whether advertising is on or off, and flags "on but no
+  slot IDs set" (no ads render in that state).
+- **CSP** (`deploy/aws/Caddyfile`, ruqqy.com block): `script-src` allows
+  `https://pagead2.googlesyndication.com` (the loader); `frame-src`
+  allows `https://googleads.g.doubleclick.net` and
+  `https://tpc.googlesyndication.com` (the ad iframes — `default-src
+  'self'` alone would block them); `connect-src` allows the AdSense
+  domains.
 - **Privacy** (`src/app/privacy/page.tsx`): discloses plainly that the Meta
   Pixel loads when you visit the site (when pixel IDs are configured), while
   AdSense loads only when advertising is switched on in the site settings —
@@ -61,29 +84,31 @@ errors.
 
 ## Go-live steps
 
-1. **Move the site to ruqqy.com.** AdSense does not approve a `vercel.app`
+1. **The site is on ruqqy.com.** AdSense does not approve a `vercel.app`
    subdomain; the application is made against the site's own domain.
 2. **Create the AdSense account** (adsense.google.com) with the owner's Google
    account; add the site `ruqqy.com`; complete the site verification AdSense
    asks for (it gives a snippet to add — that is a one-off verification step
-   in the account, separate from this integration).
+   in the account, separate from this integration). `/ads.txt` is already
+   served once the publisher ID is set, which the review needs.
 3. **Set the publisher ID in admin settings**: copy the publisher ID
    (`ca-pub-…`, shown in the AdSense account under Account > Settings) and
    paste it into **Admin > System > Google AdSense publisher ID**. Setting the
    ID alone changes nothing visible — advertising is still off.
-4. **Switch advertising on**: **Admin > System > "Switch advertising on"**.
+4. **Create the ad units** in AdSense (**Ads > Ad units**) and set the two
+   slot IDs in **Admin > System** ("AdSense ad-unit slot ID — blog index"
+   and "— blog article"). A placeholder or malformed slot is rejected at
+   save (400). Until the slots are set, no ad unit renders even with
+   advertising on.
+5. **Switch advertising on**: **Admin > System > "Switch advertising on"**.
    Ads are live on blog pages on the next page load — no rebuild, no redeploy.
-5. **Wait for Google's review** of the site (days to a few weeks). Approval is
+6. **Wait for Google's review** of the site (days to a few weeks). Approval is
    stronger with more public content: the review sees the blog and public
    pages only — the 288 lessons are behind enrolment and do not count — so keep
    publishing blog posts.
-6. In AdSense, create ad units (**Ads > Ad units**) and replace the placeholder
-   slot IDs in `src/lib/adsense.ts` (`ADSENSE_SLOTS.blogList` / `.blogPost`)
-   with the real ones. Until then the units render with the placeholder slot
-   and serve nothing.
 7. **To switch ads off** at any time: Admin > System > "Switch advertising off".
-   The publisher ID stays saved, so switching back on needs no re-entry. No
-   rebuild, no redeploy.
+   The publisher ID and slot IDs stay saved, so switching back on needs no
+   re-entry. No rebuild, no redeploy.
 
 ## Notes
 
@@ -92,14 +117,11 @@ errors.
 - At low traffic the revenue is small — it grows with the audience. Ads sit
   alongside course sales; they are deliberately kept off every learning and
   buying surface.
-- The pattern mirrors the Meta Pixel multi-pixel integration (commit `c6d0bca`):
-  runtime config in the platform service, public ID-only endpoint, frontend
-  loader. Both loaders run with **no consent gate** (user decision 2026-11-14);
-  the Meta Pixel loader was changed in the same work to init fbq + PageView as
-  soon as the pixel list resolves. The cookie-consent banner still exists and
-  still records the visitor's choice, but it no longer gates either loader.
-  Server-side CAPI event forwarding still respects the consent flag carried in
-  the event envelope (see `services/platform/capi.go`) — that was deliberately
-  left untouched; it means the browser Pixel fires on visit while server-side
-  event forwarding waits for the consent flag, which is an inconsistency to
-  decide on if it matters.
+- Both loaders (Pixel + AdSense) run with **no consent gate** (user decision
+  2026-11-14); the cookie-consent banner still exists and still records the
+  visitor's choice, but it no longer gates either loader. Server-side CAPI
+  event forwarding still respects the consent flag carried in the event
+  envelope (see `services/platform/capi.go`) — that was deliberately left
+  untouched; it means the browser Pixel fires on visit while server-side
+  event forwarding waits for the consent flag, which is an inconsistency
+  to decide on if it matters. See `docs/TRACKING-GO.md`.

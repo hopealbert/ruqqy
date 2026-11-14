@@ -175,7 +175,7 @@ func (s *Server) IngestEvent(w http.ResponseWriter, r *http.Request) {
 	// Fan-out: only mapped domain events reach Meta, and only with
 	// consent and configuration. The outcome is recorded on the row.
 	if capiEvent := capiMapping(body.Type); capiEvent != "" {
-		outcome := s.forwardToCAPI(r, ev, capiEvent, body)
+		outcome := s.forwardToCAPI(r, ev, capiEvent, body, occurredAt)
 		if err := s.Store.UpdateActivityMetadata(r.Context(), ev.ID, map[string]any{"capi": outcome}); err != nil {
 			s.Log.Error("recording capi outcome failed", "event_id", eventID, "error", err)
 		}
@@ -190,7 +190,15 @@ func (s *Server) IngestEvent(w http.ResponseWriter, r *http.Request) {
 // shared event_id, so Meta dedupes per pixel). It returns the
 // outcome to record in the activity row's metadata: the aggregate
 // status plus one outcome per pixel.
-func (s *Server) forwardToCAPI(r *http.Request, ev *ActivityEvent, capiEvent string, body EventIngestRequest) metaCAPIOutcome {
+//
+// The event_id is the envelope's event_id, verbatim. The services
+// write tracking.EventID(domainType, aggregateID) (UUIDv5) into the
+// outbox, so the envelope already carries the one deterministic
+// event_id the browser fired for the same conversion — this function
+// never invents one. event_time is the action's time (occurredAt),
+// not the send time. The tracking context (fbp/fbc/fbclid/IP/UA)
+// rides in the payload's "tracking" object.
+func (s *Server) forwardToCAPI(r *http.Request, ev *ActivityEvent, capiEvent string, body EventIngestRequest, occurredAt time.Time) metaCAPIOutcome {
 	if !body.Consent {
 		return metaCAPIOutcome{Status: "skipped_no_consent", Detail: "skipped: no consent", EventName: capiEvent}
 	}
@@ -199,14 +207,26 @@ func (s *Server) forwardToCAPI(r *http.Request, ev *ActivityEvent, capiEvent str
 		return metaCAPIOutcome{Status: "unconfigured", Detail: "capi: unconfigured, event recorded only", EventName: capiEvent}
 	}
 	email, _ := body.Payload["email"].(string)
+	phone, _ := body.Payload["phone"].(string)
 	sourceURL, _ := body.Payload["event_source_url"].(string)
 	if sourceURL == "" {
 		sourceURL, _ = body.Payload["source_url"].(string)
 	}
+	in := capiEventInput{
+		EventName:      capiEvent,
+		EventID:        body.EventID,
+		EventSourceURL: sourceURL,
+		Email:          email,
+		Phone:          phone,
+		Tracking:       parseTrackingContext(body.Payload),
+		EventTimeUnix:  occurredAt.Unix(),
+		CustomData:     capiCustomData(capiEvent, body.Payload),
+	}
 	sent, failed := 0, 0
 	outcomes := []metaPixelOutcome{}
 	for _, cfg := range configs {
-		payload := buildCapiPayload(capiEvent, body.EventID, sourceURL, email, capiCustomData(capiEvent, body.Payload), cfg.TestEventCode, time.Now().Unix())
+		in.TestEventCode = cfg.TestEventCode
+		payload := buildCapiPayload(in)
 		status, err := s.sendCAPIEvent(r.Context(), cfg, payload)
 		if err != nil {
 			s.Log.Error("meta capi event failed", "event_name", capiEvent, "event_id", body.EventID, "pixel_id", cfg.PixelID, "status", status, "error", err)

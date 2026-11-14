@@ -11,6 +11,7 @@ import (
 
 	"github.com/hopealbert/ruqqy/shared/apierr"
 	"github.com/hopealbert/ruqqy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // fieldError is one entry of a VALIDATION_FAILED details array.
@@ -179,7 +180,10 @@ func (s *Server) markVerifiedViaToken(ctx context.Context, userID string) (*User
 	if err != nil {
 		return nil, err
 	}
-	return s.Store.VerifyEmail(ctx, raw)
+	// No browser verification here (Google proved the email), so
+	// there is no tracking context to forward — the user.verified
+	// event records with the email only.
+	return s.Store.VerifyEmail(ctx, raw, tracking.Context{})
 }
 
 // Signup creates a user and emails a verification link. Duplicate
@@ -239,10 +243,16 @@ func (s *Server) Signup(w http.ResponseWriter, r *http.Request) {
 }
 
 // VerifyEmail consumes an email-verification token and returns the
-// verified user.
+// verified user. Tracking is the browser's tracking context
+// (_fbp/_fbc cookies, fbclid, IP, UA) forwarded by the BFF, so the
+// server CompleteRegistration carries it. The response also carries
+// the deterministic CAPI event_id for the verification —
+// tracking.EventID("user.verified", user.ID) — the SAME event_id
+// the browser must fire, so Meta deduplicates the pair.
 func (s *Server) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Token string `json:"token"`
+		Token    string           `json:"token"`
+		Tracking tracking.Context `json:"tracking,omitempty"`
 	}
 	if !decodeJSONBody(w, r, &body) {
 		return
@@ -251,12 +261,12 @@ func (s *Server) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		writeValidationError(w, []fieldError{{Field: "token", Message: "token is required"}})
 		return
 	}
-	user, err := s.Store.VerifyEmail(r.Context(), body.Token)
+	user, err := s.Store.VerifyEmail(r.Context(), body.Token, body.Tracking)
 	if err != nil {
 		s.writeStoreError(w, err)
 		return
 	}
-	apierr.WriteData(w, http.StatusOK, user)
+	apierr.WriteData(w, http.StatusOK, VerifyEmailResponse{User: *user, EventID: tracking.EventID("user.verified", user.ID)})
 }
 
 // ResendVerification re-sends the verification email. Unknown emails and

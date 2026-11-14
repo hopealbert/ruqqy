@@ -34,6 +34,7 @@ import (
 	"strings"
 
 	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // PublicPixelIDs is the GET /api/v1/platform/public/meta-pixels
@@ -55,10 +56,16 @@ func (s *Server) GetPublicMetaPixels(w http.ResponseWriter, r *http.Request) {
 
 // PublicAdSense is the GET /api/v1/platform/public/adsense response
 // body. Enabled is the explicit opt-in flag — advertising is off by
-// default and an ID alone never turns it on.
+// default and an ID alone never turns it on. SlotBlogList /
+// SlotBlogPost are the real ad-unit slot IDs for the blog list and
+// blog post pages (the only two placements). A slot is only ever
+// returned when it is a valid slot ID; a missing or placeholder slot
+// is "" and the frontend renders no unit for it.
 type PublicAdSense struct {
-	PublisherID string `json:"publisher_id"`
-	Enabled     bool   `json:"enabled"`
+	PublisherID  string `json:"publisher_id"`
+	Enabled      bool   `json:"enabled"`
+	SlotBlogList string `json:"slot_blog_list,omitempty"`
+	SlotBlogPost string `json:"slot_blog_post,omitempty"`
 }
 
 // adsensePublisherIDPattern is the shape of a Google AdSense
@@ -73,10 +80,15 @@ var adsensePublisherIDPattern = regexp.MustCompile(`^ca-pub-\d+$`)
 // default — an ID alone never turns ads on; the site owner must
 // switch advertising on in admin settings (adsense_enabled =
 // "true"). The frontend loads the AdSense library only when the
-// flag is on AND a valid publisher ID is set.
+// flag is on AND a valid publisher ID is set. SlotBlogList /
+// SlotBlogPost are the validated slot IDs for the two placements —
+// a slot is only ever set when it is a real slot ID (digits only,
+// not a placeholder); anything else is "" and renders no unit.
 type AdSenseConfig struct {
-	PublisherID string
-	Enabled     bool
+	PublisherID  string
+	Enabled      bool
+	SlotBlogList string
+	SlotBlogPost string
 }
 
 // resolveAdSenseConfig returns the runtime AdSense configuration.
@@ -84,7 +96,10 @@ type AdSenseConfig struct {
 // validated (anything malformed is treated as unset — a typo must
 // never load a script from an unexpected origin). Enabled is the
 // adsense_enabled setting, "true" (case-insensitive) to switch on;
-// unset or anything else means off.
+// unset or anything else means off. The two slot IDs come from the
+// adsense_slot_blog_list / adsense_slot_blog_post settings and are
+// only set when they are valid slot IDs — a placeholder or malformed
+// slot is never returned, so the frontend cannot render a bad unit.
 func (s *Server) resolveAdSenseConfig(ctx context.Context) AdSenseConfig {
 	var cfg AdSenseConfig
 	if s.Store == nil {
@@ -99,6 +114,16 @@ func (s *Server) resolveAdSenseConfig(ctx context.Context) AdSenseConfig {
 	if v, ok, err := s.Store.GetSetting(ctx, "adsense_enabled"); err == nil && ok {
 		cfg.Enabled = strings.EqualFold(strings.TrimSpace(v), "true")
 	}
+	if v, ok, err := s.Store.GetSetting(ctx, "adsense_slot_blog_list"); err == nil && ok {
+		if tracking.IsValidSlotID(strings.TrimSpace(v)) {
+			cfg.SlotBlogList = strings.TrimSpace(v)
+		}
+	}
+	if v, ok, err := s.Store.GetSetting(ctx, "adsense_slot_blog_post"); err == nil && ok {
+		if tracking.IsValidSlotID(strings.TrimSpace(v)) {
+			cfg.SlotBlogPost = strings.TrimSpace(v)
+		}
+	}
 	return cfg
 }
 
@@ -110,5 +135,5 @@ func (s *Server) resolveAdSenseConfig(ctx context.Context) AdSenseConfig {
 // nothing and renders no ad unit.
 func (s *Server) GetPublicAdSense(w http.ResponseWriter, r *http.Request) {
 	cfg := s.resolveAdSenseConfig(r.Context())
-	apierr.WriteData(w, http.StatusOK, PublicAdSense{PublisherID: cfg.PublisherID, Enabled: cfg.Enabled})
+	apierr.WriteData(w, http.StatusOK, PublicAdSense{PublisherID: cfg.PublisherID, Enabled: cfg.Enabled, SlotBlogList: cfg.SlotBlogList, SlotBlogPost: cfg.SlotBlogPost})
 }

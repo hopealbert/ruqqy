@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/tracking"
 )
 
 // KnownSettingKeys is the closed set of settings keys PUT
@@ -16,14 +17,54 @@ import (
 // configuration, not a free-form store, and a mistyped key must fail
 // loudly instead of silently creating a dead row.
 var KnownSettingKeys = map[string]bool{
-	"adsense_enabled":      true,
-	"adsense_publisher_id": true,
-	"meta_pixels":          true,
-	"meta_pixel_id":        true,
-	"meta_capi_token":      true,
-	"meta_test_event_code": true,
-	"resend_api_key":       true,
-	"support_email":        true,
+	"adsense_enabled":        true,
+	"adsense_publisher_id":   true,
+	"adsense_slot_blog_list": true,
+	"adsense_slot_blog_post": true,
+	"meta_pixels":            true,
+	"meta_pixel_id":          true,
+	"meta_capi_token":        true,
+	"meta_test_event_code":   true,
+	"resend_api_key":         true,
+	"support_email":          true,
+}
+
+// validateSettingValue checks one settings value's SHAPE before it
+// is saved. A bad value must fail loudly at admin-save (400) — it
+// must never be saved and then silently refused at render time, and
+// it must never be served to the browser. An empty value clears the
+// key and is always accepted. Only the tracking keys are validated
+// (a pixel ID, a publisher ID, a slot ID); the other keys are
+// free-form and keep their existing behaviour.
+func validateSettingValue(key, value string) string {
+	if value == "" {
+		return ""
+	}
+	switch key {
+	case "meta_pixel_id":
+		if !tracking.IsValidPixelID(value) {
+			return "meta_pixel_id must be a Meta Pixel ID (15–16 digits)"
+		}
+	case "meta_pixels":
+		list := parseMetaPixels(value)
+		if list == nil {
+			return "meta_pixels must be a JSON list of pixels"
+		}
+		for _, p := range list {
+			if !tracking.IsValidPixelID(p.PixelID) {
+				return "meta_pixels: pixel_id " + p.PixelID + " is not a Meta Pixel ID (15–16 digits)"
+			}
+		}
+	case "adsense_publisher_id":
+		if !tracking.IsValidAdSenseClient(value) {
+			return "adsense_publisher_id must be a publisher ID (ca-pub- followed by digits)"
+		}
+	case "adsense_slot_blog_list", "adsense_slot_blog_post":
+		if !tracking.IsValidSlotID(value) {
+			return key + " must be a real AdSense ad-unit slot ID (digits only, not a placeholder)"
+		}
+	}
+	return ""
 }
 
 // GetOverview handles GET /api/v1/platform/admin/overview.
@@ -185,6 +226,9 @@ func (s *Server) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 			details = append(details, fieldError{Field: "settings", Message: "duplicate key: " + in.Key})
 		}
 		seen[in.Key] = true
+		if msg := validateSettingValue(in.Key, in.Value); msg != "" {
+			details = append(details, fieldError{Field: in.Key, Message: msg})
+		}
 		_ = i
 	}
 	if len(details) > 0 {
