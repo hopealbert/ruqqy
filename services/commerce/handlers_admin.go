@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // ListOrders handles GET /api/v1/commerce/admin/orders

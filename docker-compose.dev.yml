@@ -1,8 +1,8 @@
-# Ruqqi Academy — LOCAL DEV STACK ONLY (Phase 0 foundations).
+# Ruqqy — LOCAL DEV STACK ONLY (Phase 0 foundations).
 #
 # DEV ONLY: do not point this file at Neon, and do not use it in
 # production. Each Go service gets its own local PostgreSQL 17 container
-# with throwaway dev-only credentials (ruqqi / ruqqi-dev-only). Production
+# with throwaway dev-only credentials (ruqqy / ruqqy-dev-only). Production
 # uses one Neon database per service, deployed via Coolify — see the root
 # docker-compose.yml and docs/REBUILD-BACKEND-PLAN.md §3.
 #
@@ -54,7 +54,7 @@ services:
       - "8081:8081"
     environment:
       PORT: 8081
-      DATABASE_URL: postgresql://ruqqi:ruqqi-dev-only@db-identity:5432/ruqqi_identity
+      DATABASE_URL: postgresql://ruqqy:ruqqy-dev-only@db-identity:5432/ruqqy_identity
     depends_on:
       db-identity:
         condition: service_healthy
@@ -70,7 +70,7 @@ services:
       - "8082:8082"
     environment:
       PORT: 8082
-      DATABASE_URL: postgresql://ruqqi:ruqqi-dev-only@db-catalogue:5432/ruqqi_catalogue
+      DATABASE_URL: postgresql://ruqqy:ruqqy-dev-only@db-catalogue:5432/ruqqy_catalogue
     depends_on:
       db-catalogue:
         condition: service_healthy
@@ -86,7 +86,7 @@ services:
       - "8083:8083"
     environment:
       PORT: 8083
-      DATABASE_URL: postgresql://ruqqi:ruqqi-dev-only@db-learning:5432/ruqqi_learning
+      DATABASE_URL: postgresql://ruqqy:ruqqy-dev-only@db-learning:5432/ruqqy_learning
     depends_on:
       db-learning:
         condition: service_healthy
@@ -102,7 +102,7 @@ services:
       - "8084:8084"
     environment:
       PORT: 8084
-      DATABASE_URL: postgresql://ruqqi:ruqqi-dev-only@db-commerce:5432/ruqqi_commerce
+      DATABASE_URL: postgresql://ruqqy:ruqqy-dev-only@db-commerce:5432/ruqqy_commerce
     depends_on:
       db-commerce:
         condition: service_healthy
@@ -118,7 +118,7 @@ services:
       - "8085:8085"
     environment:
       PORT: 8085
-      DATABASE_URL: postgresql://ruqqi:ruqqi-dev-only@db-content:5432/ruqqi_content
+      DATABASE_URL: postgresql://ruqqy:ruqqy-dev-only@db-content:5432/ruqqy_content
     depends_on:
       db-content:
         condition: service_healthy
@@ -134,7 +134,7 @@ services:
       - "8086:8086"
     environment:
       PORT: 8086
-      DATABASE_URL: postgresql://ruqqi:ruqqi-dev-only@db-platform:5432/ruqqi_platform
+      DATABASE_URL: postgresql://ruqqy:ruqqy-dev-only@db-platform:5432/ruqqy_platform
     depends_on:
       db-platform:
         condition: service_healthy
@@ -143,16 +143,16 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ruqqi
+      POSTGRES_USER: ruqqy
       # Dev-only credential. Never use in staging/production or against Neon.
-      POSTGRES_PASSWORD: ruqqi-dev-only
-      POSTGRES_DB: ruqqi_identity
+      POSTGRES_PASSWORD: ruqqy-dev-only
+      POSTGRES_DB: ruqqy_identity
     ports:
       - "5433:5432"
     volumes:
       - pg-identity-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi_identity"]
+      test: ["CMD-SHELL", "pg_isready -U ruqqy -d ruqqy_identity"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -161,16 +161,16 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ruqqi
+      POSTGRES_USER: ruqqy
       # Dev-only credential. Never use in staging/production or against Neon.
-      POSTGRES_PASSWORD: ruqqi-dev-only
-      POSTGRES_DB: ruqqi_catalogue
+      POSTGRES_PASSWORD: ruqqy-dev-only
+      POSTGRES_DB: ruqqy_catalogue
     ports:
       - "5434:5432"
     volumes:
       - pg-catalogue-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi_catalogue"]
+      test: ["CMD-SHELL", "pg_isready -U ruqqy -d ruqqy_catalogue"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -179,16 +179,16 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ruqqi
+      POSTGRES_USER: ruqqy
       # Dev-only credential. Never use in staging/production or against Neon.
-      POSTGRES_PASSWORD: ruqqi-dev-only
-      POSTGRES_DB: ruqqi_learning
+      POSTGRES_PASSWORD: ruqqy-dev-only
+      POSTGRES_DB: ruqqy_learning
     ports:
       - "5435:5432"
     volumes:
       - pg-learning-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi_learning"]
+      test: ["CMD-SHELL", "pg_isready -U ruqqy -d ruqqy_learning"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -197,16 +197,16 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ruqqi
+      POSTGRES_USER: ruqqy
       # Dev-only credential. Never use in staging/production or against Neon.
-      POSTGRES_PASSWORD: ruqqi-dev-only
-      POSTGRES_DB: ruqqi_commerce
+      POSTGRES_PASSWORD: ruqqy-dev-only
+      POSTGRES_DB: ruqqy_commerce
     ports:
       - "5436:5432"
     volumes:
       - pg-commerce-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi_commerce"]
+      test: ["CMD-SHELL", "pg_isready -U ruqqy -d ruqqy_commerce"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -215,16 +215,16 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ruqqi
+      POSTGRES_USER: ruqqy
       # Dev-only credential. Never use in staging/production or against Neon.
-      POSTGRES_PASSWORD: ruqqi-dev-only
-      POSTGRES_DB: ruqqi_content
+      POSTGRES_PASSWORD: ruqqy-dev-only
+      POSTGRES_DB: ruqqy_content
     ports:
       - "5437:5432"
     volumes:
       - pg-content-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi_content"]
+      test: ["CMD-SHELL", "pg_isready -U ruqqy -d ruqqy_content"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -233,16 +233,16 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ruqqi
+      POSTGRES_USER: ruqqy
       # Dev-only credential. Never use in staging/production or against Neon.
-      POSTGRES_PASSWORD: ruqqi-dev-only
-      POSTGRES_DB: ruqqi_platform
+      POSTGRES_PASSWORD: ruqqy-dev-only
+      POSTGRES_DB: ruqqy_platform
     ports:
       - "5438:5432"
     volumes:
       - pg-platform-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi_platform"]
+      test: ["CMD-SHELL", "pg_isready -U ruqqy -d ruqqy_platform"]
       interval: 5s
       timeout: 3s
       retries: 10

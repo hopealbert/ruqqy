@@ -5,8 +5,8 @@ import (
 	"crypto/subtle"
 	"net/http"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // authContextKey is the context key for the verified access-token claims.

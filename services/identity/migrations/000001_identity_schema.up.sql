@@ -1,5 +1,5 @@
 -- Ruqqy — identity service schema
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §1 (database ruqqi_identity)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §1 (database ruqqy_identity)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns users, credentials, OAuth links, refresh-token sessions,
 -- verification tokens and staff grants.

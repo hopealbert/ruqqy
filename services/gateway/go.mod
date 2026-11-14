@@ -1,10 +1,10 @@
-module github.com/hopealbert/ruqqiacademy/services/gateway
+module github.com/hopealbert/ruqqy/services/gateway
 
 go 1.27.3
 
 require (
 	github.com/gin-gonic/gin v1.12.0
-	github.com/hopealbert/ruqqiacademy/shared v0.0.0
+	github.com/hopealbert/ruqqy/shared v0.0.0
 )
 
 require (
@@ -39,4 +39,4 @@ require (
 	google.golang.org/protobuf v1.36.10 // indirect
 )
 
-replace github.com/hopealbert/ruqqiacademy/shared => ../../shared
+replace github.com/hopealbert/ruqqy/shared => ../../shared

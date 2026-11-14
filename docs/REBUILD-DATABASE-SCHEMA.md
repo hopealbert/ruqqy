@@ -22,7 +22,7 @@
 
 ---
 
-## 1. Identity service — database `ruqqi_identity`
+## 1. Identity service — database `ruqqy_identity`
 
 Owns users, credentials, OAuth links, sessions, verification and staff grants. Replaces Auth.js adapter tables + `User` + `StaffPermission`.
 
@@ -119,7 +119,7 @@ CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NUL
 
 ---
 
-## 2. Catalogue service — database `ruqqi_catalogue`
+## 2. Catalogue service — database `ruqqy_catalogue`
 
 Owns programmes, modules, lessons, documents and pathways. Replaces `Programme`, `Course`, `Lesson`, `CourseDocument` + code-defined pathways + file-only programme docs.
 
@@ -229,7 +229,7 @@ CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NUL
 
 ---
 
-## 3. Learning service — database `ruqqi_learning`
+## 3. Learning service — database `ruqqy_learning`
 
 Owns enrolments, progress, milestones and scores. Replaces `SessionProgress`, `MilestoneProgress`, `CourseScore`; enrolment becomes its own table (today it is only implied by a completed `Order`).
 
@@ -307,7 +307,7 @@ CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NUL
 
 ---
 
-## 4. Commerce service — database `ruqqi_commerce`
+## 4. Commerce service — database `ruqqy_commerce`
 
 Owns orders, discount codes and pricing settings. Replaces `Order`, `DiscountCode`, and the pricing subset of `Setting`.
 
@@ -371,7 +371,7 @@ CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NUL
 
 ---
 
-## 5. Content service — database `ruqqi_content`
+## 5. Content service — database `ruqqy_content`
 
 Owns blog posts, waitlist signups, marketing-page copy and information-board announcements. Blog moves from Markdown files to rows (files remain the authoring format); waitlist moves from `ActivityEvent` rows.
 
@@ -453,7 +453,7 @@ CREATE INDEX outbox_pending_idx ON outbox (created_at) WHERE published_at IS NUL
 
 ---
 
-## 6. Platform service — database `ruqqi_platform`
+## 6. Platform service — database `ruqqy_platform`
 
 Owns settings, the activity log, audit trail, outbox and webhooks. Replaces `Setting` (non-pricing) + `ActivityEvent`; `outbox`, `audit_log`, `webhook_deliveries` and `contact_submissions` are new.
 

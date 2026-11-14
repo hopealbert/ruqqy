@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // fieldError is one entry of a VALIDATION_FAILED details array.

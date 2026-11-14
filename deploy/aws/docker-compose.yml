@@ -1,0 +1,324 @@
+# Ruqqy — ALL-IN-ONE production compose for a single AWS EC2 host.
+#
+# Shape (2026-11-14, owner decision): EVERYTHING on the one box —
+# 7 Go services + gateway + Next.js frontend + Postgres. No Vercel
+# frontend, no Neon for the live database. Instance: t3.small (2 GB
+# RAM), eu-north-1 (Stockholm), Ubuntu 24.04, 30 GB gp3.
+#
+# Database: ONE local Postgres 17 container (`postgres`). Per-service
+# databases (ruqqy_identity, ruqqy_catalogue, ruqqy_learning,
+# ruqqy_commerce, ruqqy_content, ruqqy_platform) are created by each
+# service's cmd/migrate (it connects via the /postgres maintenance
+# database; the `postgres` superuser has CREATEDB). The old frontend's
+# Prisma paths read `ruqqy_legacy`, a pg_dump copy of the Neon branch's
+# neondb (restored by deploy.sh — see deploy/aws/README.md).
+#
+# Public surface: Caddy (80/443, TLS via Let's Encrypt) routes the box's
+# public host (GATEWAY_HOST, currently the EC2 public DNS name) to the
+# FRONTEND (frontend:3000). The gateway is INTERNAL-ONLY for now: it is
+# reachable from the box on loopback 127.0.0.1:8080 and from the Next.js
+# server over the compose network at http://gateway:8080. The public
+# api.ruqqy.com wiring comes after DNS is set (README §5).
+#
+# Secrets come from deploy/aws/.env (0600, server only, never committed).
+# This file contains NO secrets — only ${VAR} references. The Postgres
+# password (POSTGRES_PASSWORD) is generated on the server by deploy.sh;
+# service DATABASE_URLs are BUILT from it here (container side) and
+# deploy.sh builds the matching 127.0.0.1 URLs for its host-side tools.
+# No container healthchecks on the distroless Go images (no shell/curl
+# inside); readiness is polled from the host by deploy.sh. Postgres DOES
+# have a healthcheck (pg_isready ships in the postgres image).
+#
+# Usage (on the server, from the repo root):
+#   docker compose -f deploy/aws/docker-compose.yml build
+#   docker compose -f deploy/aws/docker-compose.yml up -d
+#
+# The .env file MUST sit next to this compose file (deploy/aws/.env):
+# Compose reads it automatically for ${VAR} interpolation.
+
+name: ruqqy
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: gateway
+        PORT: 8080
+    image: ruqqy-gateway:prod
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in deploy/aws/.env}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN must be set in deploy/aws/.env}
+      UPSTREAM_IDENTITY: http://identity:8081
+      UPSTREAM_CATALOGUE: http://catalogue:8082
+      UPSTREAM_LEARNING: http://learning:8083
+      UPSTREAM_COMMERCE: http://commerce:8084
+      UPSTREAM_CONTENT: http://content:8085
+      UPSTREAM_PLATFORM: http://platform:8086
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - identity
+      - catalogue
+      - learning
+      - commerce
+      - content
+      - platform
+
+  identity:
+    build:
+      context: ../..
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: identity
+        PORT: 8081
+    image: ruqqy-identity:prod
+    restart: unless-stopped
+    environment:
+      PORT: 8081
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_identity
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in deploy/aws/.env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in deploy/aws/.env}
+      FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL must be set in deploy/aws/.env}
+      LEARNING_URL: http://learning:8083
+      PLATFORM_URL: http://platform:8086
+      # Google sign-in stays OFF in production until the cookie-domain
+      # decision (runbook §5): GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET
+      # are deliberately absent, so GET /auth/google answers 501.
+      # Email is deferred too: no RESEND_API_KEY/EMAIL_FROM, so the
+      # identity service logs verification links (devMailer) instead
+      # of sending them. See deploy/aws/README.md.
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  catalogue:
+    build:
+      context: ../..
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: catalogue
+        PORT: 8082
+    image: ruqqy-catalogue:prod
+    restart: unless-stopped
+    environment:
+      PORT: 8082
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_catalogue
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in deploy/aws/.env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in deploy/aws/.env}
+      PLATFORM_URL: http://platform:8086
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  learning:
+    build:
+      context: ../..
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: learning
+        PORT: 8083
+    image: ruqqy-learning:prod
+    restart: unless-stopped
+    environment:
+      PORT: 8083
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_learning
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in deploy/aws/.env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in deploy/aws/.env}
+      CATALOGUE_URL: http://catalogue:8082
+      PLATFORM_URL: http://platform:8086
+    ports:
+      - "127.0.0.1:8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  commerce:
+    build:
+      context: ../..
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: commerce
+        PORT: 8084
+    image: ruqqy-commerce:prod
+    restart: unless-stopped
+    environment:
+      PORT: 8084
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_commerce
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in deploy/aws/.env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in deploy/aws/.env}
+      CATALOGUE_URL: http://catalogue:8082
+      LEARNING_URL: http://learning:8083
+      PLATFORM_URL: http://platform:8086
+    ports:
+      - "127.0.0.1:8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  content:
+    build:
+      context: ../..
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: content
+        PORT: 8085
+    image: ruqqy-content:prod
+    restart: unless-stopped
+    environment:
+      PORT: 8085
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_content
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in deploy/aws/.env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in deploy/aws/.env}
+      CATALOGUE_URL: http://catalogue:8082
+      PLATFORM_URL: http://platform:8086
+      PUBLIC_BASE_URL: https://${GATEWAY_HOST:?GATEWAY_HOST must be set in deploy/aws/.env}
+    ports:
+      - "127.0.0.1:8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  platform:
+    build:
+      context: ../..
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: platform
+        PORT: 8086
+    image: ruqqy-platform:prod
+    restart: unless-stopped
+    environment:
+      PORT: 8086
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_platform
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in deploy/aws/.env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in deploy/aws/.env}
+      # Contact-form notifications fall back to this when no
+      # support_email setting exists; it is the decided stopgap
+      # address, NOT a secret. Resend is deferred (no RESEND_API_KEY):
+      # POST /email answers 501 NOT_CONFIGURED, contact submissions
+      # are still stored (201) and the notify failure is logged.
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-megaman9237@yahoo.com}
+    ports:
+      - "127.0.0.1:8086:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      # The build runs `prisma generate && next build`; generateStaticParams
+      # queries the legacy database through Prisma, so the build needs a
+      # reachable DATABASE_URL. The build container runs on the HOST
+      # network (network: host below), so it reaches the loopback-mapped
+      # Postgres at 127.0.0.1:5432 — exactly the same URL deploy.sh uses
+      # for its host-side tools. (host.docker.internal would NOT work:
+      # the port is bound to 127.0.0.1 only, and the bridge gateway
+      # 172.17.0.1 is not listening on 5432.) Requires the root
+      # Dockerfile's builder-stage `ARG DATABASE_URL` (see README §0).
+      # KNOWN LIMIT: the build-arg value is recorded in the image's
+      # build history (`docker history`). It never lands in a file; the
+      # password is server-local and can be rotated (README §7).
+      network: host
+      args:
+        DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@127.0.0.1:5432/ruqqy_legacy
+    image: ruqqy-frontend:prod
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      # Legacy Prisma database (the pg_dump copy of the Neon branch's
+      # neondb, restored by deploy.sh). All 23 API_* flags are FALSE:
+      # the frontend serves the old Prisma/Auth.js paths only — the
+      # guard stays until the cutover decision (README §5).
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/aws/.env}@postgres:5432/ruqqy_legacy
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in deploy/aws/.env}
+      NEXTAUTH_URL: https://${GATEWAY_HOST:?GATEWAY_HOST must be set in deploy/aws/.env}
+      # Auth.js v5 on a custom host: without this, every request is
+      # rejected as UntrustedHost (Vercel auto-trusts; EC2 does not).
+      AUTH_TRUST_HOST: "true"
+      # Gateway URL the Next.js SERVER uses (gateway BFF, Phase 6).
+      # Server-only env: the BFF fetches stay on the compose network.
+      # NEXT_PUBLIC_GATEWAY_URL is DELIBERATELY NOT SET: gatewayUrl()
+      # (src/lib/api/client.ts) prefers it over GATEWAY_URL, so baking
+      # a public URL would force BFF traffic out over the internet.
+      # The only browser-side use of the URL is the Google sign-in
+      # button, and Google is OFF. At cutover, rebuild the frontend
+      # with NEXT_PUBLIC_GATEWAY_URL=https://api.ruqqy.com (README §5).
+      GATEWAY_URL: http://gateway:8080
+      API_HOMEPAGE: "false"
+      API_PROGRAMMES: "false"
+      API_PROGRAMME: "false"
+      API_PREVIEW: "false"
+      API_SEARCH: "false"
+      API_BLOG: "false"
+      API_PAGES: "false"
+      API_BOARDS: "false"
+      API_PATHWAYS: "false"
+      API_AUTH: "false"
+      API_WAITLIST: "false"
+      API_ME: "false"
+      API_DASHBOARD: "false"
+      API_COURSES: "false"
+      API_SCORES: "false"
+      API_CALENDAR: "false"
+      API_ACCOUNT: "false"
+      API_CHECKOUT: "false"
+      API_ADMIN: "false"
+      API_ADMIN_USERS: "false"
+      API_ADMIN_CONTENT: "false"
+      API_ADMIN_PRICING: "false"
+      API_ADMIN_SYSTEM: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      GATEWAY_HOST: ${GATEWAY_HOST:?GATEWAY_HOST must be set in deploy/aws/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // withAuth verifies the caller's access token (Authorization: Bearer or

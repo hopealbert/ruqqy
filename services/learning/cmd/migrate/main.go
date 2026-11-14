@@ -2,7 +2,7 @@
 //
 // Usage (from services/learning):
 //
-//	DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_learning go run ./cmd/migrate
+//	DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_learning go run ./cmd/migrate
 //
 // The target database is created when it does not exist yet (local dev
 // only — the connecting role needs CREATEDB). Migrations live in
@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/hopealbert/ruqqiacademy/shared/migrate"
+	"github.com/hopealbert/ruqqy/shared/migrate"
 )
 
 func main() {

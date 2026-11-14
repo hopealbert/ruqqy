@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // meResponse is the shape of GET /api/v1/identity/me.

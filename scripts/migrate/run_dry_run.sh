@@ -2,8 +2,8 @@
 # Phase 6 dry run: data migration end to end against LOCAL Postgres.
 #
 # What it does (in order):
-#   1. Drops + recreates six scratch target databases ruqqi_*_migrate and
-#      the synthetic legacy source database ruqqi_legacy_synth on the
+#   1. Drops + recreates six scratch target databases ruqqy_*_migrate and
+#      the synthetic legacy source database ruqqy_legacy_synth on the
 #      local Postgres (127.0.0.1:5433). It NEVER touches the *_dev
 #      databases (Phase 2-5 verification data lives there) and never
 #      touches production Neon.
@@ -30,25 +30,25 @@ PG="psql postgresql://postgres@127.0.0.1:5433/postgres -v ON_ERROR_STOP=1 -q -t 
 
 echo "== 1. scratch databases =="
 for svc in identity catalogue learning commerce content platform; do
-  $PG "DROP DATABASE IF EXISTS ruqqi_${svc}_migrate"
-  $PG "CREATE DATABASE ruqqi_${svc}_migrate"
+  $PG "DROP DATABASE IF EXISTS ruqqy_${svc}_migrate"
+  $PG "CREATE DATABASE ruqqy_${svc}_migrate"
 done
-echo "  six ruqqi_*_migrate databases created (fresh)"
+echo "  six ruqqy_*_migrate databases created (fresh)"
 
 echo "== 2. service migrations (each service's own cmd/migrate) =="
 for svc in identity catalogue learning commerce content platform; do
   (cd "$ROOT/services/$svc" &&
-   DATABASE_URL="postgresql://postgres@127.0.0.1:5433/ruqqi_${svc}_migrate" \
+   DATABASE_URL="postgresql://postgres@127.0.0.1:5433/ruqqy_${svc}_migrate" \
      go run ./cmd/migrate)
 done
 echo "  all six schemas applied"
 
 echo "== 3. catalogue + content imports (production seed path) =="
 (cd "$ROOT/services/catalogue" &&
- DATABASE_URL="postgresql://postgres@127.0.0.1:5433/ruqqi_catalogue_migrate" \
+ DATABASE_URL="postgresql://postgres@127.0.0.1:5433/ruqqy_catalogue_migrate" \
    go run ./cmd/import)
 (cd "$ROOT/services/content" &&
- DATABASE_URL="postgresql://postgres@127.0.0.1:5433/ruqqi_content_migrate" \
+ DATABASE_URL="postgresql://postgres@127.0.0.1:5433/ruqqy_content_migrate" \
    go run ./cmd/import)
 
 echo "== 4. synthetic legacy source =="

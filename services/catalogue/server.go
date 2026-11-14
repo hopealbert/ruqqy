@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // Server holds the catalogue service's dependencies. Handlers are

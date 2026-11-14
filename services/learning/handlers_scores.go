@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // SubmitScore handles POST /scores.

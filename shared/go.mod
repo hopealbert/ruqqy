@@ -1,4 +1,4 @@
-module github.com/hopealbert/ruqqiacademy/shared
+module github.com/hopealbert/ruqqy/shared
 
 go 1.27.3
 

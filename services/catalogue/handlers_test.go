@@ -29,7 +29,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 const testSecret = "test-secret"

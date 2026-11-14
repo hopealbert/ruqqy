@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 const claimsContextKey = "claims"

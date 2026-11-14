@@ -62,4 +62,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build gateway image
-        run: docker build -f services/Dockerfile --build-arg SERVICE=gateway -t ruqqi-gateway:ci .
+        run: docker build -f services/Dockerfile --build-arg SERVICE=gateway -t ruqqy-gateway:ci .

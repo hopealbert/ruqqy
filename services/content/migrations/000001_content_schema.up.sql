@@ -1,5 +1,5 @@
 -- Ruqqy — content service schema
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §5 (database ruqqi_content)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §5 (database ruqqy_content)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns blog posts, waitlist signups and marketing-page copy.
 

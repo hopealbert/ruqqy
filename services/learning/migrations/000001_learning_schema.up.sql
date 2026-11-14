@@ -1,5 +1,5 @@
 -- Ruqqy — learning service schema
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §3 (database ruqqi_learning)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §3 (database ruqqy_learning)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns enrolments, progress, milestones and scores.
 -- No cross-service foreign keys: user_id / programme_id / order_id /

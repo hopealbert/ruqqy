@@ -23,7 +23,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // Server holds the content service's dependencies. Handlers are

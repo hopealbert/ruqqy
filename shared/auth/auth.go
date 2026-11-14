@@ -26,7 +26,7 @@ type Grant struct {
 	ProgrammeID *string `json:"programme_id"`
 }
 
-// Claims is the payload of a Ruqqi access JWT.
+// Claims is the payload of a Ruqqy access JWT.
 type Claims struct {
 	Sub      string   `json:"sub"`
 	Role     string   `json:"role"`

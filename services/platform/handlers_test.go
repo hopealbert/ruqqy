@@ -26,7 +26,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 const (

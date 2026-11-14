@@ -21,8 +21,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // fieldError is one entry of a VALIDATION_FAILED details array.

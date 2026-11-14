@@ -14,7 +14,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // PublicPixelIDs is the GET /api/v1/platform/public/meta-pixels

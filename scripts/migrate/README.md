@@ -61,7 +61,7 @@ system — no backfilled events are emitted).
 ## Idempotency
 
 Every migrated row gets a deterministic id — UUIDv5 of the legacy id
-under a fixed per-entity namespace (`https://ruqqi.academy/migrate/<entity>`).
+under a fixed per-entity namespace (`https://ruqqy.academy/migrate/<entity>`).
 All inserts are `ON CONFLICT (id) DO NOTHING`. A second run inserts 0
 rows and changes nothing (verified by the snapshot compare in the dry
 run). This is a deliberate deviation from the schema doc's UUIDv7 note:
@@ -75,13 +75,13 @@ created by the services after cutover use UUIDv7 as designed.
 bash scripts/migrate/run_dry_run.sh
 ```
 
-Builds a synthetic legacy database (`ruqqi_legacy_synth`) mirroring the
+Builds a synthetic legacy database (`ruqqy_legacy_synth`) mirroring the
 live shape — 1 programme, 12 courses, 288 lessons, 60 documents, 5 users
 (admin + 3 learners + 1 OAuth-only), 2 orders, 2 discount codes,
 3 scores (including the 80/70/90/60 → 76 probe and the 69.996 →
 70.00-but-not-passed edge case), 10 activity events, 7 settings —
 then migrates it twice into fresh scratch databases
-`ruqqi_*_migrate` on local Postgres :5433 and verifies counts, the
+`ruqqy_*_migrate` on local Postgres :5433 and verifies counts, the
 three spot checks, and idempotency. The `*_dev` databases are never
 touched (Phase 2–5 verification data lives there).
 

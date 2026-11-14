@@ -17,8 +17,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // ResumeTarget is the next incomplete lesson for a programme (or for

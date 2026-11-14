@@ -3,7 +3,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // GetPricing handles GET /api/v1/commerce/programmes/{slug}/pricing

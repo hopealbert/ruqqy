@@ -17,13 +17,13 @@ su -s /bin/sh nobody -c 'export PATH=/tmp/pg16/bin:$PATH LD_LIBRARY_PATH=/tmp/pg
 su -s /bin/sh nobody -c 'export PATH=/tmp/pg16/bin:$PATH LD_LIBRARY_PATH=/tmp/pg16/lib; pg_ctl -D /tmp/pgdata -o "-p 5433 -k /tmp -h 127.0.0.1" -l /tmp/pgdata.log start'
 
 # 2. Apply migrations (creates the database when missing; idempotent):
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_learning_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_learning_dev
 go run ./cmd/migrate
 
 # 3. Run (from the repo root, with the Go toolchain on PATH):
 export PATH=$HOME/workspace/tools/go/bin:$PATH
 export GOTMPDIR=$HOME/workspace/tmp-go GOCACHE=$HOME/workspace/tmp-go/cache
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_learning_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_learning_dev
 export JWT_SECRET=dev-only-change-me   # must match the gateway's value
 export CATALOGUE_URL=http://localhost:8082
 go run ./services/learning

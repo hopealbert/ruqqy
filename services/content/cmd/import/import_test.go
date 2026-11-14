@@ -15,12 +15,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/hopealbert/ruqqiacademy/shared/migrate"
+	"github.com/hopealbert/ruqqy/shared/migrate"
 )
 
 // setupImportTestDB drops and recreates a scratch database for the
 // import tests and applies migrations. It uses its OWN database
-// (ruqqi_content_import_test, derived from TEST_DATABASE_URL's
+// (ruqqy_content_import_test, derived from TEST_DATABASE_URL's
 // server), not TEST_DATABASE_URL itself: `go test ./...` runs
 // packages in parallel, and the content package's pgStore tests drop
 // and recreate TEST_DATABASE_URL, so sharing it would race.
@@ -38,7 +38,7 @@ func setupImportTestDB(t *testing.T) *pgxpool.Pool {
 	if host != "localhost" && host != "127.0.0.1" && host != "::1" {
 		t.Fatalf("refusing non-localhost TEST_DATABASE_URL host %q", host)
 	}
-	dbName := "ruqqi_content_import_test"
+	dbName := "ruqqy_content_import_test"
 	u.Path = "/" + dbName
 	dsn = u.String()
 
@@ -164,7 +164,7 @@ func TestImportIdempotency(t *testing.T) {
 		t.Fatalf("faq blocks: %v", err)
 	}
 	for _, q := range []string{
-		"How do I earn a Ruqqi certification?",
+		"How do I earn a Ruqqy certification?",
 		"Is Ruqqy really free to start?",
 		"I am a beginner. Where should I start?",
 		"Happy learning!",

@@ -20,7 +20,7 @@
 //     (a post unpublished by an admin stays unpublished) and rows
 //     are never deleted.
 //   - Marketing pages (4): the copy transcribed in seed_pages.go
-//     from the live site (src/app/page.tsx FAQ + Why Ruqqi sections,
+//     from the live site (src/app/page.tsx FAQ + Why Ruqqy sections,
 //     src/app/layout.tsx mission footer). Seeded idempotently by slug;
 //     re-running updates title/blocks only when they differ from the
 //     transcribed copy. See seed_pages.go for the per-page source

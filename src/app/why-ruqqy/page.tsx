@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = { title: 'Why Ruqqy' };
 
-export default async function WhyRuqqiPage() {
+export default async function WhyRuqqyPage() {
   if (apiEnabled('PAGES')) {
     const page = await getSitePage('why-ruqqy');
     if (!page) notFound();

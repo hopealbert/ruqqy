@@ -2,7 +2,7 @@
 --
 -- A minimal copy of the tables the migrator READS, transcribed from
 -- prisma/schema.prisma. Used ONLY to build the synthetic dry-run source
--- database (ruqqi_legacy_synth). Never applied to production Neon.
+-- database (ruqqy_legacy_synth). Never applied to production Neon.
 -- The real production source is the live neondb database, read read-only
 -- through the Neon HTTPS SQL API (see neon_source.py).
 --

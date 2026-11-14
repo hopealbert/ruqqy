@@ -28,7 +28,7 @@ The frontend is the academy's face and nothing else: pages, design, and user int
 
 - **Middleware** (`src/middleware.ts`, rewritten): protects `/dashboard`, `/account`, `/scores`, `/calendar`, `/checkout`, `/courses/*`, `/admin/*` by checking for a valid access token (refresh attempted once at the edge of the app, not in middleware itself — middleware only redirects to `/signin` when no usable token exists; the gateway is the authority on validity).
 - **Menus stay role-adaptive** (the settled design: visitor / student / admin, permission-scoped admin section, Continue Learning first for students). The menu data comes from `GET /api/v1/identity/me` — role, grants and resume URL — fetched once per navigation, not per page.
-- **Menu links are pages, not anchors.** Visitor menu: All Programmes → `/programmes`, Curriculum → `/curriculum`, Why Ruqqi → `/why-ruqqy`, Blog → `/blog`, FAQ → `/faq`, About → `/about`, Contact → `/contact`. The header Blog link → `/blog`. No menu item points at a homepage `/#anchor`.
+- **Menu links are pages, not anchors.** Visitor menu: All Programmes → `/programmes`, Curriculum → `/curriculum`, Why Ruqqy → `/why-ruqqy`, Blog → `/blog`, FAQ → `/faq`, About → `/about`, Contact → `/contact`. The header Blog link → `/blog`. No menu item points at a homepage `/#anchor`.
 - **Sign-in / sign-up / forgot / reset / verify pages** keep their current routes and design; their forms now call the identity service through the BFF handlers instead of Auth.js.
 - **Google sign-in** keeps its button; the OAuth flow lands on the gateway's callback and returns the same cookie pair.
 
@@ -41,7 +41,7 @@ The frontend is the academy's face and nothing else: pages, design, and user int
 | `/` | Academy homepage (FCC model) — sections summarise and link to the pages below | catalogue (programmes), content (latest posts) |
 | `/programmes` | Full catalogue page — all four schools, every certification row, with filters by school | catalogue |
 | `/curriculum` | How the curriculum works — pathway structure, grading, capstone, the full certification list | catalogue, content (site pages) |
-| `/why-ruqqy` | The academy's principles + mission (the "Why learn with Ruqqi" band, as a full page) | content (site pages) |
+| `/why-ruqqy` | The academy's principles + mission (the "Why learn with Ruqqy" band, as a full page) | content (site pages) |
 | `/faq` | Full FAQ page (all questions, grouped) | content (site pages) |
 | `/about` | About the academy | content (site pages) |
 | `/contact` | Contact page — form (→ platform/email) + support email | platform (contact submission) |

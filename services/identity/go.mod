@@ -1,9 +1,9 @@
-module github.com/hopealbert/ruqqiacademy/services/identity
+module github.com/hopealbert/ruqqy/services/identity
 
 go 1.27.3
 
 require (
-	github.com/hopealbert/ruqqiacademy/shared v0.0.0
+	github.com/hopealbert/ruqqy/shared v0.0.0
 	github.com/jackc/pgx/v5 v5.12.0
 	golang.org/x/crypto v0.59.0
 )
@@ -16,4 +16,4 @@ require (
 	golang.org/x/text v0.44.0 // indirect
 )
 
-replace github.com/hopealbert/ruqqiacademy/shared => ../../shared
+replace github.com/hopealbert/ruqqy/shared => ../../shared

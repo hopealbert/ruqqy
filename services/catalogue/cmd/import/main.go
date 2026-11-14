@@ -3,7 +3,7 @@
 //
 // Usage (from services/catalogue, or from the repo root):
 //
-//	DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_catalogue_dev go run ./cmd/import
+//	DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_catalogue_dev go run ./cmd/import
 //
 // The repo root is found by walking up from the working directory (then
 // from the executable) until src/data/curriculum.json is found; set

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the synthetic legacy source database for the Phase 6 dry run.
 
-Creates (drops first) the local Postgres database ``ruqqi_legacy_synth``
+Creates (drops first) the local Postgres database ``ruqqy_legacy_synth``
 on 127.0.0.1:5433, applies legacy_schema.sql (the Prisma-shaped tables),
 and inserts synthetic rows that mirror the LIVE shape:
 
@@ -25,7 +25,7 @@ reproduce (after the documented skips/dedups).
 
 Usage:
     python3 synthetic_source.py [--db-url URL] [--repo-root PATH]
-Defaults: postgres://postgres@127.0.0.1:5433/ruqqi_legacy_synth, repo root
+Defaults: postgres://postgres@127.0.0.1:5433/ruqqy_legacy_synth, repo root
 is the grandparent of this script's directory.
 """
 import json
@@ -37,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 
-DEFAULT_DB = "postgresql://postgres@127.0.0.1:5433/ruqqi_legacy_synth"
+DEFAULT_DB = "postgresql://postgres@127.0.0.1:5433/ruqqy_legacy_synth"
 
 
 def psql(db_url, sql, input_data=None):
@@ -74,8 +74,8 @@ def bcrypt_hash(password):
 
 def build(db_url):
     base = "postgresql://postgres@127.0.0.1:5433/postgres"
-    psql(base, "DROP DATABASE IF EXISTS ruqqi_legacy_synth")
-    psql(base, "CREATE DATABASE ruqqi_legacy_synth")
+    psql(base, "DROP DATABASE IF EXISTS ruqqy_legacy_synth")
+    psql(base, "CREATE DATABASE ruqqy_legacy_synth")
     with open(os.path.join(HERE, "legacy_schema.sql")) as f:
         psql(db_url, None, input_data=f.read())
 
@@ -254,7 +254,7 @@ def build(db_url):
     psql(db_url, None, input_data="\n".join(stmts))
 
     expected = {
-        "source": "synthetic (ruqqi_legacy_synth)",
+        "source": "synthetic (ruqqy_legacy_synth)",
         "users": 5, "staff_permissions": 5, "oauth_accounts": 2,
         "verification_tokens": 3, "programmes": 1, "courses": 12,
         "lessons": 288, "course_documents": 60,

@@ -20,8 +20,8 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // adminFieldError is one entry of a VALIDATION_FAILED details array.

@@ -1,4 +1,4 @@
-# Docker Compose deployment for the Ruqqi Academy platform: the app plus its
+# Docker Compose deployment for the Ruqqy platform: the app plus its
 # PostgreSQL database on one host. This is the file Coolify's "Docker Compose"
 # deployment mode consumes; it also works with a plain `docker compose up -d`
 # on any VPS.
@@ -16,13 +16,13 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ruqqi
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ruqqi-dev-password}
-      POSTGRES_DB: ruqqi
+      POSTGRES_USER: ruqqy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ruqqy-dev-password}
+      POSTGRES_DB: ruqqy
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ruqqi -d ruqqi"]
+      test: ["CMD-SHELL", "pg_isready -U ruqqy -d ruqqy"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -38,7 +38,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://ruqqi:${POSTGRES_PASSWORD:-ruqqi-dev-password}@db:5432/ruqqi
+      DATABASE_URL: postgresql://ruqqy:${POSTGRES_PASSWORD:-ruqqy-dev-password}@db:5432/ruqqy
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in the .env file}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}

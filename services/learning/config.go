@@ -3,7 +3,7 @@ package main
 import (
 	"log/slog"
 
-	"github.com/hopealbert/ruqqiacademy/shared/config"
+	"github.com/hopealbert/ruqqy/shared/config"
 )
 
 // Config is the learning service's environment configuration.

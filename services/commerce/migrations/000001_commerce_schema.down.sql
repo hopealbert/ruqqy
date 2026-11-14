@@ -1,5 +1,5 @@
 -- Ruqqy — commerce service schema (down migration)
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §4 (database ruqqi_commerce)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §4 (database ruqqy_commerce)
 -- Phase 0 — not yet applied anywhere. Exact reverse of
 -- 000001_commerce_schema.up.sql: tables in reverse dependency order
 -- (children before parents), then the enum types.

@@ -9,7 +9,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // GetSitePage handles GET /api/v1/content/pages/:slug.

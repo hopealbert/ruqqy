@@ -17,7 +17,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // emailRE is the current route's EMAIL_RE, verbatim.

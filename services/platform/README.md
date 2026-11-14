@@ -33,7 +33,7 @@ go run ./services/platform
 The service listens on `:8086` by default (`PORT`). `/health` is liveness,
 `/ready` checks the database. The gateway forwards the full path, so the
 service serves `/api/v1/platform/...` directly. Test database:
-`ruqqi_platform_test` (see `pgstore_test.go` — `TEST_DATABASE_URL`).
+`ruqqy_platform_test` (see `pgstore_test.go` — `TEST_DATABASE_URL`).
 
 ## Environment
 

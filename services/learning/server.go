@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // Server holds the learning service's dependencies. Handlers are

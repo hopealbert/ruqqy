@@ -15,8 +15,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/logging"
-	"github.com/hopealbert/ruqqiacademy/shared/relay"
+	"github.com/hopealbert/ruqqy/shared/logging"
+	"github.com/hopealbert/ruqqy/shared/relay"
 )
 
 func main() {

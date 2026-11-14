@@ -18,7 +18,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // SubmitContact handles POST /api/v1/platform/contact (public).

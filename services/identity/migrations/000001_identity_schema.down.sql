@@ -1,5 +1,5 @@
 -- Ruqqy — identity service schema (down migration)
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §1 (database ruqqi_identity)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §1 (database ruqqy_identity)
 -- Phase 0 — not yet applied anywhere. Exact reverse of
 -- 000001_identity_schema.up.sql: tables in reverse dependency order
 -- (children before parents), then the enum type.

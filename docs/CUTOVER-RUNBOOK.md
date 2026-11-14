@@ -31,8 +31,8 @@ There is exactly **one** cutover flag system: `src/lib/api/flags.ts`,
 (no `NEXT_PUBLIC_` prefix — a deploy can flip one route without a
 client rebuild). Every flag defaults to `true` (Go path); set one to
 `false` (or `0`) to roll that route back to the old Prisma/Auth.js path
-independently. (Worker 2's `RUQQI_GO_*` / `src/lib/api/switches.ts`
-scheme was retired 2026-11-13 and deleted; `RUQQI_GO_MENU` was dead
+independently. (Worker 2's `RUQQY_GO_*` / `src/lib/api/switches.ts`
+scheme was retired 2026-11-13 and deleted; `RUQQY_GO_MENU` was dead
 code — the menu reads `/api/me`, gated by `API_ME` — and has no
 replacement.)
 
@@ -72,8 +72,8 @@ a Go session, `/dashboard` answers 307 → `/signin`; with
 (200, "Get started" CTA, no resume link — the Go session is invisible
 to the old path). The old Prisma path itself could **not** be exercised
 end-to-end in this sandbox: the dev `DATABASE_URL` points at
-`ruqqi_prisma_dev`, which does not exist here (only the empty
-`ruqqi_prisma_build` used for builds), and there is no Postgres on
+`ruqqy_prisma_dev`, which does not exist here (only the empty
+`ruqqy_prisma_build` used for builds), and there is no Postgres on
 :5432. The old paths are preserved verbatim in the code; their live
 behaviour against real Neon data is unverified until staging (§5).
 
@@ -97,13 +97,13 @@ behaviour against real Neon data is unverified until staging (§5).
 - **Images:** one image per service from `services/Dockerfile`,
   selected by build arg:
   `docker build -f services/Dockerfile --build-arg SERVICE=<name>
-  --build-arg PORT=<port> -t ruqqi-<name> .` with the repo root as
+  --build-arg PORT=<port> -t ruqqy-<name> .` with the repo root as
   build context (go.work + shared/ + services/ must all be visible).
   Valid `SERVICE` values: `gateway` (8080), `identity` (8081),
   `catalogue` (8082), `learning` (8083), `commerce` (8084),
   `content` (8085), `platform` (8086). CI already smoke-builds the
   gateway image this way (`docker build -f services/Dockerfile
-  --build-arg SERVICE=gateway -t ruqqi-gateway:ci .`).
+  --build-arg SERVICE=gateway -t ruqqy-gateway:ci .`).
 - **Coolify:** follow the Coolify section in `README-DEPLOY.md`
   (project from this GitHub repo; Coolify builds the images and
   manages the containers; health checks + auto-restart on). The
@@ -312,7 +312,7 @@ in, is `https://<gateway-host>/api/v1/identity/auth/google/callback`
 `npm run build` still needs a reachable `DATABASE_URL`, because the
 session page's `generateStaticParams` calls the legacy Prisma helper.
 In the sandbox the build used an empty local DB
-(`ruqqi_prisma_build` on 127.0.0.1:5433); Vercel provides
+(`ruqqy_prisma_build` on 127.0.0.1:5433); Vercel provides
 `DATABASE_URL` in production, so production builds are unaffected —
 but do not remove `DATABASE_URL` from Vercel until §7, or the build
 itself breaks. (Worker 2 also verified a build with `DATABASE_URL`
@@ -353,7 +353,7 @@ production data touched):
 | 10 | Score `POST /api/progress/score` 80/70/90/60 | 200 `{"ok":true,"weightedTotal":76,"passed":true}` |
 | 11 | Dashboard `GET /dashboard` | 200, resume "Continue with session 2" (GO101) |
 | 12 | Blog `GET /blog/your-first-week-of-go` | 200, article title present |
-| 13 | General board `GET /board` | 200, "Welcome to Ruqqi" present |
+| 13 | General board `GET /board` | 200, "Welcome to Ruqqy" present |
 | 14 | Programme board `GET /programme/go-backend-development/board` (enrolled) | 200, honest empty state "No announcements yet" (no programme announcements seeded in dev) |
 | 15 | Waitlist `POST /api/waitlist` (youtube-automation) | 200 `{"ok":true}`; row confirmed in `content.waitlist_signups` |
 | 16 | Contact `POST /api/contact` | 200 `{"ok":true}`; row confirmed in `platform.contact_submissions` |

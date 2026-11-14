@@ -23,17 +23,17 @@ su -s /bin/sh nobody -c 'export PATH=/tmp/pg16/bin:$PATH LD_LIBRARY_PATH=/tmp/pg
 # install a psql just for this; the migrate command covers creation.
 
 # 2. Apply migrations (creates the database when missing; idempotent):
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_content_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_content_dev
 go run ./cmd/migrate
 
 # 3. Import the seed content (idempotent; re-run = 0 changes):
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_content_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_content_dev
 go run ./cmd/import
 
 # 4. Run (from the repo root, with the Go toolchain on PATH):
 export PATH=$HOME/workspace/tools/go/bin:$PATH
 export GOTMPDIR=$HOME/workspace/tmp-go GOCACHE=$HOME/workspace/tmp-go/cache
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_content_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_content_dev
 export JWT_SECRET=dev-only-change-me   # must match identity's and the gateway's value
 go run ./services/content
 ```
@@ -121,7 +121,7 @@ verification and debugging.
 database, idempotently:
 
 ```sh
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_content_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_content_dev
 go run ./cmd/import
 ```
 
@@ -129,7 +129,7 @@ It imports the 3 blog posts from `content/blog/*.md` (frontmatter:
 title, slug, date, category, excerpt, readMinutes; author defaults
 to "Ruqqy") as **published** posts with `published_at` = the
 frontmatter date, and seeds the 4 marketing pages from the transcribed
-live copy in `cmd/import/seed_pages.go` (FAQ + Why Ruqqi from
+live copy in `cmd/import/seed_pages.go` (FAQ + Why Ruqqy from
 `src/app/page.tsx`, About from `src/app/layout.tsx`'s mission footer
 + the first-cohort band). Upserts use the natural keys
 (`blog_posts(slug)`, `site_pages(slug)`) and update only source-derived
@@ -149,7 +149,7 @@ address here.
 ## Tests
 
 ```sh
-export TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_content_test
+export TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_content_test
 go test ./...
 ```
 
@@ -157,6 +157,6 @@ Handler tests use the Store interface (fake store) and run without a
 database. Store integration tests need `TEST_DATABASE_URL` and skip
 when it is unset; they drop and recreate that database and apply
 migrations 000001+000002. The import tests use a separate database
-(`ruqqi_content_import_test`, derived from `TEST_DATABASE_URL`'s
+(`ruqqy_content_import_test`, derived from `TEST_DATABASE_URL`'s
 server) so `go test ./...` can run the packages in parallel without
 racing on the same database.

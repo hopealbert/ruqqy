@@ -8,7 +8,7 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // HashToken returns the SHA-256 hex of a raw token. Only hashes are

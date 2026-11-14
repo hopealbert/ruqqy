@@ -1,5 +1,5 @@
 -- Ruqqy — platform service schema
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §6 (database ruqqi_platform)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §6 (database ruqqy_platform)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns settings, the activity log, audit trail, outbox, webhooks
 -- and contact-form submissions.

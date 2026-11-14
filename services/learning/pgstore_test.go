@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/hopealbert/ruqqiacademy/shared/migrate"
+	"github.com/hopealbert/ruqqy/shared/migrate"
 )
 
 // setupTestDB drops and recreates the TEST_DATABASE_URL database,

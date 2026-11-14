@@ -27,8 +27,8 @@ package main
 import (
 	"net/http"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // GetGeneralBoard handles GET /api/v1/content/boards.

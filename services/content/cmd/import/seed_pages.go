@@ -14,7 +14,7 @@ package main
 //     learning!").
 //   - why-ruqqy: the PRINCIPLES list + band heading "Why learn with
 //     Ruqqy:" in src/app/page.tsx.
-//   - about: the mission footer in src/app/layout.tsx ("Ruqqi
+//   - about: the mission footer in src/app/layout.tsx ("Ruqqy
 //     Academy is an online academy built on a simple belief…",
 //     "Ruqqy is independently run and student-supported.")
 //     plus the "The first cohort is learning now" band in
@@ -47,7 +47,7 @@ var seedPages = []seedPage{
 		Title: "Frequently asked questions",
 		Blocks: []seedBlock{
 			{
-				Heading: "How do I earn a Ruqqi certification?",
+				Heading: "How do I earn a Ruqqy certification?",
 				Body:    "For each certification, you complete the programme's guided sessions, pass its graded projects and exams, and defend a final capstone project. Pass the programme at 70% or above — and the capstone at 75% — and the certificate is issued to your account, verifiable by anyone with the link.",
 			},
 			{

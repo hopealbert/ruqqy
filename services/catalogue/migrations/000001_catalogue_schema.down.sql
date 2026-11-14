@@ -1,5 +1,5 @@
 -- Ruqqy — catalogue service schema (down migration)
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §2 (database ruqqi_catalogue)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §2 (database ruqqy_catalogue)
 -- Phase 0 — not yet applied anywhere. Exact reverse of
 -- 000001_catalogue_schema.up.sql: tables in reverse dependency order
 -- (children before parents).

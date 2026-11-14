@@ -47,7 +47,7 @@ Environment:
     SOURCE_DATABASE_URL   legacy Postgres (default: local synthetic DB)
     NEON_SQL_HOST, NEON_CONN   (only with --source neon)
     TARGET_{IDENTITY,CATALOGUE,LEARNING,COMMERCE,CONTENT,PLATFORM}_URL
-                          (defaults: local ruqqi_*_migrate DBs on :5433)
+                          (defaults: local ruqqy_*_migrate DBs on :5433)
     REPO_ROOT             (default: repo root above scripts/)
 Exit code: 0 on success (skips are reported, not fatal); non-zero on
 any database error or on a catalogue/programme reference that cannot
@@ -69,21 +69,21 @@ REPO_ROOT = os.environ.get("REPO_ROOT") or os.path.abspath(os.path.join(HERE, ".
 sys.path.insert(0, HERE)
 
 LOCAL = "postgresql://postgres@127.0.0.1:5433"
-DEFAULT_SOURCE = f"{LOCAL}/ruqqi_legacy_synth"
+DEFAULT_SOURCE = f"{LOCAL}/ruqqy_legacy_synth"
 TARGETS = {
-    "identity": os.environ.get("TARGET_IDENTITY_URL", f"{LOCAL}/ruqqi_identity_migrate"),
-    "catalogue": os.environ.get("TARGET_CATALOGUE_URL", f"{LOCAL}/ruqqi_catalogue_migrate"),
-    "learning": os.environ.get("TARGET_LEARNING_URL", f"{LOCAL}/ruqqi_learning_migrate"),
-    "commerce": os.environ.get("TARGET_COMMERCE_URL", f"{LOCAL}/ruqqi_commerce_migrate"),
-    "content": os.environ.get("TARGET_CONTENT_URL", f"{LOCAL}/ruqqi_content_migrate"),
-    "platform": os.environ.get("TARGET_PLATFORM_URL", f"{LOCAL}/ruqqi_platform_migrate"),
+    "identity": os.environ.get("TARGET_IDENTITY_URL", f"{LOCAL}/ruqqy_identity_migrate"),
+    "catalogue": os.environ.get("TARGET_CATALOGUE_URL", f"{LOCAL}/ruqqy_catalogue_migrate"),
+    "learning": os.environ.get("TARGET_LEARNING_URL", f"{LOCAL}/ruqqy_learning_migrate"),
+    "commerce": os.environ.get("TARGET_COMMERCE_URL", f"{LOCAL}/ruqqy_commerce_migrate"),
+    "content": os.environ.get("TARGET_CONTENT_URL", f"{LOCAL}/ruqqy_content_migrate"),
+    "platform": os.environ.get("TARGET_PLATFORM_URL", f"{LOCAL}/ruqqy_platform_migrate"),
 }
 
 # Deterministic id namespaces (UUIDv5). Stable across runs and machines,
 # so a re-run maps every legacy row to the same new UUID. New rows created
 # by the services after cutover use UUIDv7 — a different version nibble,
 # so the two populations cannot collide by construction of the version bits.
-NS = {e: uuid.uuid5(uuid.NAMESPACE_URL, f"https://ruqqi.academy/migrate/{e}")
+NS = {e: uuid.uuid5(uuid.NAMESPACE_URL, f"https://ruqqy.academy/migrate/{e}")
       for e in ["user", "oauth_account", "verification_token", "staff_permission",
                 "discount_code", "order", "enrolment", "session_progress",
                 "milestone_progress", "course_score", "waitlist_signup",
@@ -649,7 +649,7 @@ def main():
 
     # -- Report --------------------------------------------------------------
     report["id_mapping"] = ("deterministic UUIDv5 per legacy id; "
-                            "namespaces ruqqi.academy/migrate/<entity>")
+                            "namespaces ruqqy.academy/migrate/<entity>")
     with open(args.report, "w") as f:
         json.dump(report, f, indent=2)
     print(f"\nreport written: {args.report}")

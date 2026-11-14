@@ -1,5 +1,5 @@
 -- Ruqqy — commerce service schema
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §4 (database ruqqi_commerce)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §4 (database ruqqy_commerce)
 -- Phase 0 — not yet applied anywhere. golang-migrate up migration.
 -- Owns orders, discount codes and pricing settings.
 -- NOTE: the doc's DDL block defines orders before discount_codes, but orders

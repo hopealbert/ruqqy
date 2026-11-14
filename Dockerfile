@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Production image for the Ruqqi Academy platform (Next.js + Prisma).
+# Production image for the Ruqqy platform (Next.js + Prisma).
 # Used by Coolify (and any Docker host). Multi-stage: the runtime image
 # carries only the standalone server bundle, static assets, the content
 # files, and the Prisma CLI pieces the entrypoint needs to apply
@@ -30,7 +30,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # to change it, exactly as on Vercel.
 ARG NEXT_PUBLIC_META_PIXEL_ID
 ENV NEXT_PUBLIC_META_PIXEL_ID=$NEXT_PUBLIC_META_PIXEL_ID
-RUN npm run build
+ARG DATABASE_URL
+# Build-time database URL: `next build` runs generateStaticParams,
+# which queries the legacy database through Prisma. Passed as a build
+# arg by the AWS deploy (deploy/aws/docker-compose.yml); when absent,
+# the build behaves exactly as before.
+RUN DATABASE_URL="${DATABASE_URL}" npm run build
 
 # ---- Runtime ----------------------------------------------------------------
 FROM node:24-bookworm-slim AS runner

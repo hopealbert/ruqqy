@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // ListBlogPosts handles GET /api/v1/content/blog.

@@ -16,7 +16,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/logging"
+	"github.com/hopealbert/ruqqy/shared/logging"
 )
 
 func main() {

@@ -1,5 +1,5 @@
 -- Ruqqy — platform service schema (down migration)
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §6 (database ruqqi_platform)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §6 (database ruqqy_platform)
 -- Phase 0 — not yet applied anywhere. Exact reverse of
 -- 000001_platform_schema.up.sql: tables in reverse dependency order.
 

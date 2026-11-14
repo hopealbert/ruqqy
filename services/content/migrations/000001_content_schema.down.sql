@@ -1,5 +1,5 @@
 -- Ruqqy — content service schema (down migration)
--- Source: docs/REBUILD-DATABASE-SCHEMA.md §5 (database ruqqi_content)
+-- Source: docs/REBUILD-DATABASE-SCHEMA.md §5 (database ruqqy_content)
 -- Phase 0 — not yet applied anywhere. Exact reverse of
 -- 000001_content_schema.up.sql: tables in reverse dependency order,
 -- then the enum type.

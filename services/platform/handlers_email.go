@@ -18,7 +18,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // SendEmail handles POST /api/v1/platform/email.

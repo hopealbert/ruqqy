@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/apierr"
 )
 
 // Mailer sends transactional email. Implementations must never throw on

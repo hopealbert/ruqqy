@@ -21,9 +21,9 @@ services/
   platform/              # :8086 — settings, activity, events (skeleton)
 ```
 
-Module paths are `github.com/hopealbert/ruqqiacademy/<path>`, e.g.
-`github.com/hopealbert/ruqqiacademy/shared` and
-`github.com/hopealbert/ruqqiacademy/services/gateway`. Each service
+Module paths are `github.com/hopealbert/ruqqy/<path>`, e.g.
+`github.com/hopealbert/ruqqy/shared` and
+`github.com/hopealbert/ruqqy/services/gateway`. Each service
 `go.mod` carries a `replace` for `shared` so it also builds standalone
 outside the workspace.
 

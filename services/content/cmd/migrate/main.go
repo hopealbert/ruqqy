@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/hopealbert/ruqqiacademy/shared/migrate"
+	"github.com/hopealbert/ruqqy/shared/migrate"
 )
 
 func main() {

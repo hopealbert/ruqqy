@@ -12,7 +12,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/hopealbert/ruqqiacademy/shared/auth"
+	"github.com/hopealbert/ruqqy/shared/auth"
 )
 
 // fakeLearning is a scripted EnrolmentsClient: it returns slugs for

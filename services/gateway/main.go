@@ -10,9 +10,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/hopealbert/ruqqiacademy/shared/apierr"
-	"github.com/hopealbert/ruqqiacademy/shared/config"
-	"github.com/hopealbert/ruqqiacademy/shared/logging"
+	"github.com/hopealbert/ruqqy/shared/apierr"
+	"github.com/hopealbert/ruqqy/shared/config"
+	"github.com/hopealbert/ruqqy/shared/logging"
 )
 
 // upstreamConfig holds the base URL of each downstream service.

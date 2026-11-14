@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # Ruqqy Go services — one image per service, selected by build arg.
-#   docker build -f services/Dockerfile --build-arg SERVICE=gateway -t ruqqi-gateway .
-#   docker build -f services/Dockerfile --build-arg SERVICE=identity --build-arg PORT=8081 -t ruqqi-identity .
+#   docker build -f services/Dockerfile --build-arg SERVICE=gateway -t ruqqy-gateway .
+#   docker build -f services/Dockerfile --build-arg SERVICE=identity --build-arg PORT=8081 -t ruqqy-identity .
 # Valid SERVICE values: gateway, identity, catalogue, learning, commerce,
 # content, platform. The build context must be the repository root so that
 # go.work, shared/ and services/ are all visible.

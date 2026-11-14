@@ -17,17 +17,17 @@ su -s /bin/sh nobody -c 'export PATH=/tmp/pg16/bin:$PATH LD_LIBRARY_PATH=/tmp/pg
 su -s /bin/sh nobody -c 'export PATH=/tmp/pg16/bin:$PATH LD_LIBRARY_PATH=/tmp/pg16/lib; pg_ctl -D /tmp/pgdata -o "-p 5433 -k /tmp -h 127.0.0.1" -l /tmp/pgdata.log start'
 
 # The pg16 bundle has no psql; the system psql works against it:
-psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE DATABASE ruqqi_catalogue_dev;"
-psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE DATABASE ruqqi_catalogue_test;"
+psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE DATABASE ruqqy_catalogue_dev;"
+psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE DATABASE ruqqy_catalogue_test;"
 
 # 2. Apply migrations (creates the database when missing; idempotent):
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_catalogue_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_catalogue_dev
 go run ./cmd/migrate
 
 # 3. Run (from the repo root, with the Go toolchain on PATH):
 export PATH=$HOME/workspace/tools/go/bin:$PATH
 export GOTMPDIR=$HOME/workspace/tmp-go GOCACHE=$HOME/workspace/tmp-go/cache
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_catalogue_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_catalogue_dev
 export JWT_SECRET=dev-only-change-me   # must match identity's and the gateway's value
 go run ./services/catalogue
 ```
@@ -111,7 +111,7 @@ the store, so an import writes no outbox rows.
 the database, idempotently (behaviour copied from `prisma/seed.mjs`):
 
 ```sh
-export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_catalogue_dev
+export DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_catalogue_dev
 go run ./cmd/import
 ```
 
@@ -132,7 +132,7 @@ to override it.
 ## Tests
 
 ```sh
-export TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqi_catalogue_test
+export TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5433/ruqqy_catalogue_test
 go test ./...
 ```
 

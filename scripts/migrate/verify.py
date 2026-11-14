@@ -37,12 +37,12 @@ sys.path.insert(0, HERE)
 
 LOCAL = "postgresql://postgres@127.0.0.1:5433"
 TARGETS = {
-    "identity": os.environ.get("TARGET_IDENTITY_URL", f"{LOCAL}/ruqqi_identity_migrate"),
-    "catalogue": os.environ.get("TARGET_CATALOGUE_URL", f"{LOCAL}/ruqqi_catalogue_migrate"),
-    "learning": os.environ.get("TARGET_LEARNING_URL", f"{LOCAL}/ruqqi_learning_migrate"),
-    "commerce": os.environ.get("TARGET_COMMERCE_URL", f"{LOCAL}/ruqqi_commerce_migrate"),
-    "content": os.environ.get("TARGET_CONTENT_URL", f"{LOCAL}/ruqqi_content_migrate"),
-    "platform": os.environ.get("TARGET_PLATFORM_URL", f"{LOCAL}/ruqqi_platform_migrate"),
+    "identity": os.environ.get("TARGET_IDENTITY_URL", f"{LOCAL}/ruqqy_identity_migrate"),
+    "catalogue": os.environ.get("TARGET_CATALOGUE_URL", f"{LOCAL}/ruqqy_catalogue_migrate"),
+    "learning": os.environ.get("TARGET_LEARNING_URL", f"{LOCAL}/ruqqy_learning_migrate"),
+    "commerce": os.environ.get("TARGET_COMMERCE_URL", f"{LOCAL}/ruqqy_commerce_migrate"),
+    "content": os.environ.get("TARGET_CONTENT_URL", f"{LOCAL}/ruqqy_content_migrate"),
+    "platform": os.environ.get("TARGET_PLATFORM_URL", f"{LOCAL}/ruqqy_platform_migrate"),
 }
 TABLES = {
     "identity": ["users", "oauth_accounts", "verification_tokens", "staff_permissions"],
@@ -106,7 +106,7 @@ def main():
         src_scores = src.rows('SELECT * FROM "CourseScore"')
         src_courses = {r["id"]: r for r in src.rows('SELECT * FROM "Course"')}
     else:
-        src_url = os.environ.get("SOURCE_DATABASE_URL", f"{LOCAL}/ruqqi_legacy_synth")
+        src_url = os.environ.get("SOURCE_DATABASE_URL", f"{LOCAL}/ruqqy_legacy_synth")
         src_users = {r["id"]: r for r in rows(src_url, 'SELECT * FROM "User"')}
         src_scores = rows(src_url, 'SELECT * FROM "CourseScore"')
         src_courses = {r["id"]: r for r in rows(src_url, 'SELECT * FROM "Course"')}
