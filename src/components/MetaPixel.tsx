@@ -1,6 +1,6 @@
 'use client';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { CONSENT_ACCEPTED, readConsentCookie } from '@/lib/consent';
 
 declare global {
@@ -10,7 +10,12 @@ declare global {
   }
 }
 
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '';
+// Dev fallback only: the build-time pixel, used when the runtime list
+// is unreachable or empty. In production the list comes from the
+// platform service (GET /api/public/meta-pixels), so a pixel added in
+// admin settings is live on the next page load — no rebuild, no
+// redeploy. Keep this env var unset in production.
+const FALLBACK_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '';
 
 export function fbqTrack(event: string, data?: Record<string, unknown>, eventId?: string) {
   if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
@@ -21,16 +26,26 @@ export function fbqTrack(event: string, data?: Record<string, unknown>, eventId?
 
 // The pixel script is only injected after the visitor has accepted cookies.
 // Nothing is loaded, and no event fires, before consent (or after declining).
-let pixelLoaded = false;
-function loadPixel() {
-  if (pixelLoaded || !PIXEL_ID || typeof window === 'undefined') return;
-  pixelLoaded = true;
+// fbq('init') is called once per enabled pixel; every later fbq('track')
+// then sends to all of them (Meta's multi-pixel pattern).
+const pixelLoadedFor: string[] = [];
+function loadPixels(pixelIds: string[]) {
+  if (typeof window === 'undefined' || pixelIds.length === 0) return;
+  const fresh = pixelIds.filter((id) => !pixelLoadedFor.includes(id));
+  if (fresh.length === 0) return;
+  const firstLoad = pixelLoadedFor.length === 0;
+  for (const id of fresh) pixelLoadedFor.push(id);
+  if (typeof window.fbq === 'function') {
+    // Script already present (consent given earlier, list changed):
+    // init only the new pixels; the PageView tracker covers the view.
+    for (const id of fresh) window.fbq('init', id);
+    return;
+  }
   const f = window as unknown as Record<string, unknown>;
   const n: ((...args: unknown[]) => void) & Record<string, unknown> = function (...args: unknown[]) {
     if (typeof n.callMethod === 'function') (n.callMethod as (...a: unknown[]) => void)(...args);
     else (n.queue as unknown[]).push(args);
   } as never;
-  if (f.fbq) return;
   n.queue = [];
   n.loaded = true;
   n.version = '2.0';
@@ -42,8 +57,8 @@ function loadPixel() {
   t.src = 'https://connect.facebook.net/en_US/fbevents.js';
   const s = document.getElementsByTagName('script')[0];
   s?.parentNode?.insertBefore(t, s);
-  window.fbq?.('init', PIXEL_ID);
-  window.fbq?.('track', 'PageView');
+  for (const id of pixelIds) n('init', id);
+  if (firstLoad) n('track', 'PageView');
 }
 
 function useConsentAccepted(): boolean {
@@ -60,6 +75,30 @@ function useConsentAccepted(): boolean {
   return accepted;
 }
 
+function useRuntimePixelIds(): string[] | null {
+  // null = not resolved yet (still loading); [] = resolved, none.
+  const [ids, setIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/public/meta-pixels', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json().catch(() => null) : null))
+      .then((json: { pixel_ids?: unknown } | null) => {
+        if (cancelled) return;
+        const list = Array.isArray(json?.pixel_ids)
+          ? json.pixel_ids.filter((id): id is string => typeof id === 'string' && id !== '')
+          : [];
+        setIds(list);
+      })
+      .catch(() => {
+        if (!cancelled) setIds([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return ids;
+}
+
 function PageViewTracker({ enabled }: { enabled: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -71,13 +110,26 @@ function PageViewTracker({ enabled }: { enabled: boolean }) {
 
 export default function MetaPixel() {
   const accepted = useConsentAccepted();
+  const runtimeIds = useRuntimePixelIds();
+  const [ready, setReady] = useState(false);
+  // Runtime list wins; the env pixel is only the fallback when the
+  // list resolves empty or is unreachable.
+  const pixelIds = useMemo<string[]>(() => {
+    if (runtimeIds !== null && runtimeIds.length > 0) return runtimeIds;
+    if (runtimeIds !== null && FALLBACK_PIXEL_ID) return [FALLBACK_PIXEL_ID];
+    return [];
+  }, [runtimeIds]);
+  const loaded = runtimeIds !== null && pixelIds.length > 0;
   useEffect(() => {
-    if (accepted) loadPixel();
-  }, [accepted]);
-  if (!PIXEL_ID) return null;
+    if (accepted && loaded) {
+      loadPixels(pixelIds);
+      setReady(true);
+    }
+  }, [accepted, loaded, pixelIds]);
+  if (!loaded) return null;
   return (
     <Suspense fallback={null}>
-      <PageViewTracker enabled={accepted && pixelLoaded} />
+      <PageViewTracker enabled={accepted && ready} />
     </Suspense>
   );
 }

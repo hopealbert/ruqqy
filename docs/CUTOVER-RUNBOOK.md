@@ -9,7 +9,7 @@ cited here, not duplicated), `README-DEPLOY.md` (Coolify section).
 
 ## 0. What "cutover" means here
 
-The live site (`https://ruqqiacademy.vercel.app`, Vercel Hobby, Neon
+The live site (`https://ruqqy.vercel.app`, Vercel Hobby, Neon
 `neondb`, Auth.js v5 + Prisma) keeps serving throughout. The Go backend
 (6 services + gateway) is deployed beside it, the data is migrated to a
 Neon branch and verified, and then the frontend is switched route by
@@ -117,7 +117,7 @@ behaviour against real Neon data is unverified until staging (§5).
   token for the outbox relay and internal calls). Identity also needs
   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
   `GOOGLE_REDIRECT_URI=https://<gateway-host>/api/v1/identity/auth/google/callback`,
-  `FRONTEND_URL=https://ruqqiacademy.vercel.app`,
+  `FRONTEND_URL=https://ruqqy.vercel.app`,
   `RESEND_API_KEY`, `EMAIL_FROM`; the relay needs `PLATFORM_URL`
   (private platform URL, e.g. `http://platform:8086`). Each service's
   README documents its own required vars — read it at deploy time;
@@ -180,9 +180,9 @@ Set in Vercel → Project → Settings → Environment Variables
 | `RESEND_API_KEY` | Resend key (already connected; the key must be copied into Vercel — the connector credential does not become a Vercel env var by itself). Without it, account flows still complete but verification/reset/welcome/order emails are skipped. |
 | `EMAIL_FROM` | From address on a domain verified in Resend, e.g. `Courses <hello@ruqqy.com>` (see §9.4 — the domain is still undecided). |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Keep set while `API_AUTH` is off (legacy Auth.js Google). Once `API_AUTH` is on, Google goes through the gateway/identity service, which holds its own copy of the client — the Vercel pair becomes unused but harmless; remove it only with Auth.js (§7). |
-| `NEXTAUTH_URL` | **Do NOT remove yet.** It must stay set to the production site URL (`https://ruqqiacademy.vercel.app`) through the whole cutover: the new verify-email path uses it as its redirect base and the email helpers use it for links. Remove it only in §7, when Auth.js is deleted. |
+| `NEXTAUTH_URL` | **Do NOT remove yet.** It must stay set to the production site URL (`https://ruqqy.vercel.app`) through the whole cutover: the new verify-email path uses it as its redirect base and the email helpers use it for links. Remove it only in §7, when Auth.js is deleted. |
 | `DATABASE_URL`, `AUTH_SECRET` | Keep set through the cutover — the old paths still need them while any flag is off. Remove only in §7. |
-| `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, `META_TEST_EVENT_CODE` | Set at deploy time if tracking is wanted (§9.5); nothing loads when unset. |
+| `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, `META_TEST_EVENT_CODE` | Dev fallbacks only — leave unset. Ad pixels are managed at runtime in admin settings (`meta_pixels` list); a pixel added there is live on the next page load with no rebuild or redeploy. Nothing loads when no pixel is configured. |
 
 **Switch order — one group at a time, verified before the next
 moves** (frontend plan §9; never a big-bang flip):
@@ -292,7 +292,7 @@ are host-only (no `Domain` attribute). In local development the
 frontend (`localhost:3100`) and the gateway (`localhost:8080`) share
 the `localhost` host, so the cookies set at the callback reach the
 frontend and the redirect completes sign-in. In production the
-frontend is `ruqqiacademy.vercel.app` and the gateway will be
+frontend is `ruqqy.vercel.app` and the gateway will be
 `api.ruqqy.com` — different hosts, so gateway-set cookies
 never reach the frontend and the user would land on `/dashboard`
 signed out. Before turning Google on in production, EITHER serve the
@@ -385,5 +385,5 @@ in the sandbox).
 | 9.2 | Google OAuth client reuse | Reuse the existing OAuth client; owner checks Google Cloud Console and adds the production redirect URI `https://<gateway-host>/api/v1/identity/auth/google/callback` (local callback `http://localhost:8080/api/v1/identity/auth/google/callback`). The callback redirect itself is fixed (§5); production Google still needs the §5 cookie-domain decision (frontend on a ruqqy.com subdomain, or a one-time exchange code via the BFF). | Open |
 | 9.3 | Neon branch credentials for the migration | Owner creates the branch from `neondb` at cutover time and supplies the branch connection string(s) + cutover window (see `scripts/migrate/README.md` — no branch credentials exist in this sandbox by design) | Open — needed at Step 3 |
 | 9.4 | Domain email replacing `megaman9237@yahoo.com` as support | Settle a domain name + domain email, verify the domain in Resend, then set `EMAIL_FROM` (and the support address) to it. Until then the Yahoo address stays as the stopgap contact address. | Open |
-| 9.5 | Meta Pixel / CAPI + Resend keys at deploy time | Set `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, `META_TEST_EVENT_CODE` in Vercel and `RESEND_API_KEY` + `EMAIL_FROM` in both Vercel and the platform/identity service env at deploy time. Meta 2FA / ad spend stays deferred until the owner is ready to run ads. | Open — keys needed at Step 6 |
+| 9.5 | Meta Pixel / CAPI + Resend keys at deploy time | Meta pixels are NOT a deploy-time step: an admin adds them in admin settings (`meta_pixels` list) any time ads are running — no rebuild, no redeploy. Set `RESEND_API_KEY` + `EMAIL_FROM` in both Vercel and the platform/identity service env at deploy time. Meta 2FA / ad spend stays deferred until the owner is ready to run ads. | Open — keys needed at Step 6 |
 | 9.6 | Cutover window + legacy-write freeze | Owner confirms the window; writes to legacy `neondb` after the branch is taken are not migrated (freeze or accept the delta) | Open — needed at Step 3 |

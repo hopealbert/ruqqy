@@ -219,6 +219,10 @@ func registerRoutes(r *gin.Engine, cfg gatewayConfig) {
 	{
 		// Public contact form submission (docs/api/platform.yaml).
 		platform.POST("/contact", public, proxyTo(u.platform))
+		// Public enabled Meta Pixel IDs (IDs only — never tokens) for
+		// the frontend's runtime pixel loader: a pixel added in
+		// admin settings is live on the next page load, no rebuild.
+		platform.GET("/public/meta-pixels", public, proxyTo(u.platform))
 		// Internal event ingestion (authenticated service-to-service).
 		platform.POST("/events", requireAuth, authed, proxyTo(u.platform))
 		// Admin overview, activity log and settings. The gateway lets

@@ -17,6 +17,7 @@ import { apiEnabled } from '@/lib/api/flags';
 import { getGoViewer } from '@/lib/api/viewer';
 import { getAdminOverview, listSettings } from '@/lib/api/learning';
 import { listProgrammes } from '@/lib/api/catalogue';
+import { parseMetaPixels } from '@/lib/meta-pixels';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,10 +45,16 @@ async function GoAdminOverviewPage() {
     listSettings(),
     listProgrammes(),
   ]);
-  const settingSet = new Set(settings.map((s) => s.key));
-  const pixelOn = settingSet.has('meta_pixel_id');
-  const capiOn = settingSet.has('meta_pixel_id') && settingSet.has('meta_capi_token');
-  const emailOn = settingSet.has('resend_api_key');
+  const settingMap = new Map(settings.map((s) => [s.key, s.value]));
+  // Tokens are stripped here — the page never renders them.
+  const pixels = parseMetaPixels(settingMap.get('meta_pixels')).map(
+    ({ token: _token, ...rest }) => rest,
+  );
+  const enabledPixels = pixels.filter((p) => p.enabled);
+  const pixelOn = enabledPixels.length > 0 || (pixels.length === 0 && settingMap.has('meta_pixel_id'));
+  const capiOn = pixels.some((p) => p.enabled && p.hasToken)
+    || (pixels.length === 0 && settingMap.has('meta_pixel_id') && settingMap.has('meta_capi_token'));
+  const emailOn = settingMap.has('resend_api_key');
   const modules = programmes.reduce((n, p) => n + (p.module_count ?? 0), 0);
   const lessons = programmes.reduce((n, p) => n + (p.session_count ?? 0), 0);
   return (
@@ -74,8 +81,10 @@ async function GoAdminOverviewPage() {
         <>
           <h2>Integrations</h2>
           <dl className="totals">
-            <div><dt>Browser pixel</dt><dd>{pixelOn ? 'Configured (meta_pixel_id is set)' : 'Not configured'}</dd></div>
-            <div><dt>Conversions API</dt><dd>{capiOn ? 'Configured (pixel ID + access token set)' : 'Not configured'}</dd></div>
+            <div><dt>Ad pixels</dt><dd>{enabledPixels.length > 0
+              ? `${enabledPixels.length} enabled (of ${pixels.length})`
+              : pixelOn ? 'Configured (legacy single-pixel config)' : 'Not configured'}</dd></div>
+            <div><dt>Conversions API</dt><dd>{capiOn ? 'Configured' : 'Not configured'}</dd></div>
             <div><dt>Transactional email</dt><dd>{emailOn ? 'Configured (Resend API key is set)' : 'Not configured — email flows complete but sends are skipped'}</dd></div>
           </dl>
           <p>Configuration comes from the platform settings only — see /admin/system. Secret values are never shown here.</p>
@@ -113,7 +122,7 @@ async function LegacyAdminOverviewPage() {
         <>
           <h2>Integrations</h2>
           <dl className="totals">
-            <div><dt>Browser pixel</dt><dd>{pixelConfigured() ? 'Configured (NEXT_PUBLIC_META_PIXEL_ID is set)' : 'Not configured'}</dd></div>
+            <div><dt>Browser pixel</dt><dd>{pixelConfigured() ? 'Configured (a pixel ID is set)' : 'Not configured'}</dd></div>
             <div><dt>Conversions API</dt><dd>{capiConfigured() ? 'Configured (pixel ID + access token set)' : 'Not configured'}</dd></div>
             <div><dt>Transactional email</dt><dd>{emailConfigured() ? 'Configured (Resend API key + From address set)' : 'Not configured — email flows complete but sends are skipped'}</dd></div>
           </dl>

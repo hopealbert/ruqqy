@@ -10,7 +10,8 @@
 import { revalidatePath } from 'next/cache';
 import { ApiError, gatewayFetch } from '@/lib/api/client';
 import { getGoViewer } from '@/lib/api/viewer';
-import { listAdminUsers } from '@/lib/api/learning';
+import { listAdminUsers, listSettings } from '@/lib/api/learning';
+import { isValidPixelId, parseMetaPixels, serialiseMetaPixels, type MetaPixelEntry } from '@/lib/meta-pixels';
 import {
   PERMISSION,
   SIMPLE_PERMISSIONS,
@@ -342,6 +343,82 @@ export async function updateSettings(formData: FormData) {
     });
   } catch (e) {
     throw toError(e, 'Could not update settings.');
+  }
+  revalidatePath('/admin/system');
+}
+
+// ---------- Platform: ad pixels (meta_pixels list) ----------
+
+/**
+ * Manage one entry of the meta_pixels settings list (add, update,
+ * enable, disable, remove). The action re-reads the current list
+ * from the platform service and merges the change server-side, so a
+ * token already stored is never exposed to the browser: a blank
+ * token field keeps the stored value. MANAGE_SETTINGS only; the
+ * service re-checks the grant too.
+ *
+ * Form fields: pixel_action (add|update|enable|disable|remove),
+ * pixel_id, label, capi_access_token, enabled. For add, `enabled`
+ * is a checkbox ('on' when checked). For update it is a select:
+ * '' keeps the current state, 'enabled'/'disabled' set it.
+ * The list takes effect immediately — no rebuild, no redeploy.
+ */
+export async function manageMetaPixel(formData: FormData) {
+  await requireSettings();
+  const action = String(formData.get('pixel_action') || '');
+  const pixelId = String(formData.get('pixel_id') || '').trim();
+  if (!isValidPixelId(pixelId)) throw new Error('Pixel ID must be the numeric ID from Meta Events Manager.');
+  if (!['add', 'update', 'enable', 'disable', 'remove'].includes(action)) {
+    throw new Error('Unknown pixel action.');
+  }
+  let list: MetaPixelEntry[] = [];
+  try {
+    const settings = await listSettings();
+    const row = settings.find((s) => s.key === 'meta_pixels');
+    list = parseMetaPixels(row?.value);
+  } catch (e) {
+    throw toError(e, 'Could not read the current pixel list.');
+  }
+  const idx = list.findIndex((p) => p.pixelId === pixelId);
+  if (action === 'add') {
+    if (idx >= 0) throw new Error('That Pixel ID is already in the list.');
+    const label = String(formData.get('label') || '').trim();
+    const token = String(formData.get('capi_access_token') || '');
+    if (!label || label.length > 64) throw new Error('Label is required (max 64 characters).');
+    if (!token) throw new Error('A CAPI access token is required for a new pixel.');
+    list.push({ pixelId, hasToken: true, label, enabled: formData.get('enabled') === 'on', token });
+  } else if (idx < 0) {
+    throw new Error('That Pixel ID is not in the list.');
+  } else if (action === 'remove') {
+    list = list.filter((p) => p.pixelId !== pixelId);
+  } else if (action === 'enable') {
+    list[idx].enabled = true;
+  } else if (action === 'disable') {
+    list[idx].enabled = false;
+  } else {
+    // update: blank label/token keep the stored values; enabled
+    // only changes when the select names a state.
+    const label = String(formData.get('label') || '').trim();
+    const token = String(formData.get('capi_access_token') || '');
+    if (label) {
+      if (label.length > 64) throw new Error('Label is too long (max 64 characters).');
+      list[idx].label = label;
+    }
+    if (token) {
+      list[idx].token = token;
+      list[idx].hasToken = true;
+    }
+    const enabledRaw = String(formData.get('enabled') || '');
+    if (enabledRaw === 'enabled') list[idx].enabled = true;
+    else if (enabledRaw === 'disabled') list[idx].enabled = false;
+  }
+  try {
+    await gatewayFetch('/api/v1/platform/admin/settings', {
+      method: 'PUT',
+      body: { settings: [{ key: 'meta_pixels', value: serialiseMetaPixels(list) }] },
+    });
+  } catch (e) {
+    throw toError(e, 'Could not update ad pixels.');
   }
   revalidatePath('/admin/system');
 }

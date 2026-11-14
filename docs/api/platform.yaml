@@ -14,8 +14,14 @@
 #   (CompleteRegistration, Purchase, Lead); PageView / ViewContent / Search are Pixel-only
 #   and never server-sent.
 # - PUT /admin/settings body confirmed: {"settings": [{"key": "...", "value": "..."}]} —
-#   a key/value array. Keys are the closed set meta_pixel_id, meta_capi_token,
+#   a key/value array. Keys are the closed set meta_pixels, meta_pixel_id, meta_capi_token,
 #   meta_test_event_code, resend_api_key, support_email; unknown keys are 400.
+# - GET /public/meta-pixels added (runtime ad pixels): public, no auth, returns the
+#   enabled pixel IDs only (never tokens) — the frontend's runtime loader. Source is
+#   the meta_pixels settings list [{pixel_id, capi_access_token, label, enabled}]; the
+#   legacy single keys apply only while no list is saved. CAPI now fans out to every
+#   enabled pixel with a token, same shared event_id, with per-pixel outcomes under
+#   the activity row's metadata "capi"."pixels" (aggregate sent/partial/failed).
 # - GET /admin/overview shape resolved: counts come from this service's own tables only
 #   (activity_events, contact_submissions; waitlist signups counted from waitlist
 #   activity events). At-risk heuristic: a user with an order.completed event but no
@@ -164,8 +170,9 @@ paths:
         + fans out to Meta CAPI where the §8 mapping applies. Auth is the shared INTERNAL_SERVICE_TOKEN
         bearer (service-to-service); the route is NOT gateway-proxied for the internal path — direct
         calls only. The gateway''s POST /events route stays requireAuth as today. The CAPI outcome
-        (sent / skipped_no_consent / unconfigured / failed) is recorded in the activity row''s metadata
-        under "capi".'
+        (aggregate sent / partial / failed / skipped_no_consent / unconfigured) is recorded in the
+        activity row''s metadata under "capi", with one outcome per pixel under "capi"."pixels" — the
+        same shared event_id is sent to every enabled pixel with a token.'
       security: *id001
       requestBody:
         required: true
@@ -284,9 +291,11 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       description: 'Requires ADMIN role or the MANAGE_SETTINGS grant. Body is a key/value array:
-        {"settings": [{"key": "...", "value": "..."}]}. Keys are the closed set meta_pixel_id,
-        meta_capi_token, meta_test_event_code, resend_api_key, support_email; unknown keys are 400.
-        Every successful write appends an audit_log row (action settings.updated, key names only —
+        {"settings": [{"key": "...", "value": "..."}]}. Keys are the closed set meta_pixels,
+        meta_pixel_id, meta_capi_token, meta_test_event_code, resend_api_key, support_email; unknown keys are 400.
+        meta_pixels is the JSON ad-pixel list [{pixel_id, capi_access_token, label, enabled}] — the
+        runtime source for browser and CAPI tracking; the legacy single keys apply only while no list
+        is saved. Every successful write appends an audit_log row (action settings.updated, key names only —
         never values).'
       security: *id001
       requestBody:
@@ -327,6 +336,31 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ContactRequest'
+  /api/v1/platform/public/meta-pixels:
+    get:
+      operationId: getPublicMetaPixels
+      summary: Enabled Meta Pixel IDs (public, IDs only)
+      tags:
+      - platform
+      responses:
+        '200':
+          description: Enabled pixel IDs for the browser runtime loader. Tokens are never returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PublicPixelIDs'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: 'Public, no auth. The frontend fetches this at runtime (proxied through its own route
+        handler) and loads fbq for each returned ID after cookie consent — a pixel added in admin
+        settings is live on the next page load, no rebuild, no redeploy. Source: the meta_pixels
+        settings list (enabled entries); the legacy single meta_pixel_id applies while no list is
+        saved; an empty list means no ads are configured.'
 components:
   securitySchemes:
     BearerAuth:
@@ -447,8 +481,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Setting'
-          description: 'Key/value array. Keys are the closed set meta_pixel_id, meta_capi_token,
-            meta_test_event_code, resend_api_key, support_email.'
+          description: 'Key/value array. Keys are the closed set meta_pixels, meta_pixel_id,
+            meta_capi_token, meta_test_event_code, resend_api_key, support_email.'
+    PublicPixelIDs:
+      type: object
+      required:
+      - pixel_ids
+      properties:
+        pixel_ids:
+          type: array
+          items:
+            type: string
+          description: Enabled Meta Pixel IDs only — never access tokens. Empty when no ads are configured.
     Overview:
       type: object
       description: 'Counts come from this service''s own tables only. At-risk heuristic: a user with an

@@ -185,14 +185,17 @@ func (s *Server) IngestEvent(w http.ResponseWriter, r *http.Request) {
 }
 
 // forwardToCAPI resolves config, applies the consent and
-// configuration gates, and posts to Meta when allowed. It returns
-// the outcome to record in the activity row's metadata.
+// configuration gates, and posts to Meta when allowed — to EVERY
+// enabled pixel with a token, with the SAME payload (and the same
+// shared event_id, so Meta dedupes per pixel). It returns the
+// outcome to record in the activity row's metadata: the aggregate
+// status plus one outcome per pixel.
 func (s *Server) forwardToCAPI(r *http.Request, ev *ActivityEvent, capiEvent string, body EventIngestRequest) metaCAPIOutcome {
 	if !body.Consent {
 		return metaCAPIOutcome{Status: "skipped_no_consent", Detail: "skipped: no consent", EventName: capiEvent}
 	}
-	cfg := s.resolveMetaConfig(r.Context())
-	if !cfg.configured() {
+	configs := s.resolveMetaConfigs(r.Context())
+	if len(configs) == 0 {
 		return metaCAPIOutcome{Status: "unconfigured", Detail: "capi: unconfigured, event recorded only", EventName: capiEvent}
 	}
 	email, _ := body.Payload["email"].(string)
@@ -200,11 +203,36 @@ func (s *Server) forwardToCAPI(r *http.Request, ev *ActivityEvent, capiEvent str
 	if sourceURL == "" {
 		sourceURL, _ = body.Payload["source_url"].(string)
 	}
-	payload := buildCapiPayload(capiEvent, body.EventID, sourceURL, email, capiCustomData(capiEvent, body.Payload), cfg.TestEventCode, time.Now().Unix())
-	status, err := s.sendCAPIEvent(r.Context(), cfg, payload)
-	if err != nil {
-		s.Log.Error("meta capi event failed", "event_name", capiEvent, "event_id", body.EventID, "status", status, "error", err)
-		return metaCAPIOutcome{Status: "failed", Detail: "capi: send failed", HTTPStatus: status, EventName: capiEvent}
+	sent, failed := 0, 0
+	outcomes := []metaPixelOutcome{}
+	for _, cfg := range configs {
+		payload := buildCapiPayload(capiEvent, body.EventID, sourceURL, email, capiCustomData(capiEvent, body.Payload), cfg.TestEventCode, time.Now().Unix())
+		status, err := s.sendCAPIEvent(r.Context(), cfg, payload)
+		if err != nil {
+			s.Log.Error("meta capi event failed", "event_name", capiEvent, "event_id", body.EventID, "pixel_id", cfg.PixelID, "status", status, "error", err)
+			outcomes = append(outcomes, metaPixelOutcome{PixelID: cfg.PixelID, Status: "failed", Detail: "capi: send failed", HTTPStatus: status})
+			failed++
+			continue
+		}
+		outcomes = append(outcomes, metaPixelOutcome{PixelID: cfg.PixelID, Status: "sent", Detail: "capi: sent", HTTPStatus: status})
+		sent++
 	}
-	return metaCAPIOutcome{Status: "sent", Detail: "capi: sent", HTTPStatus: status, EventName: capiEvent}
+	outcome := metaCAPIOutcome{EventName: capiEvent, Pixels: outcomes}
+	switch {
+	case failed == 0:
+		outcome.Status = "sent"
+		outcome.Detail = "capi: sent"
+	case sent == 0:
+		outcome.Status = "failed"
+		outcome.Detail = "capi: send failed"
+	default:
+		outcome.Status = "partial"
+		outcome.Detail = "capi: sent to some pixels"
+	}
+	if len(configs) == 1 {
+		// Single-pixel shape is unchanged: the top-level HTTP
+		// status is the one pixel's status.
+		outcome.HTTPStatus = outcomes[0].HTTPStatus
+	}
+	return outcome
 }

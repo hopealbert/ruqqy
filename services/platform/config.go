@@ -11,11 +11,17 @@ import (
 //
 // Settings rows (services/platform settings table) are the config
 // source for Meta CAPI and Resend at request time — see
-// resolveMetaConfig / resolveResendConfig in capi.go and email.go.
+// resolveMetaConfigs / resolveResendConfig in capi.go and email.go.
 // The env vars below are the fallback/override for local dev:
 // a settings row wins when present and non-empty, else the env var,
 // else the feature is unconfigured and degrades cleanly (CAPI:
 // logged only; email: 501 NOT_CONFIGURED).
+//
+// Meta has two config forms. The meta_pixels settings list
+// ([{pixel_id, capi_access_token, label, enabled}]) is the runtime
+// source: an admin adds a pixel any time ads are running, no rebuild,
+// no redeploy; the legacy single keys below apply only while no list
+// is saved.
 type Config struct {
 	Port        string
 	DatabaseURL string

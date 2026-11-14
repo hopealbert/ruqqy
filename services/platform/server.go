@@ -30,7 +30,9 @@ type Server struct {
 // same paths.
 //
 // Auth wiring per route:
-//   - Public: POST /contact — no auth.
+//   - Public: POST /contact, GET /public/meta-pixels — no auth.
+//     The public pixels endpoint returns enabled pixel IDs only;
+//     tokens never leave the service.
 //   - withInternal: POST /events, POST /email — shared service
 //     bearer <redacted> (INTERNAL_SERVICE_TOKEN), NOT the user JWT, and
 //     NOT proxied by the gateway — direct service-to-service only.
@@ -62,6 +64,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+base+"/events", s.withInternal(s.IngestEvent))
 	mux.HandleFunc("POST "+base+"/email", s.withInternal(s.SendEmail))
 	mux.HandleFunc("POST "+base+"/contact", s.SubmitContact)
+	mux.HandleFunc("GET "+base+"/public/meta-pixels", s.GetPublicMetaPixels)
 	mux.HandleFunc("GET "+base+"/admin/overview", s.withActivityReader(s.GetOverview))
 	mux.HandleFunc("GET "+base+"/admin/activity", s.withActivityReader(s.ListActivity))
 	mux.HandleFunc("GET "+base+"/admin/settings", s.withSettingsAdmin(s.ListSettings))

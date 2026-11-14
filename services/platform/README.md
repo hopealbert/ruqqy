@@ -50,10 +50,21 @@ Settings rows are the config source for Meta CAPI and Resend; the env
 vars are the fallback/override for local dev. For each value: a settings
 row wins when present and non-empty, else the env var, else unconfigured.
 
+Meta tracking is multi-pixel and runtime: the `meta_pixels` settings
+list `[{pixel_id, capi_access_token, label, enabled}]` is the source
+when saved (a pixel is added, enabled, disabled or removed in admin
+settings any time ads are running — no rebuild, no redeploy). The
+browser fetches the enabled IDs from
+`GET /api/v1/platform/public/meta-pixels` (IDs only, never tokens);
+CAPI sends every mapped event to every enabled pixel with a token,
+with the same shared `event_id`. The legacy single keys below apply
+only while no pixel list is saved.
+
 | Value | Settings key | Env fallback |
 |---|---|---|
-| Meta Pixel ID | `meta_pixel_id` | `NEXT_PUBLIC_META_PIXEL_ID` |
-| Meta CAPI token | `meta_capi_token` | `META_CAPI_ACCESS_TOKEN` |
+| Meta ad pixels (list) | `meta_pixels` | — (no env form) |
+| Meta Pixel ID (legacy) | `meta_pixel_id` | `NEXT_PUBLIC_META_PIXEL_ID` |
+| Meta CAPI token (legacy) | `meta_capi_token` | `META_CAPI_ACCESS_TOKEN` |
 | Meta test event code | `meta_test_event_code` | `META_TEST_EVENT_CODE` |
 | Resend API key | `resend_api_key` | `RESEND_API_KEY` |
 | Support email | `support_email` | `SUPPORT_EMAIL` |
@@ -113,11 +124,16 @@ Rules: consent=false logs the event but never forwards it
 recorded only (`capi: unconfigured, event recorded only`); a failed
 send is recorded as `failed` with the HTTP status. The outcome is
 merged into the activity row's `metadata` under `"capi"` — the one
-place the outcome lives. A fan-out failure never fails the ingest.
-The payload is the exact `buildCapiPayload` shape from
+place the outcome lives — as an aggregate (`sent` when every enabled
+pixel accepted, `partial` when some did, `failed` when none did)
+plus one outcome per pixel under `capi.pixels` (pixel_id, status,
+HTTP status). The single-pixel shape is unchanged (one entry in
+`pixels`, top-level HTTP status set). A fan-out failure never fails
+the ingest. The payload is the exact `buildCapiPayload` shape from
 `src/lib/meta.ts` (SHA-256 of the trimmed lowercased email, shared
 `event_id` for Pixel dedupe, `test_event_code` when set), posted to
-`graph.facebook.com/v19.0/<pixel_id>/events` with a 5s timeout.
+`graph.facebook.com/v19.0/<pixel_id>/events` with a 5s timeout — the
+same payload to every pixel, so Meta dedupes per pixel.
 
 ## Email dispatch (`POST /email`)
 

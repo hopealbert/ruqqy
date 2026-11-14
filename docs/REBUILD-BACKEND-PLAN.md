@@ -197,9 +197,24 @@ Tracking is a system, not a snippet pasted into the layout. The frontend owns th
 - **Consent first.** No Pixel loads and no CAPI event fires until cookie consent is given (the existing consent gate stays). Declined consent = no tracking at all, and the site works identically.
 - **Deduplication.** Client and server events for the same action share one `event_id` (generated at the action, passed through). Meta dedupes on it; the platform service logs both sides for audit.
 - **Server-side is the record of truth.** CAPI events are dispatched by the platform service from consumed domain events (`user.verified` → CompleteRegistration, `order.completed` → Purchase, `waitlist.signed_up` → Lead) — never by page code. If the browser blocks the Pixel, the server event still lands.
-- **Config lives in settings** (platform service): Pixel ID, CAPI access token, test-event code for staging. Nothing hardcoded in the frontend.
+- **Config lives in settings, at runtime** (platform service): a `meta_pixels` list of ad
+  pixels — `[{pixel_id, capi_access_token, label, enabled}]`. A pixel is added, enabled,
+  disabled or removed in admin settings any time ads are running, with **no rebuild and
+  no redeploy**: the browser fetches the enabled pixel IDs from
+  `GET /api/v1/platform/public/meta-pixels` (IDs only — tokens never leave the service)
+  on every page load, and the platform service sends server events to every enabled
+  pixel with a token. The legacy single keys (`meta_pixel_id` / `meta_capi_token`,
+  else the env fallbacks `NEXT_PUBLIC_META_PIXEL_ID` / `META_CAPI_ACCESS_TOKEN`) apply
+  only while no pixel list is saved. The build-time env pixel is a local-dev fallback
+  only and stays unset in production.
+- **Multiple pixels, one event.** Every mapped event is sent to every enabled pixel,
+  browser and server-side, with the SAME shared `event_id` — Meta dedupes per pixel,
+  so one action is never counted twice per pixel. The CAPI outcome is recorded per
+  pixel in the activity row's metadata (`capi.pixels`); the aggregate status is
+  `sent` (all), `partial` (some), `failed` (none), plus `skipped_no_consent` and
+  `unconfigured` as before.
 - **Verification:** every event is checkable in Meta Events Manager (test events in staging, live in prod); the plan's Phase 5 exit criteria include a verified event for each row of the table.
-- **Deferred, unchanged:** Meta 2FA and any ad spend wait until the owner is ready to run ads.
+- **Deferred, unchanged:** Meta 2FA and any ad spend wait until the owner is ready to run ads. Tracking is only needed while ads are running — with no pixel configured, nothing loads and nothing is sent.
 
 ## 9. Cross-cutting
 

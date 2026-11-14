@@ -10,7 +10,8 @@ import { apiEnabled } from '@/lib/api/flags';
 import { getGoViewer } from '@/lib/api/viewer';
 import { getAdminOverview, listActivity, listSettings } from '@/lib/api/learning';
 import { listProgrammes } from '@/lib/api/catalogue';
-import { updateSettings } from '../go-actions';
+import { parseMetaPixels } from '@/lib/meta-pixels';
+import { manageMetaPixel, updateSettings } from '../go-actions';
 
 /** Known settings keys (platform service closed set) — labels only; the
  *  action in go-actions.ts holds the same list. */
@@ -67,6 +68,13 @@ async function GoAdminSystemPage() {
     const v = settingSet.get(key);
     return v !== undefined && v !== '';
   };
+  // Ad pixels: tokens are stripped here — the page never renders them.
+  const pixels = parseMetaPixels(settingSet.get('meta_pixels')).map(
+    ({ token: _token, ...rest }) => rest,
+  );
+  const enabledPixels = pixels.filter((p) => p.enabled);
+  const capiReady = pixels.some((p) => p.enabled && p.hasToken)
+    || (pixels.length === 0 && has('meta_pixel_id') && has('meta_capi_token'));
   const modules = programmes.reduce((n, p) => n + (p.module_count ?? 0), 0);
   const lessons = programmes.reduce((n, p) => n + (p.session_count ?? 0), 0);
 
@@ -95,8 +103,14 @@ async function GoAdminSystemPage() {
 
       <h3>Integrations</h3>
       <dl className="totals">
-        <div><dt>Meta browser pixel</dt><dd>{has('meta_pixel_id') ? 'Configured' : 'Not configured'}</dd></div>
-        <div><dt>Meta Conversions API</dt><dd>{has('meta_pixel_id') && has('meta_capi_token') ? 'Configured' : 'Not configured'}</dd></div>
+        <div><dt>Meta ad pixels</dt><dd>{enabledPixels.length > 0
+          ? `${enabledPixels.length} enabled (of ${pixels.length})`
+          : pixels.length > 0
+            ? 'All disabled'
+            : has('meta_pixel_id')
+              ? '1 — legacy single-pixel config'
+              : 'Not configured'}</dd></div>
+        <div><dt>Meta Conversions API</dt><dd>{capiReady ? 'Configured' : 'Not configured'}</dd></div>
         <div><dt>Transactional email (Resend)</dt><dd>{has('resend_api_key') ? 'Configured' : 'Not configured — sends are skipped'}</dd></div>
         <div><dt>Support email</dt><dd>{has('support_email') ? 'Set' : 'Not set'}</dd></div>
         <div><dt>Google sign-in</dt><dd>Unknown — no API exposes it</dd></div>
@@ -125,6 +139,108 @@ async function GoAdminSystemPage() {
             ))}
             <button type="submit" className="btn btn-primary btn-sm">Save settings</button>
           </form>
+
+          <h3>Ad pixels</h3>
+          <p className="form-note">
+            Pixels take effect immediately — no rebuild, no redeploy. The browser loads the
+            enabled pixel IDs at runtime; the platform service sends server events to every
+            enabled pixel with a token. The legacy single-pixel keys (meta_pixel_id /
+            meta_capi_token) above apply only while no pixel list is saved.
+          </p>
+          {pixels.length === 0 ? (
+            <p>No ad pixels saved yet.</p>
+          ) : (
+            <table className="table">
+              <thead><tr><th>Label</th><th>Pixel ID</th><th>CAPI token</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                {pixels.map((p) => (
+                  <tr key={p.pixelId}>
+                    <td>{p.label || '—'}</td>
+                    <td>{p.pixelId}</td>
+                    <td>{p.hasToken ? 'Set' : 'Not set'}</td>
+                    <td>{p.enabled ? 'Enabled' : 'Disabled'}</td>
+                    <td>
+                      <form action={manageMetaPixel} style={{ display: 'inline' }}>
+                        <input type="hidden" name="pixel_action" value={p.enabled ? 'disable' : 'enable'} />
+                        <input type="hidden" name="pixel_id" value={p.pixelId} />
+                        <button type="submit" className="btn btn-sm">{p.enabled ? 'Disable' : 'Enable'}</button>
+                      </form>{' '}
+                      <form action={manageMetaPixel} style={{ display: 'inline' }}>
+                        <input type="hidden" name="pixel_action" value="remove" />
+                        <input type="hidden" name="pixel_id" value={p.pixelId} />
+                        <button type="submit" className="btn btn-sm">Remove</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <form action={manageMetaPixel} className="admin-form">
+            <input type="hidden" name="pixel_action" value="add" />
+            <div className="form-row">
+              <label>
+                Label
+                <input name="label" maxLength={64} placeholder="e.g. Main ads pixel" />
+              </label>
+            </div>
+            <div className="form-row">
+              <label>
+                Pixel ID
+                <input name="pixel_id" inputMode="numeric" placeholder="Numeric ID from Meta Events Manager" />
+              </label>
+            </div>
+            <div className="form-row">
+              <label>
+                CAPI access token
+                <input name="capi_access_token" type="password" autoComplete="off" />
+              </label>
+            </div>
+            <div className="form-row">
+              <label>
+                <input type="checkbox" name="enabled" defaultChecked /> Enabled
+              </label>
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm">Add pixel</button>
+          </form>
+          {pixels.length > 0 && (
+            <form action={manageMetaPixel} className="admin-form">
+              <input type="hidden" name="pixel_action" value="update" />
+              <div className="form-row">
+                <label>
+                  Pixel
+                  <select name="pixel_id">
+                    {pixels.map((p) => (
+                      <option key={p.pixelId} value={p.pixelId}>{p.label ? `${p.label} (${p.pixelId})` : p.pixelId}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="form-row">
+                <label>
+                  New label
+                  <input name="label" maxLength={64} placeholder="Blank keeps the current label" />
+                </label>
+              </div>
+              <div className="form-row">
+                <label>
+                  New CAPI token
+                  <input name="capi_access_token" type="password" autoComplete="off" placeholder="Blank keeps the current token" />
+                </label>
+              </div>
+              <div className="form-row">
+                <label>
+                  Status
+                  <select name="enabled" defaultValue="">
+                    <option value="">Keep current</option>
+                    <option value="enabled">Enabled</option>
+                    <option value="disabled">Disabled</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" className="btn btn-sm">Save changes</button>
+            </form>
+          )}
         </>
       )}
 
