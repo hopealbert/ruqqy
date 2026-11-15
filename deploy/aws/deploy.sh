@@ -171,6 +171,14 @@ docker compose -f "$COMPOSE_FILE" build frontend
 echo "== 7. start the stack =="
 docker compose -f "$COMPOSE_FILE" up -d
 
+# Restart Caddy so a changed Caddyfile takes effect. The Caddyfile is
+# a bind mount, so `up -d` does NOT recreate the container when only
+# the file changes — without this, a new CSP never reaches the live
+# proxy. Found 2026-11-15: the 16f876c CSP allowed api.ruqqy.com in
+# the repo but the live Caddy still served the old CSP (tracking.js
+# was blocked) because it was never restarted.
+docker compose -f "$COMPOSE_FILE" restart caddy
+
 echo "== 8. readiness poll (frontend via Caddy/TLS + gateway /healthz + each service /ready on loopback) =="
 GW="$(getenv GATEWAY_HOST)"
 for i in $(seq 1 90); do
