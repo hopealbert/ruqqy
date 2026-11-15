@@ -48,7 +48,7 @@ setenv() {
 
 [ -f "$ENV_FILE" ] || { echo "FAIL: $ENV_FILE missing — copy env.template and fill it first."; exit 1; }
 chmod 600 "$ENV_FILE"
-docker info >/dev/null 2>&1 || { echo "FAIL: docker is not usable by $USER (log out/in once after setup, or run under 'newgrp docker')."; exit 1; }
+docker info >/dev/null 2>&1 || { echo "FAIL: docker is not usable by the current user (log out/in once after setup, or run under 'newgrp docker')."; exit 1; }
 command -v go >/dev/null 2>&1 || { echo "FAIL: go not on PATH (setup-server.sh installs it to /usr/local/go/bin)."; exit 1; }
 command -v pg_dump >/dev/null 2>&1 || { echo "FAIL: pg_dump missing (setup-server.sh installs postgresql-client-18)."; exit 1; }
 command -v psql >/dev/null 2>&1 || { echo "FAIL: psql missing (setup-server.sh installs postgresql-client-18)."; exit 1; }
@@ -88,7 +88,14 @@ done
 echo "all required values present"
 
 echo "== 1. build Go images (7 services; first build pulls the Go image — slow, be patient) =="
-docker compose -f "$COMPOSE_FILE" build gateway identity catalogue learning commerce content platform
+# Build ONE service at a time. A single parallel `docker compose build`
+# of all 7 Go images OOM-killed this 2 GB box on 2026-11-14 (the deploy
+# of 16f876c failed, the rollback failed too, and the box wedged for
+# 5.5 hours). Sequential is slower but fits in memory.
+for svc in gateway identity catalogue learning commerce content platform; do
+  echo "  building $svc ..."
+  docker compose -f "$COMPOSE_FILE" build "$svc"
+done
 
 echo "== 2. start local Postgres and wait for it =="
 docker compose -f "$COMPOSE_FILE" up -d postgres
